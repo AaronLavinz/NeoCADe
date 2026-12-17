@@ -1,0 +1,232 @@
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from '../i18n/useTranslation';
+import { useDocumentStore } from '../store/documentStore';
+import { useUiStore } from '../store/uiStore';
+import directStartFixture from '../../tests/circuits/fixtures/01-direct-start.neocade.json';
+import reversingFixture from '../../tests/circuits/fixtures/02-reversing-starter.neocade.json';
+import starDeltaFixture from '../../tests/circuits/fixtures/03-star-delta.neocade.json';
+
+type MenuId = 'file' | 'edit' | 'draw' | 'mode' | 'view' | 'bars' | 'window' | 'help';
+
+interface MenuItemDef {
+  readonly kind: 'item';
+  readonly label: string;
+  readonly shortcut?: string;
+  readonly checked?: boolean;
+  readonly disabled?: boolean;
+  readonly title?: string;
+  readonly onClick?: () => void;
+}
+
+interface MenuSeparatorDef {
+  readonly kind: 'separator';
+}
+
+type MenuEntry = MenuItemDef | MenuSeparatorDef;
+
+export function MenuBar() {
+  const { t, locale, setLocale } = useTranslation();
+  const [openMenu, setOpenMenu] = useState<MenuId | null>(null);
+  const barRef = useRef<HTMLDivElement | null>(null);
+
+  const sheet = useDocumentStore((s) => s.document.sheets[s.activeSheetIndex] ?? s.document.sheets[0]);
+  const newDocument = useDocumentStore((s) => s.newDocument);
+  const loadDocument = useDocumentStore((s) => s.loadDocument);
+  const setSheetFormat = useDocumentStore((s) => s.setSheetFormat);
+  const toggleGrid = useDocumentStore((s) => s.toggleGrid);
+
+  const visibleBars = useUiStore((s) => s.visibleBars);
+  const toggleBar = useUiStore((s) => s.toggleBar);
+  const zoomByFactor = useUiStore((s) => s.zoomByFactor);
+  const requestFitToSheet = useUiStore((s) => s.requestFitToSheet);
+  const setActiveTool = useUiStore((s) => s.setActiveTool);
+  const setTitleBlockModalOpen = useUiStore((s) => s.setTitleBlockModalOpen);
+  const setAboutModalOpen = useUiStore((s) => s.setAboutModalOpen);
+
+  useEffect(() => {
+    if (!openMenu) {
+      return;
+    }
+    const handleOutside = (e: MouseEvent) => {
+      if (barRef.current && !barRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
+    };
+    window.addEventListener('mousedown', handleOutside);
+    return () => window.removeEventListener('mousedown', handleOutside);
+  }, [openMenu]);
+
+  const runAndClose = (fn: () => void) => {
+    fn();
+    setOpenMenu(null);
+  };
+
+  const plannedPhase = (phase: number) => t('app.plannedForPhase', { phase });
+
+  const menus: Readonly<Record<MenuId, readonly MenuEntry[]>> = {
+    file: [
+      { kind: 'item', label: t('menuItems.newSheet'), onClick: () => runAndClose(() => { newDocument(); requestFitToSheet(); }) },
+      { kind: 'item', label: t('menuItems.openFile'), shortcut: 'Ctrl+O', disabled: true, title: plannedPhase(4) },
+      { kind: 'item', label: t('menuItems.saveFile'), shortcut: 'Ctrl+S', disabled: true, title: plannedPhase(4) },
+      { kind: 'separator' },
+      { kind: 'item', label: t('menuItems.loadSampleDirect'), onClick: () => runAndClose(() => { loadDocument(directStartFixture); requestFitToSheet(); }) },
+      { kind: 'item', label: t('menuItems.loadSampleReversing'), onClick: () => runAndClose(() => { loadDocument(reversingFixture); requestFitToSheet(); }) },
+      { kind: 'item', label: t('menuItems.loadSampleStarDelta'), onClick: () => runAndClose(() => { loadDocument(starDeltaFixture); requestFitToSheet(); }) },
+      { kind: 'separator' },
+      { kind: 'item', label: t('menuItems.titleBlock'), onClick: () => runAndClose(() => setTitleBlockModalOpen(true)) },
+      { kind: 'item', label: t('menuItems.print'), shortcut: 'Ctrl+P', disabled: true, title: plannedPhase(5) },
+    ],
+    edit: [
+      { kind: 'item', label: t('menuItems.undo'), shortcut: 'Ctrl+Z', disabled: true, title: plannedPhase(3) },
+      { kind: 'item', label: t('menuItems.redo'), shortcut: 'Ctrl+Y', disabled: true, title: plannedPhase(3) },
+      { kind: 'separator' },
+      { kind: 'item', label: t('menuItems.cut'), shortcut: 'Ctrl+X', disabled: true, title: plannedPhase(3) },
+      { kind: 'item', label: t('menuItems.copy'), shortcut: 'Ctrl+C', disabled: true, title: plannedPhase(3) },
+      { kind: 'item', label: t('menuItems.paste'), shortcut: 'Ctrl+V', disabled: true, title: plannedPhase(3) },
+      { kind: 'item', label: t('menuItems.delete'), shortcut: 'Del', disabled: true, title: plannedPhase(3) },
+      { kind: 'separator' },
+      { kind: 'item', label: t('menuItems.selectAll'), shortcut: 'Ctrl+A', disabled: true, title: plannedPhase(3) },
+    ],
+    draw: [
+      { kind: 'item', label: t('menuItems.toolSelect'), onClick: () => runAndClose(() => setActiveTool({ kind: 'select' })) },
+      { kind: 'separator' },
+      { kind: 'item', label: t('menuItems.toolWirePhase'), onClick: () => runAndClose(() => setActiveTool({ kind: 'wire', style: 'PHASE' })) },
+      { kind: 'item', label: t('menuItems.toolWireNeutral'), onClick: () => runAndClose(() => setActiveTool({ kind: 'wire', style: 'NEUTRAL' })) },
+      { kind: 'item', label: t('menuItems.toolWirePe'), onClick: () => runAndClose(() => setActiveTool({ kind: 'wire', style: 'PE' })) },
+      { kind: 'item', label: t('menuItems.toolWireBus3f'), onClick: () => runAndClose(() => setActiveTool({ kind: 'wire', style: 'PHASE', bus3f: true })) },
+      { kind: 'item', label: t('menuItems.toolJunction'), onClick: () => runAndClose(() => setActiveTool({ kind: 'junction' })) },
+      { kind: 'separator' },
+      { kind: 'item', label: t('menuItems.toolText'), onClick: () => runAndClose(() => setActiveTool({ kind: 'draw', drawTool: 'text' })) },
+    ],
+    mode: [
+      { kind: 'item', label: t('menuItems.modeEdit'), checked: true, onClick: () => setOpenMenu(null) },
+      { kind: 'item', label: t('menuItems.modeSimulate'), disabled: true, title: plannedPhase(4) },
+    ],
+    view: [
+      { kind: 'item', label: t('menuItems.zoomIn'), onClick: () => runAndClose(() => zoomByFactor(1.25)) },
+      { kind: 'item', label: t('menuItems.zoomOut'), onClick: () => runAndClose(() => zoomByFactor(1 / 1.25)) },
+      { kind: 'item', label: t('menuItems.zoomFit'), onClick: () => runAndClose(() => requestFitToSheet()) },
+      { kind: 'separator' },
+      { kind: 'item', label: t('menuItems.toggleGrid'), checked: sheet?.showGrid ?? true, onClick: () => runAndClose(() => toggleGrid()) },
+      { kind: 'separator' },
+      { kind: 'item', label: t('menuItems.sheetA4Landscape'), checked: sheet?.sheetFormat === 'A4_LANDSCAPE', onClick: () => runAndClose(() => setSheetFormat('A4_LANDSCAPE')) },
+      { kind: 'item', label: t('menuItems.sheetA4Portrait'), checked: sheet?.sheetFormat === 'A4_PORTRAIT', onClick: () => runAndClose(() => setSheetFormat('A4_PORTRAIT')) },
+      { kind: 'item', label: t('menuItems.sheetA3Landscape'), checked: sheet?.sheetFormat === 'A3_LANDSCAPE', onClick: () => runAndClose(() => setSheetFormat('A3_LANDSCAPE')) },
+    ],
+    bars: [
+      { kind: 'item', label: t('menuItems.barStandard'), checked: visibleBars.standard, onClick: () => runAndClose(() => toggleBar('standard')) },
+      { kind: 'item', label: t('menuItems.barCategories'), checked: visibleBars.categories, onClick: () => runAndClose(() => toggleBar('categories')) },
+      { kind: 'item', label: t('menuItems.barLeftDraw'), checked: visibleBars.leftDraw, onClick: () => runAndClose(() => toggleBar('leftDraw')) },
+      { kind: 'item', label: t('menuItems.barRightPalette'), checked: visibleBars.rightPalette, onClick: () => runAndClose(() => toggleBar('rightPalette')) },
+      { kind: 'item', label: t('menuItems.barStatus'), checked: visibleBars.status, onClick: () => runAndClose(() => toggleBar('status')) },
+    ],
+    window: [
+      { kind: 'item', label: t('menuItems.resetCamera'), onClick: () => runAndClose(() => requestFitToSheet()) },
+      { kind: 'separator' },
+      { kind: 'item', label: t('menuItems.langEs'), checked: locale === 'es', onClick: () => runAndClose(() => setLocale('es')) },
+      { kind: 'item', label: t('menuItems.langEn'), checked: locale === 'en', onClick: () => runAndClose(() => setLocale('en')) },
+    ],
+    help: [
+      { kind: 'item', label: t('menuItems.about'), onClick: () => runAndClose(() => setAboutModalOpen(true)) },
+    ],
+  };
+
+  const menuOrder: readonly MenuId[] = [
+    'file',
+    'edit',
+    'draw',
+    'mode',
+    'view',
+    'bars',
+    'window',
+    'help',
+  ];
+
+  return (
+    <header
+      ref={barRef}
+      className="flex h-7 items-center justify-between border-b border-slate-300 bg-slate-100 px-1.5 text-xs select-none"
+    >
+      <div className="flex items-center gap-0.5">
+        {/* Compact NeoCADe IEC icon */}
+        <div className="mr-1.5 flex items-center gap-1 font-bold text-emerald-800">
+          <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true">
+            <rect x={1} y={1} width={18} height={18} rx={3} fill="#15803D" />
+            <path d="M5 14 L5 6 L10 12 L15 6 L15 14" stroke="#FFFFFF" strokeWidth={1.8} fill="none" />
+          </svg>
+          <span className="hidden sm:inline">{t('app.name')}</span>
+        </div>
+
+        {menuOrder.map((menuId) => {
+          const isOpen = openMenu === menuId;
+          return (
+            <div key={menuId} className="relative">
+              <button
+                type="button"
+                onClick={() => setOpenMenu(isOpen ? null : menuId)}
+                onMouseEnter={() => {
+                  if (openMenu !== null && openMenu !== menuId) {
+                    setOpenMenu(menuId);
+                  }
+                }}
+                className={`rounded px-2 py-0.5 text-slate-800 transition-colors ${
+                  isOpen ? 'bg-emerald-700 text-white' : 'hover:bg-slate-200'
+                }`}
+              >
+                {t(`menu.${menuId}`)}
+              </button>
+
+              {isOpen && (
+                <div className="absolute left-0 top-full z-50 mt-0.5 min-w-52 rounded border border-slate-300 bg-white py-1 shadow-lg">
+                  {menus[menuId].map((entry, idx) => {
+                    if (entry.kind === 'separator') {
+                      return <div key={`sep-${idx}`} className="my-1 border-t border-slate-200" />;
+                    }
+                    return (
+                      <button
+                        key={entry.label}
+                        type="button"
+                        disabled={entry.disabled}
+                        title={entry.title}
+                        onClick={entry.onClick}
+                        className={`flex w-full items-center justify-between px-3 py-1 text-left text-xs ${
+                          entry.disabled
+                            ? 'cursor-not-allowed text-slate-400'
+                            : 'text-slate-800 hover:bg-emerald-50 hover:text-emerald-900'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <span className="inline-block w-3 text-center text-emerald-700">
+                            {entry.checked ? '✓' : ''}
+                          </span>
+                          <span>{entry.label}</span>
+                        </span>
+                        {entry.shortcut && (
+                          <span className="ml-4 font-mono text-[10px] text-slate-400">
+                            {entry.shortcut}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Offline ES / EN language toggle */}
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => setLocale(locale === 'es' ? 'en' : 'es')}
+          title={t('menuItems.language')}
+          className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          {locale.toUpperCase()}
+        </button>
+      </div>
+    </header>
+  );
+}
