@@ -3,7 +3,7 @@
 > **Proyecto:** NeoCADe — Clon moderno, rápido, multiplataforma y de código abierto de CADe_SIMU  
 > **Estándares de referencia:** IEC 60617 (simbología gráfica), IEC 81346 (designadores de referencia `-KM1`, `-Q1`, `-S1`), IEC 61082 (documentación electrotécnica y hojas normalizadas)  
 > **Versión de especificación:** `1.0.0`  
-> **Estado:** Fase 1 completada — Listo para Fase 2
+> **Estado:** Fase 2 completada — Listo para Fase 3
 
 ---
 
@@ -139,9 +139,9 @@ La pantalla principal en modo editor reproduce fielmente las **7 regiones clási
 
 - **Geometría de rejilla:** `GRID_STEP = 10` unidades lógicas SVG (`1 paso`). Separación estándar entre polos trifásicos = **`2 pasos` (`20` unidades)** para que las fuentes `3F`, fusibles `3P`, disyuntores `3P`, contactores `3P` y motores `3F` alineen verticalmente sus bornes de forma directa.
 - **Formatos soportados:**
-  - `A4_LANDSCAPE`: `420 × 297` pasos de rejilla (`4200 × 2970` u.), zonas `A..H` (8 columnas) × `1..5` (5 filas).
-  - `A4_PORTRAIT`: `297 × 420` pasos de rejilla (`2970 × 4200` u.), zonas `A..F` × `1..7`.
-  - `A3_LANDSCAPE`: `600 × 420` pasos de rejilla (`6000 × 4200` u.), zonas `A..L` (12 columnas) × `1..7` (7 filas).
+  - `A4_LANDSCAPE`: `84 × 59` pasos de rejilla (`840 × 590` u.), zonas `A..H` (8 columnas) × `1..5` (5 filas).
+  - `A4_PORTRAIT`: `59 × 84` pasos de rejilla (`590 × 840` u.), zonas `A..F` × `1..7`.
+  - `A3_LANDSCAPE`: `119 × 84` pasos de rejilla (`1190 × 840` u.), zonas `A..L` (12 columnas) × `1..7` (7 filas).
 - **Estética clásica:** Marco doble verde (`#15803D`) con marcas de centrado, letras/números de coordenada en el margen y rejilla interior de puntos sutiles (conmutable con `G` o botón `:::`, oculta automáticamente al imprimir).
 - **Cajetín editable:** Doble clic sobre cualquier celda del cajetín abre el diálogo rápido de propiedades de documento (`Dibujado`, `Comprobado`, `Fecha`, `Nombre`, `Firmas`, `Entidad / Centro Educativo`, `Título`, `Archivo`, `Hoja X de Y`).
 
@@ -736,7 +736,7 @@ Cada fase concluye con un commit limpio tras pasar **`npx tsc --noEmit`**, **`np
   2. Los tests demuestran que dos cables que se cruzan sin `JunctionNode` no conducen, que una unión en T sí conduce, que una carga (`A1-A2`) entre `L1` y `N` jamás produce falso cortocircuito, y que un puente directo `L1↔N` dispara el magnetotérmico aguas arriba (o entra en `FAULT_STOP` si no hay protección).
   3. Los 3 circuitos completos en JSON superan todas las transiciones de simulación en Vitest.
 
-### Fase 2 — Interfaz Familiar CADe_SIMU, Hoja Normalizada IEC, i18n y Cámara Tipo Figma *(Siguiente)*
+### Fase 2 — Interfaz Familiar CADe_SIMU, Hoja Normalizada IEC, i18n y Cámara Tipo Figma *(Completada)*
 - **Alcance:**
   - Layout completo fiel a CADe_SIMU (barra de menú, barra estándar/simulación, barra de 18 categorías, sub-barra contextual, barras laterales y barra de estado).
   - Sistema i18n ligero 100 % offline (`src/i18n/es.json` por defecto y `en.json`).
@@ -747,7 +747,7 @@ Cada fase concluye con un commit limpio tras pasar **`npx tsc --noEmit`**, **`np
   1. Hacer zoom con `Ctrl+Rueda` mantiene inmóvil bajo el puntero la coordenada del plano.
   2. Test automático `tests/catalog/pinGrid.test.ts` verifica que todos los bornes de todos los símbolos del catálogo caen exactamente sobre intersecciones enteras de la rejilla en las 4 rotaciones (`0°`, `90°`, `180°`, `270°`).
 
-### Fase 3 — Edición Moderna en Bloque, Cableado Ortogonal e Historial Atómico
+### Fase 3 — Edición Moderna en Bloque, Cableado Ortogonal e Historial Atómico *(Siguiente)*
 - **Alcance:**
   - Inserción de símbolos con rotación previa (`R`) y auto-incremento de tags (`-KM1`, `-KM2`...).
   - Enrutador de cables ortogonal en L + herramienta `Manguera Trifásica 3F` + fusión colineal + creación automática de `JunctionNode` en uniones en T.
