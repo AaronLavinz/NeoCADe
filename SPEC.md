@@ -3,7 +3,7 @@
 > **Proyecto:** NeoCADe — Clon moderno, rápido, multiplataforma y de código abierto de CADe_SIMU  
 > **Estándares de referencia:** IEC 60617 (simbología gráfica), IEC 81346 (designadores de referencia `-KM1`, `-Q1`, `-S1`), IEC 61082 (documentación electrotécnica y hojas normalizadas)  
 > **Versión de especificación:** `1.0.0`  
-> **Estado:** Fase 2 completada — Listo para Fase 3
+> **Estado:** Fase 3 completada — Listo para Fase 4
 
 ---
 
@@ -747,7 +747,7 @@ Cada fase concluye con un commit limpio tras pasar **`npx tsc --noEmit`**, **`np
   1. Hacer zoom con `Ctrl+Rueda` mantiene inmóvil bajo el puntero la coordenada del plano.
   2. Test automático `tests/catalog/pinGrid.test.ts` verifica que todos los bornes de todos los símbolos del catálogo caen exactamente sobre intersecciones enteras de la rejilla en las 4 rotaciones (`0°`, `90°`, `180°`, `270°`).
 
-### Fase 3 — Edición Moderna en Bloque, Cableado Ortogonal e Historial Atómico *(Siguiente)*
+### Fase 3 — Edición Moderna en Bloque, Cableado Ortogonal e Historial Atómico *(Completada)*
 - **Alcance:**
   - Inserción de símbolos con rotación previa (`R`) y auto-incremento de tags (`-KM1`, `-KM2`...).
   - Enrutador de cables ortogonal en L + herramienta `Manguera Trifásica 3F` + fusión colineal + creación automática de `JunctionNode` en uniones en T.
@@ -756,7 +756,7 @@ Cada fase concluye con un commit limpio tras pasar **`npx tsc --noEmit`**, **`np
   1. Arrastrar una selección de 15 componentes y cables a lo largo del plano y soltar registra **exactamente 1 paso** en `Ctrl+Z`.
   2. Duplicar un subcircuito conserva intactas todas sus conexiones internas sobre la rejilla.
 
-### Fase 4 — Simulación Interactiva en Vivo, `.neocade.json`, Autoguardado, URL y Modo Visor
+### Fase 4 — Simulación Interactiva en Vivo, `.neocade.json`, Autoguardado, URL y Modo Visor *(Siguiente)*
 - **Alcance:**
   - Integración en tiempo real del motor `src/engine/` con el lienzo SVG (`Play`, `Stop`, `Pausa`, `Paso`).
   - Coloreado dinámico de cables por potencial, animación de cierre/apertura de contactos, pulsadores momentáneos (`pointerDown`/`pointerUp`) y mantenidos (`clic`), disparo manual de prueba en relé térmico `-F1`, barra de progreso/cuenta en `TON`/`TOF` y animación visual del rotor de motores (`Horario`, `Antihorario`, `Y`, `Δ`, `Fallo de fase`).
