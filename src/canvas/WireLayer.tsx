@@ -43,7 +43,7 @@ export const WireLayer = memo(function WireLayer({
         const style = getWireStroke(wire);
         const isSelected = selectedSet.has(wire.id);
         return (
-          <g key={wire.id}>
+          <g key={wire.id} data-wire-id={wire.id}>
             {isSelected && (
               <line
                 x1={wire.x1}
@@ -70,17 +70,32 @@ export const WireLayer = memo(function WireLayer({
         );
       })}
 
-      {junctions.map((j) => (
-        <circle
-          key={j.id}
-          cx={j.x}
-          cy={j.y}
-          r={2.6}
-          fill="#111827"
-          stroke="#FFFFFF"
-          strokeWidth={0.5}
-        />
-      ))}
+      {junctions.map((j) => {
+        const isSelected = selectedSet.has(j.id);
+        return (
+          <g key={j.id} data-junction-id={j.id}>
+            {isSelected && (
+              <circle
+                cx={j.x}
+                cy={j.y}
+                r={5.5}
+                fill="#3B82F6"
+                fillOpacity={0.25}
+                stroke="#2563EB"
+                strokeWidth={1}
+              />
+            )}
+            <circle
+              cx={j.x}
+              cy={j.y}
+              r={2.6}
+              fill="#111827"
+              stroke="#FFFFFF"
+              strokeWidth={0.5}
+            />
+          </g>
+        );
+      })}
     </g>
   );
 });

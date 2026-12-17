@@ -1,13 +1,31 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { useDocumentStore } from '../store/documentStore';
 import { useUiStore } from '../store/uiStore';
 import { screenToWorld } from './camera';
 import { getSheetMetrics } from './sheetMetrics';
 import { snapToGrid } from '../model/grid';
+import { GRID_STEP, type GridPoint, type WorldPin } from '../model/types';
 import { SheetFrame } from './SheetFrame';
 import { WireLayer } from './WireLayer';
 import { ComponentLayer } from './ComponentLayer';
 import { AnnotationLayer } from './AnnotationLayer';
+import {
+  WirePreviewRouter,
+  type MarqueePreview,
+} from './WirePreviewRouter';
+import {
+  findNearestPin,
+  hitTestSheet,
+  normalizeRect,
+  selectByMarquee,
+} from './geometry';
+import { routeBus3F, routeOrthogonalL } from './wiring';
 
 interface PanSession {
   readonly pointerId: number;
@@ -15,16 +33,41 @@ interface PanSession {
   readonly lastY: number;
 }
 
+interface DragSession {
+  readonly pointerId: number;
+  readonly ids: readonly string[];
+  lastGridX: number;
+  lastGridY: number;
+  startedTransaction: boolean;
+}
+
+interface MarqueeSession {
+  readonly pointerId: number;
+  readonly startWorld: GridPoint;
+  readonly shiftKey: boolean;
+}
+
 export function SchematicCanvas() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const panSessionRef = useRef<PanSession | null>(null);
+  const dragSessionRef = useRef<DragSession | null>(null);
+  const marqueeSessionRef = useRef<MarqueeSession | null>(null);
   const didInitialFitRef = useRef(false);
 
   const [spacePressed, setSpacePressed] = useState(false);
   const [isPanning, setIsPanning] = useState(false);
+  const [wireStart, setWireStart] = useState<GridPoint | null>(null);
+  const [snappedPin, setSnappedPin] = useState<WorldPin | null>(null);
+  const [marquee, setMarquee] = useState<MarqueePreview | null>(null);
 
-  const sheet = useDocumentStore((s) => s.document.sheets[s.activeSheetIndex] ?? s.document.sheets[0]);
+  const sheet = useDocumentStore(
+    (s) => s.document.sheets[s.activeSheetIndex] ?? s.document.sheets[0]
+  );
   const camera = useUiStore((s) => s.camera);
+  const cursorGrid = useUiStore((s) => s.cursorGrid);
+  const activeTool = useUiStore((s) => s.activeTool);
+  const placementRotation = useUiStore((s) => s.placementRotation);
+  const wireBendMode = useUiStore((s) => s.wireBendMode);
   const selectedIds = useUiStore((s) => s.selectedIds);
   const viewerMode = useUiStore((s) => s.viewerMode);
   const fitRequestNonce = useUiStore((s) => s.fitRequestNonce);
@@ -36,6 +79,16 @@ export function SchematicCanvas() {
   const setTitleBlockModalOpen = useUiStore((s) => s.setTitleBlockModalOpen);
 
   const metrics = getSheetMetrics(sheet?.sheetFormat ?? 'A4_LANDSCAPE');
+
+  // Clear wire routing state when switching tools
+  useEffect(() => {
+    if (activeTool.kind !== 'wire') {
+      setWireStart(null);
+    }
+    if (activeTool.kind !== 'wire' && activeTool.kind !== 'junction') {
+      setSnappedPin(null);
+    }
+  }, [activeTool]);
 
   // Observe container dimensions and fit sheet on initial mount
   useEffect(() => {
@@ -82,7 +135,6 @@ export function SchematicCanvas() {
       const localY = e.clientY - rect.top;
 
       if (e.ctrlKey || e.metaKey) {
-        // Exponential zoom factor for smooth mouse wheel & trackpad pinch
         const currentZoom = useUiStore.getState().camera.zoom;
         const zoomFactor = Math.exp(-e.deltaY * 0.0022);
         zoomAt(localX, localY, currentZoom * zoomFactor);
@@ -102,30 +154,76 @@ export function SchematicCanvas() {
     return () => el.removeEventListener('wheel', handleWheel);
   }, [panCamera, zoomAt]);
 
-  // Track Space key for Figma-style Space+Drag free pan
+  // Track Space (pan / wire bend flip), Tab (wire bend flip), Escape (cancel drag / wire chain)
   useEffect(() => {
     const isEditableTarget = (target: EventTarget | null): boolean => {
       if (!(target instanceof HTMLElement)) {
         return false;
       }
       const tag = target.tagName;
-      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+      return (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target.isContentEditable
+      );
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !isEditableTarget(e.target)) {
+      if (isEditableTarget(e.target)) {
+        return;
+      }
+
+      const ui = useUiStore.getState();
+
+      // During active wire routing, Space or Tab flips the L-elbow
+      if ((e.code === 'Space' || e.code === 'Tab') && ui.activeTool.kind === 'wire' && wireStart !== null) {
+        e.preventDefault();
+        ui.toggleWireBendMode();
+        return;
+      }
+
+      if (e.code === 'Space') {
         e.preventDefault();
         setSpacePressed(true);
+        return;
+      }
+
+      if (e.code === 'Escape') {
+        // Cancel an in-progress drag transaction cleanly
+        if (dragSessionRef.current) {
+          dragSessionRef.current = null;
+          useDocumentStore.getState().cancelTransaction();
+          return;
+        }
+        // Cancel marquee selection
+        if (marqueeSessionRef.current) {
+          marqueeSessionRef.current = null;
+          setMarquee(null);
+          return;
+        }
+        // Cancel active wire chain (stay in wire mode on first Esc)
+        if (wireStart !== null) {
+          setWireStart(null);
+        }
       }
     };
+
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.code === 'Space') {
         setSpacePressed(false);
       }
     };
+
     const onBlur = () => {
       setSpacePressed(false);
       panSessionRef.current = null;
+      if (dragSessionRef.current) {
+        dragSessionRef.current = null;
+        useDocumentStore.getState().cancelTransaction();
+      }
+      marqueeSessionRef.current = null;
+      setMarquee(null);
       setIsPanning(false);
     };
 
@@ -137,7 +235,18 @@ export function SchematicCanvas() {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
     };
-  }, []);
+  }, [wireStart]);
+
+  const getWorldFromClient = (clientX: number, clientY: number): GridPoint | null => {
+    const el = containerRef.current;
+    if (!el) {
+      return null;
+    }
+    const rect = el.getBoundingClientRect();
+    const localX = clientX - rect.left;
+    const localY = clientY - rect.top;
+    return screenToWorld(useUiStore.getState().camera, localX, localY);
+  };
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     const isMiddleButton = e.button === 1;
@@ -151,40 +260,276 @@ export function SchematicCanvas() {
         lastY: e.clientY,
       };
       setIsPanning(true);
+      return;
+    }
+
+    // Right-click cancels active wire chain or returns to Select tool
+    if (e.button === 2 && !viewerMode) {
+      e.preventDefault();
+      if (wireStart !== null) {
+        setWireStart(null);
+      } else if (activeTool.kind !== 'select') {
+        useUiStore.getState().setActiveTool({ kind: 'select' });
+      }
+      return;
+    }
+
+    if (e.button !== 0 || viewerMode || !sheet) {
+      return;
+    }
+
+    const world = getWorldFromClient(e.clientX, e.clientY);
+    if (!world) {
+      return;
+    }
+
+    const ui = useUiStore.getState();
+    const doc = useDocumentStore.getState();
+
+    // 1. Place component tool
+    if (ui.activeTool.kind === 'place_component') {
+      const gx = snapToGrid(world.x, GRID_STEP);
+      const gy = snapToGrid(world.y, GRID_STEP);
+      const added = doc.addComponent(
+        ui.activeTool.componentType,
+        { x: gx, y: gy },
+        ui.placementRotation
+      );
+      if (added) {
+        ui.setSelectedIds([added.id]);
+      }
+      return;
+    }
+
+    // 2. Wire routing tool (orthogonal L & Bus 3F)
+    if (ui.activeTool.kind === 'wire') {
+      const pin = findNearestPin(sheet.components, world);
+      const snapped: GridPoint = pin
+        ? { x: pin.x, y: pin.y }
+        : { x: snapToGrid(world.x, GRID_STEP), y: snapToGrid(world.y, GRID_STEP) };
+
+      if (!wireStart) {
+        setWireStart(snapped);
+        return;
+      }
+
+      if (snapped.x === wireStart.x && snapped.y === wireStart.y) {
+        setWireStart(null);
+        return;
+      }
+
+      const lines = ui.activeTool.bus3f
+        ? routeBus3F(wireStart, snapped, ui.wireBendMode)
+        : routeOrthogonalL(wireStart, snapped, ui.wireBendMode);
+
+      const customColor =
+        ui.activeTool.style === 'CUSTOM' ? ui.activeColor : undefined;
+      doc.addWires(lines, ui.activeTool.style, customColor);
+
+      // If terminated directly on a pin (single wire), finish run; otherwise chain from corner
+      if (pin && !ui.activeTool.bus3f) {
+        setWireStart(null);
+      } else {
+        setWireStart(snapped);
+      }
+      return;
+    }
+
+    // 3. Junction tool
+    if (ui.activeTool.kind === 'junction') {
+      const pin = findNearestPin(sheet.components, world);
+      const snapped: GridPoint = pin
+        ? { x: pin.x, y: pin.y }
+        : { x: snapToGrid(world.x, GRID_STEP), y: snapToGrid(world.y, GRID_STEP) };
+      doc.toggleJunction(snapped);
+      return;
+    }
+
+    // 4. Select tool: hit test or start marquee
+    if (ui.activeTool.kind === 'select') {
+      const hit = hitTestSheet(sheet, world);
+      if (hit) {
+        if (e.shiftKey) {
+          ui.toggleSelectionId(hit.id);
+          return;
+        }
+
+        const isAlreadySelected = ui.selectedIds.includes(hit.id);
+        const dragIds = isAlreadySelected ? ui.selectedIds : [hit.id];
+        if (!isAlreadySelected) {
+          ui.setSelectedIds(dragIds);
+        }
+
+        e.currentTarget.setPointerCapture(e.pointerId);
+        dragSessionRef.current = {
+          pointerId: e.pointerId,
+          ids: dragIds,
+          lastGridX: snapToGrid(world.x, GRID_STEP),
+          lastGridY: snapToGrid(world.y, GRID_STEP),
+          startedTransaction: false,
+        };
+        return;
+      }
+
+      // Empty canvas click: start marquee selection
+      e.currentTarget.setPointerCapture(e.pointerId);
+      marqueeSessionRef.current = {
+        pointerId: e.pointerId,
+        startWorld: world,
+        shiftKey: e.shiftKey,
+      };
+      setMarquee({
+        start: world,
+        current: world,
+        mode: 'contain',
+      });
     }
   };
 
   const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const el = containerRef.current;
-    if (el) {
-      const rect = el.getBoundingClientRect();
-      const localX = e.clientX - rect.left;
-      const localY = e.clientY - rect.top;
-      const world = screenToWorld(useUiStore.getState().camera, localX, localY);
-      setCursorGrid(snapToGrid(world.x), snapToGrid(world.y));
+    const world = getWorldFromClient(e.clientX, e.clientY);
+    if (world) {
+      const ui = useUiStore.getState();
+      if (
+        sheet &&
+        (ui.activeTool.kind === 'wire' || ui.activeTool.kind === 'junction')
+      ) {
+        const pin = findNearestPin(sheet.components, world);
+        setSnappedPin(pin);
+        if (pin) {
+          setCursorGrid(pin.x, pin.y);
+        } else {
+          setCursorGrid(snapToGrid(world.x, GRID_STEP), snapToGrid(world.y, GRID_STEP));
+        }
+      } else {
+        setCursorGrid(snapToGrid(world.x, GRID_STEP), snapToGrid(world.y, GRID_STEP));
+      }
     }
 
-    const session = panSessionRef.current;
-    if (session && session.pointerId === e.pointerId) {
-      const dx = e.clientX - session.lastX;
-      const dy = e.clientY - session.lastY;
+    // Pan session
+    const panSession = panSessionRef.current;
+    if (panSession && panSession.pointerId === e.pointerId) {
+      const dx = e.clientX - panSession.lastX;
+      const dy = e.clientY - panSession.lastY;
       panSessionRef.current = {
-        pointerId: session.pointerId,
+        pointerId: panSession.pointerId,
         lastX: e.clientX,
         lastY: e.clientY,
       };
       panCamera(dx, dy);
+      return;
+    }
+
+    // Block drag session (transactional Undo/Redo)
+    const dragSession = dragSessionRef.current;
+    if (dragSession && dragSession.pointerId === e.pointerId && world) {
+      const gx = snapToGrid(world.x, GRID_STEP);
+      const gy = snapToGrid(world.y, GRID_STEP);
+      const dx = gx - dragSession.lastGridX;
+      const dy = gy - dragSession.lastGridY;
+      if (dx !== 0 || dy !== 0) {
+        const doc = useDocumentStore.getState();
+        if (!dragSession.startedTransaction) {
+          doc.beginTransaction();
+          dragSession.startedTransaction = true;
+        }
+        doc.moveElements(dragSession.ids, dx, dy, { draft: true });
+        dragSession.lastGridX = gx;
+        dragSession.lastGridY = gy;
+      }
+      return;
+    }
+
+    // Marquee selection session
+    const marqueeSession = marqueeSessionRef.current;
+    if (marqueeSession && marqueeSession.pointerId === e.pointerId && world) {
+      const mode =
+        world.x >= marqueeSession.startWorld.x ? 'contain' : 'intersect';
+      setMarquee({
+        start: marqueeSession.startWorld,
+        current: world,
+        mode,
+      });
     }
   };
 
-  const endPan = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const session = panSessionRef.current;
-    if (session && session.pointerId === e.pointerId) {
+  const endInteraction = (e: ReactPointerEvent<HTMLDivElement>) => {
+    // End pan
+    const panSession = panSessionRef.current;
+    if (panSession && panSession.pointerId === e.pointerId) {
       if (e.currentTarget.hasPointerCapture(e.pointerId)) {
         e.currentTarget.releasePointerCapture(e.pointerId);
       }
       panSessionRef.current = null;
       setIsPanning(false);
+    }
+
+    // End drag transaction (commits exactly 1 Undo step)
+    const dragSession = dragSessionRef.current;
+    if (dragSession && dragSession.pointerId === e.pointerId) {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+      dragSessionRef.current = null;
+      if (dragSession.startedTransaction) {
+        useDocumentStore.getState().commitTransaction();
+      }
+    }
+
+    // End marquee selection
+    const marqueeSession = marqueeSessionRef.current;
+    if (marqueeSession && marqueeSession.pointerId === e.pointerId) {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+      marqueeSessionRef.current = null;
+      const world = getWorldFromClient(e.clientX, e.clientY);
+      setMarquee(null);
+
+      if (sheet && world) {
+        const dist = Math.hypot(
+          world.x - marqueeSession.startWorld.x,
+          world.y - marqueeSession.startWorld.y
+        );
+        const ui = useUiStore.getState();
+        if (dist < 4) {
+          if (!marqueeSession.shiftKey) {
+            ui.clearSelection();
+          }
+        } else {
+          const rect = normalizeRect(
+            marqueeSession.startWorld.x,
+            marqueeSession.startWorld.y,
+            world.x,
+            world.y
+          );
+          const mode =
+            world.x >= marqueeSession.startWorld.x ? 'contain' : 'intersect';
+          const found = selectByMarquee(sheet, rect, mode);
+          if (marqueeSession.shiftKey) {
+            const merged = Array.from(new Set([...ui.selectedIds, ...found]));
+            ui.setSelectedIds(merged);
+          } else {
+            ui.setSelectedIds(found);
+          }
+        }
+      }
+    }
+  };
+
+  const handleDoubleClick = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if (viewerMode || !sheet || activeTool.kind !== 'select') {
+      return;
+    }
+    const world = getWorldFromClient(e.clientX, e.clientY);
+    if (!world) {
+      return;
+    }
+    const hit = hitTestSheet(sheet, world);
+    if (hit && hit.kind === 'component') {
+      e.stopPropagation();
+      useUiStore.getState().setSelectedIds([hit.id]);
+      useUiStore.getState().setEditingComponentId(hit.id);
     }
   };
 
@@ -196,15 +541,23 @@ export function SchematicCanvas() {
     ? 'cursor-grabbing'
     : spacePressed
       ? 'cursor-grab'
-      : 'cursor-default';
+      : activeTool.kind === 'wire' || activeTool.kind === 'junction' || activeTool.kind === 'place_component'
+        ? 'cursor-crosshair'
+        : 'cursor-default';
 
   return (
     <div
       ref={containerRef}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
-      onPointerUp={endPan}
-      onPointerCancel={endPan}
+      onPointerUp={endInteraction}
+      onPointerCancel={endInteraction}
+      onDoubleClick={handleDoubleClick}
+      onContextMenu={(e) => {
+        if (!viewerMode) {
+          e.preventDefault();
+        }
+      }}
       onAuxClick={(e) => {
         if (e.button === 1 && e.detail === 2) {
           e.preventDefault();
@@ -238,6 +591,26 @@ export function SchematicCanvas() {
             components={sheet.components}
             selectedIds={selectedIds}
           />
+          {!viewerMode && (
+            <WirePreviewRouter
+              activeToolKind={activeTool.kind}
+              {...(activeTool.kind === 'place_component'
+                ? { componentType: activeTool.componentType }
+                : {})}
+              placementRotation={placementRotation}
+              {...(activeTool.kind === 'wire'
+                ? {
+                    wireStyle: activeTool.style,
+                    wireBus3f: Boolean(activeTool.bus3f),
+                  }
+                : {})}
+              wireStart={wireStart}
+              wireBendMode={wireBendMode}
+              cursorPoint={cursorGrid}
+              snappedPin={snappedPin}
+              marquee={marquee}
+            />
+          )}
         </g>
       </svg>
     </div>
