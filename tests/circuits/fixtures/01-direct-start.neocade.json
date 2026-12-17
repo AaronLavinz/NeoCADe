@@ -1,0 +1,82 @@
+{
+  "format": "neocade",
+  "app": "NeoCADe",
+  "schemaVersion": "1.0.0",
+  "metadata": {
+    "id": "10000000-0000-4000-8000-000000000001",
+    "createdAt": "2026-01-01T00:00:00.000Z",
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  "sheets": [
+    {
+      "id": "sheet-direct-start",
+      "name": "Arranque Directo",
+      "sheetFormat": "A4_LANDSCAPE",
+      "showGrid": true,
+      "titleBlock": {
+        "drawnBy": "NeoCADe",
+        "checkedBy": "",
+        "date": "2026-01-01",
+        "firm": "",
+        "entity": "Ejemplos Didácticos",
+        "title": "01 — Arranque Directo de Motor Trifásico",
+        "fileName": "01-direct-start.neocade.json",
+        "sheetNumber": "1 de 1"
+      },
+      "components": [
+        { "id": "src-power", "type": "supply_3ph_pe", "tag": "X0", "position": { "x": 100, "y": 40 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "q1", "type": "fuse_disconnector_3p", "tag": "-Q1", "position": { "x": 100, "y": 100 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "km1-pwr", "type": "contactor_3p", "tag": "-KM1", "position": { "x": 100, "y": 180 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "f1-pwr", "type": "thermal_relay_3p", "tag": "-F1", "position": { "x": 100, "y": 260 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "m1", "type": "motor_3ph_3t", "tag": "-M1", "position": { "x": 100, "y": 350 }, "rotation": 0, "mirrorX": false, "props": {} },
+
+        { "id": "src-ctrl-l1", "type": "supply_l1", "tag": "L1", "position": { "x": 240, "y": 40 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "src-ctrl-n", "type": "supply_n", "tag": "N", "position": { "x": 240, "y": 420 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "q2", "type": "mcb_1p", "tag": "-Q2", "position": { "x": 240, "y": 80 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "f1-nc", "type": "contact_thermal_nc", "tag": "-F1", "position": { "x": 240, "y": 140 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "s0", "type": "pushbutton_nc", "tag": "-S0", "position": { "x": 240, "y": 200 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "s1", "type": "pushbutton_no", "tag": "-S1", "position": { "x": 240, "y": 260 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "km1-aux", "type": "contact_no", "tag": "-KM1", "position": { "x": 300, "y": 260 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "km1-coil", "type": "coil_contactor", "tag": "-KM1", "position": { "x": 240, "y": 340 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "h1", "type": "pilot_lamp", "tag": "-H1", "position": { "x": 360, "y": 340 }, "rotation": 0, "mirrorX": false, "props": { "color": "green" } },
+        { "id": "f1-no", "type": "contact_thermal_no", "tag": "-F1", "position": { "x": 420, "y": 140 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "h2", "type": "pilot_lamp", "tag": "-H2", "position": { "x": 420, "y": 340 }, "rotation": 0, "mirrorX": false, "props": { "color": "red" } }
+      ],
+      "wires": [
+        { "id": "wp-1", "x1": 80, "y1": 40, "x2": 80, "y2": 80, "style": "PHASE" },
+        { "id": "wp-2", "x1": 100, "y1": 40, "x2": 100, "y2": 80, "style": "PHASE" },
+        { "id": "wp-3", "x1": 120, "y1": 40, "x2": 120, "y2": 80, "style": "PHASE" },
+        { "id": "wp-4", "x1": 80, "y1": 120, "x2": 80, "y2": 160, "style": "PHASE" },
+        { "id": "wp-5", "x1": 100, "y1": 120, "x2": 100, "y2": 160, "style": "PHASE" },
+        { "id": "wp-6", "x1": 120, "y1": 120, "x2": 120, "y2": 160, "style": "PHASE" },
+        { "id": "wp-7", "x1": 80, "y1": 200, "x2": 80, "y2": 240, "style": "PHASE" },
+        { "id": "wp-8", "x1": 100, "y1": 200, "x2": 100, "y2": 240, "style": "PHASE" },
+        { "id": "wp-9", "x1": 120, "y1": 200, "x2": 120, "y2": 240, "style": "PHASE" },
+        { "id": "wp-10", "x1": 80, "y1": 280, "x2": 80, "y2": 320, "style": "PHASE" },
+        { "id": "wp-11", "x1": 100, "y1": 280, "x2": 100, "y2": 320, "style": "PHASE" },
+        { "id": "wp-12", "x1": 120, "y1": 280, "x2": 120, "y2": 320, "style": "PHASE" },
+        { "id": "wp-pe", "x1": 140, "y1": 40, "x2": 140, "y2": 320, "style": "PE" },
+
+        { "id": "wc-1", "x1": 240, "y1": 40, "x2": 240, "y2": 60, "style": "PHASE" },
+        { "id": "wc-2", "x1": 240, "y1": 100, "x2": 240, "y2": 120, "style": "PHASE" },
+        { "id": "wc-3", "x1": 240, "y1": 110, "x2": 420, "y2": 110, "style": "PHASE" },
+        { "id": "wc-4", "x1": 420, "y1": 110, "x2": 420, "y2": 120, "style": "PHASE" },
+        { "id": "wc-5", "x1": 240, "y1": 160, "x2": 240, "y2": 180, "style": "PHASE" },
+        { "id": "wc-6", "x1": 240, "y1": 220, "x2": 240, "y2": 240, "style": "PHASE" },
+        { "id": "wc-7", "x1": 240, "y1": 230, "x2": 300, "y2": 230, "style": "PHASE" },
+        { "id": "wc-8", "x1": 300, "y1": 230, "x2": 300, "y2": 240, "style": "PHASE" },
+        { "id": "wc-9", "x1": 240, "y1": 280, "x2": 240, "y2": 320, "style": "PHASE" },
+        { "id": "wc-10", "x1": 300, "y1": 280, "x2": 300, "y2": 300, "style": "PHASE" },
+        { "id": "wc-11", "x1": 240, "y1": 300, "x2": 360, "y2": 300, "style": "PHASE" },
+        { "id": "wc-12", "x1": 360, "y1": 300, "x2": 360, "y2": 320, "style": "PHASE" },
+        { "id": "wc-13", "x1": 420, "y1": 160, "x2": 420, "y2": 320, "style": "PHASE" },
+        { "id": "wn-1", "x1": 240, "y1": 360, "x2": 240, "y2": 420, "style": "NEUTRAL" },
+        { "id": "wn-2", "x1": 360, "y1": 360, "x2": 360, "y2": 380, "style": "NEUTRAL" },
+        { "id": "wn-3", "x1": 420, "y1": 360, "x2": 420, "y2": 380, "style": "NEUTRAL" },
+        { "id": "wn-4", "x1": 240, "y1": 380, "x2": 420, "y2": 380, "style": "NEUTRAL" }
+      ],
+      "junctions": [],
+      "annotations": []
+    }
+  ]
+}

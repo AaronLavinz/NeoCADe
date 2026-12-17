@@ -1,0 +1,124 @@
+{
+  "format": "neocade",
+  "app": "NeoCADe",
+  "schemaVersion": "1.0.0",
+  "metadata": {
+    "id": "10000000-0000-4000-8000-000000000003",
+    "createdAt": "2026-01-01T00:00:00.000Z",
+    "updatedAt": "2026-01-01T00:00:00.000Z"
+  },
+  "sheets": [
+    {
+      "id": "sheet-star-delta",
+      "name": "Estrella-Triángulo",
+      "sheetFormat": "A4_LANDSCAPE",
+      "showGrid": true,
+      "titleBlock": {
+        "drawnBy": "NeoCADe",
+        "checkedBy": "",
+        "date": "2026-01-01",
+        "firm": "",
+        "entity": "Ejemplos Didácticos",
+        "title": "03 — Arranque Estrella-Triángulo Temporizado",
+        "fileName": "03-star-delta.neocade.json",
+        "sheetNumber": "1 de 1"
+      },
+      "components": [
+        { "id": "src-power", "type": "supply_3ph_pe", "tag": "X0", "position": { "x": 100, "y": 40 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "q1", "type": "mcb_3p", "tag": "-Q1", "position": { "x": 100, "y": 100 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "km1-pwr", "type": "contactor_3p", "tag": "-KM1", "position": { "x": 100, "y": 200 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "f1-pwr", "type": "thermal_relay_3p", "tag": "-F1", "position": { "x": 100, "y": 280 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "m1", "type": "motor_3ph_6t", "tag": "-M1", "position": { "x": 100, "y": 370 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "km3-pwr", "type": "contactor_3p", "tag": "-KM3", "position": { "x": 200, "y": 200 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "km2-pwr", "type": "contactor_3p", "tag": "-KM2", "position": { "x": 300, "y": 200 }, "rotation": 0, "mirrorX": false, "props": {} },
+
+        { "id": "src-ctrl-l1", "type": "supply_l1", "tag": "L1", "position": { "x": 400, "y": 40 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "src-ctrl-n", "type": "supply_n", "tag": "N", "position": { "x": 400, "y": 480 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "q2", "type": "mcb_1p", "tag": "-Q2", "position": { "x": 400, "y": 80 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "f1-nc", "type": "contact_thermal_nc", "tag": "-F1", "position": { "x": 400, "y": 140 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "s0", "type": "pushbutton_nc", "tag": "-S0", "position": { "x": 400, "y": 200 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "s1", "type": "pushbutton_no", "tag": "-S1", "position": { "x": 400, "y": 260 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "km1-aux", "type": "contact_no", "tag": "-KM1", "position": { "x": 460, "y": 260 }, "rotation": 0, "mirrorX": false, "props": {} },
+
+        { "id": "km1-coil", "type": "coil_contactor", "tag": "-KM1", "position": { "x": 400, "y": 420 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "kt1-coil", "type": "coil_ton", "tag": "-KT1", "position": { "x": 460, "y": 420 }, "rotation": 0, "mirrorX": false, "props": { "delaySec": 5 } },
+
+        { "id": "kt1-nc", "type": "contact_ton_nc", "tag": "-KT1", "position": { "x": 520, "y": 320 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "km3-nc", "type": "contact_nc", "tag": "-KM3", "position": { "x": 520, "y": 370 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "km2-coil", "type": "coil_contactor", "tag": "-KM2", "position": { "x": 520, "y": 420 }, "rotation": 0, "mirrorX": false, "props": {} },
+
+        { "id": "kt1-no", "type": "contact_ton_no", "tag": "-KT1", "position": { "x": 580, "y": 320 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "km2-nc", "type": "contact_nc", "tag": "-KM2", "position": { "x": 580, "y": 370 }, "rotation": 0, "mirrorX": false, "props": {} },
+        { "id": "km3-coil", "type": "coil_contactor", "tag": "-KM3", "position": { "x": 580, "y": 420 }, "rotation": 0, "mirrorX": false, "props": {} }
+      ],
+      "wires": [
+        { "id": "wp-1", "x1": 80, "y1": 40, "x2": 80, "y2": 80, "style": "PHASE" },
+        { "id": "wp-2", "x1": 100, "y1": 40, "x2": 100, "y2": 80, "style": "PHASE" },
+        { "id": "wp-3", "x1": 120, "y1": 40, "x2": 120, "y2": 80, "style": "PHASE" },
+        { "id": "wp-4", "x1": 80, "y1": 120, "x2": 80, "y2": 180, "style": "PHASE" },
+        { "id": "wp-5", "x1": 100, "y1": 120, "x2": 100, "y2": 180, "style": "PHASE" },
+        { "id": "wp-6", "x1": 120, "y1": 120, "x2": 120, "y2": 180, "style": "PHASE" },
+        { "id": "wp-d1h", "x1": 80, "y1": 130, "x2": 180, "y2": 130, "style": "PHASE" },
+        { "id": "wp-d1v", "x1": 180, "y1": 130, "x2": 180, "y2": 180, "style": "PHASE" },
+        { "id": "wp-d2h", "x1": 100, "y1": 140, "x2": 200, "y2": 140, "style": "PHASE" },
+        { "id": "wp-d2v", "x1": 200, "y1": 140, "x2": 200, "y2": 180, "style": "PHASE" },
+        { "id": "wp-d3h", "x1": 120, "y1": 150, "x2": 220, "y2": 150, "style": "PHASE" },
+        { "id": "wp-d3v", "x1": 220, "y1": 150, "x2": 220, "y2": 180, "style": "PHASE" },
+
+        { "id": "wp-7", "x1": 80, "y1": 220, "x2": 80, "y2": 260, "style": "PHASE" },
+        { "id": "wp-8", "x1": 100, "y1": 220, "x2": 100, "y2": 260, "style": "PHASE" },
+        { "id": "wp-9", "x1": 120, "y1": 220, "x2": 120, "y2": 260, "style": "PHASE" },
+        { "id": "wp-10", "x1": 80, "y1": 300, "x2": 80, "y2": 340, "style": "PHASE" },
+        { "id": "wp-11", "x1": 100, "y1": 300, "x2": 100, "y2": 340, "style": "PHASE" },
+        { "id": "wp-12", "x1": 120, "y1": 300, "x2": 120, "y2": 340, "style": "PHASE" },
+        { "id": "wp-pe", "x1": 140, "y1": 40, "x2": 140, "y2": 340, "style": "PE" },
+
+        { "id": "wp-star-bridge", "x1": 280, "y1": 180, "x2": 320, "y2": 180, "style": "PHASE" },
+
+        { "id": "wp-w2-m", "x1": 80, "y1": 400, "x2": 80, "y2": 420, "style": "PHASE" },
+        { "id": "wp-w2-bus", "x1": 80, "y1": 420, "x2": 280, "y2": 420, "style": "PHASE" },
+        { "id": "wp-w2-km3", "x1": 180, "y1": 220, "x2": 180, "y2": 420, "style": "PHASE" },
+        { "id": "wp-w2-km2", "x1": 280, "y1": 220, "x2": 280, "y2": 420, "style": "PHASE" },
+
+        { "id": "wp-u2-m", "x1": 100, "y1": 400, "x2": 100, "y2": 430, "style": "PHASE" },
+        { "id": "wp-u2-bus", "x1": 100, "y1": 430, "x2": 300, "y2": 430, "style": "PHASE" },
+        { "id": "wp-u2-km3", "x1": 200, "y1": 220, "x2": 200, "y2": 430, "style": "PHASE" },
+        { "id": "wp-u2-km2", "x1": 300, "y1": 220, "x2": 300, "y2": 430, "style": "PHASE" },
+
+        { "id": "wp-v2-m", "x1": 120, "y1": 400, "x2": 120, "y2": 440, "style": "PHASE" },
+        { "id": "wp-v2-bus", "x1": 120, "y1": 440, "x2": 320, "y2": 440, "style": "PHASE" },
+        { "id": "wp-v2-km3", "x1": 220, "y1": 220, "x2": 220, "y2": 440, "style": "PHASE" },
+        { "id": "wp-v2-km2", "x1": 320, "y1": 220, "x2": 320, "y2": 440, "style": "PHASE" },
+
+        { "id": "wc-1", "x1": 400, "y1": 40, "x2": 400, "y2": 60, "style": "PHASE" },
+        { "id": "wc-2", "x1": 400, "y1": 100, "x2": 400, "y2": 120, "style": "PHASE" },
+        { "id": "wc-3", "x1": 400, "y1": 160, "x2": 400, "y2": 180, "style": "PHASE" },
+        { "id": "wc-4", "x1": 400, "y1": 220, "x2": 400, "y2": 240, "style": "PHASE" },
+        { "id": "wc-5", "x1": 400, "y1": 230, "x2": 460, "y2": 230, "style": "PHASE" },
+        { "id": "wc-6", "x1": 460, "y1": 230, "x2": 460, "y2": 240, "style": "PHASE" },
+
+        { "id": "wc-7", "x1": 400, "y1": 280, "x2": 400, "y2": 400, "style": "PHASE" },
+        { "id": "wc-8", "x1": 460, "y1": 280, "x2": 460, "y2": 400, "style": "PHASE" },
+        { "id": "wc-run-bus", "x1": 400, "y1": 290, "x2": 580, "y2": 290, "style": "PHASE" },
+
+        { "id": "wc-star1", "x1": 520, "y1": 290, "x2": 520, "y2": 300, "style": "PHASE" },
+        { "id": "wc-star2", "x1": 520, "y1": 340, "x2": 520, "y2": 350, "style": "PHASE" },
+        { "id": "wc-star3", "x1": 520, "y1": 390, "x2": 520, "y2": 400, "style": "PHASE" },
+
+        { "id": "wc-delta1", "x1": 580, "y1": 290, "x2": 580, "y2": 300, "style": "PHASE" },
+        { "id": "wc-delta2", "x1": 580, "y1": 340, "x2": 580, "y2": 350, "style": "PHASE" },
+        { "id": "wc-delta3", "x1": 580, "y1": 390, "x2": 580, "y2": 400, "style": "PHASE" },
+
+        { "id": "wn-1", "x1": 400, "y1": 440, "x2": 400, "y2": 480, "style": "NEUTRAL" },
+        { "id": "wn-2", "x1": 460, "y1": 440, "x2": 460, "y2": 460, "style": "NEUTRAL" },
+        { "id": "wn-3", "x1": 520, "y1": 440, "x2": 520, "y2": 460, "style": "NEUTRAL" },
+        { "id": "wn-4", "x1": 580, "y1": 440, "x2": 580, "y2": 460, "style": "NEUTRAL" },
+        { "id": "wn-bus", "x1": 400, "y1": 460, "x2": 580, "y2": 460, "style": "NEUTRAL" }
+      ],
+      "junctions": [
+        { "id": "j-run-bus", "x": 460, "y": 290 }
+      ],
+      "annotations": []
+    }
+  ]
+}
