@@ -3,7 +3,7 @@
 > **Proyecto:** NeoCADe — Clon moderno, rápido, multiplataforma y de código abierto de CADe_SIMU  
 > **Estándares de referencia:** IEC 60617 (simbología gráfica), IEC 81346 (designadores de referencia `-KM1`, `-Q1`, `-S1`), IEC 61082 (documentación electrotécnica y hojas normalizadas)  
 > **Versión de especificación:** `1.0.0`  
-> **Estado:** Aprobado para inicio de Fase 1
+> **Estado:** Fase 1 completada — Listo para Fase 2
 
 ---
 
@@ -722,11 +722,11 @@ neocade/
 
 Cada fase concluye con un commit limpio tras pasar **`npx tsc --noEmit`**, **`npm test`** y **`npm run build`**.
 
-### Fase 0 — Especificación de Arquitectura y Repositorio *(Actual)*
+### Fase 0 — Especificación de Arquitectura y Repositorio *(Completada)*
 - **Entregables:** Inicialización de Git (`main`), `.gitignore`, `SPEC.md` y `AGENTS.md`.
 - **Criterio de aceptación:** Revisión y aprobación explícita del usuario antes de generar el scaffolding de código en Fase 1.
 
-### Fase 1 — Modelo de Datos Zod, Motor Eléctrico (`src/engine/`) y Suite de 3 Circuitos
+### Fase 1 — Modelo de Datos Zod, Motor Eléctrico (`src/engine/`) y Suite de 3 Circuitos *(Completada)*
 - **Alcance:**
   - Configuración inicial del proyecto (`Vite + React + TS strict + Tailwind + Zustand + Zod + Vitest`).
   - Implementación completa de `src/model/` (esquema `neocade` con `sheets[]`) y `src/engine/` (topología de rejilla, DSU, potenciales, disparo realista de protecciones, punto fijo, `TON`/`TOF`, motores de 3 y 6 bornes, más la interfaz `SignalBus` preparada para dominios futuros).
@@ -736,7 +736,7 @@ Cada fase concluye con un commit limpio tras pasar **`npx tsc --noEmit`**, **`np
   2. Los tests demuestran que dos cables que se cruzan sin `JunctionNode` no conducen, que una unión en T sí conduce, que una carga (`A1-A2`) entre `L1` y `N` jamás produce falso cortocircuito, y que un puente directo `L1↔N` dispara el magnetotérmico aguas arriba (o entra en `FAULT_STOP` si no hay protección).
   3. Los 3 circuitos completos en JSON superan todas las transiciones de simulación en Vitest.
 
-### Fase 2 — Interfaz Familiar CADe_SIMU, Hoja Normalizada IEC, i18n y Cámara Tipo Figma
+### Fase 2 — Interfaz Familiar CADe_SIMU, Hoja Normalizada IEC, i18n y Cámara Tipo Figma *(Siguiente)*
 - **Alcance:**
   - Layout completo fiel a CADe_SIMU (barra de menú, barra estándar/simulación, barra de 18 categorías, sub-barra contextual, barras laterales y barra de estado).
   - Sistema i18n ligero 100 % offline (`src/i18n/es.json` por defecto y `en.json`).
