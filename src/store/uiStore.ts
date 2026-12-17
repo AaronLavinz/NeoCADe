@@ -1,0 +1,184 @@
+import { create } from 'zustand';
+import {
+  computeFitToSheet,
+  panBy,
+  zoomAtPoint,
+  type CameraState,
+} from '../canvas/camera';
+import type { Locale } from '../i18n';
+import type { WireStyle } from '../model/types';
+
+export type CategoryId =
+  | 'power'
+  | 'fuses'
+  | 'breakers'
+  | 'contactors'
+  | 'motors'
+  | 'power_blocks'
+  | 'contacts'
+  | 'actuators'
+  | 'detectors'
+  | 'coils'
+  | 'electronic_relays'
+  | 'logic'
+  | 'ladder'
+  | 'grafcet'
+  | 'plc_io'
+  | 'pneumatics'
+  | 'pictorial'
+  | 'wires';
+
+export type ActiveTool =
+  | { readonly kind: 'select' }
+  | { readonly kind: 'place_component'; readonly componentType: string }
+  | { readonly kind: 'wire'; readonly style: WireStyle; readonly bus3f?: boolean }
+  | { readonly kind: 'junction' }
+  | { readonly kind: 'draw'; readonly drawTool: 'line' | 'rect' | 'ellipse' | 'filledRect' | 'filledEllipse' | 'fill' | 'text' };
+
+export interface VisibleBarsState {
+  readonly standard: boolean;
+  readonly categories: boolean;
+  readonly leftDraw: boolean;
+  readonly rightPalette: boolean;
+  readonly status: boolean;
+}
+
+function detectViewerMode(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  const params = new URLSearchParams(window.location.search);
+  return params.get('mode') === 'viewer';
+}
+
+interface UiStoreState {
+  locale: Locale;
+  viewerMode: boolean;
+  camera: CameraState;
+  viewportSize: { width: number; height: number };
+  cursorGrid: { x: number; y: number };
+  activeCategory: CategoryId;
+  activeTool: ActiveTool;
+  selectedIds: readonly string[];
+  activeColor: string;
+  strokeWidth: 1 | 2 | 3;
+  dashedStroke: boolean;
+  visibleBars: VisibleBarsState;
+  titleBlockModalOpen: boolean;
+  aboutModalOpen: boolean;
+  fitRequestNonce: number;
+
+  setLocale: (locale: Locale) => void;
+  setCamera: (camera: CameraState) => void;
+  setViewportSize: (width: number, height: number) => void;
+  zoomAt: (screenX: number, screenY: number, nextZoom: number) => void;
+  zoomByFactor: (factor: number) => void;
+  panCamera: (dx: number, dy: number) => void;
+  fitToSheet: (sheetWidth: number, sheetHeight: number) => void;
+  requestFitToSheet: () => void;
+  setCursorGrid: (x: number, y: number) => void;
+  setActiveCategory: (category: CategoryId) => void;
+  setActiveTool: (tool: ActiveTool) => void;
+  setSelectedIds: (ids: readonly string[]) => void;
+  setActiveColor: (color: string) => void;
+  setStrokeWidth: (width: 1 | 2 | 3) => void;
+  toggleDashedStroke: () => void;
+  toggleBar: (bar: keyof VisibleBarsState) => void;
+  setTitleBlockModalOpen: (open: boolean) => void;
+  setAboutModalOpen: (open: boolean) => void;
+}
+
+export const useUiStore = create<UiStoreState>((set, get) => ({
+  locale: 'es',
+  viewerMode: detectViewerMode(),
+  camera: { panX: 32, panY: 24, zoom: 1 },
+  viewportSize: { width: 1000, height: 680 },
+  cursorGrid: { x: 0, y: 0 },
+  activeCategory: 'power',
+  activeTool: { kind: 'select' },
+  selectedIds: [],
+  activeColor: '#111827',
+  strokeWidth: 1,
+  dashedStroke: false,
+  visibleBars: {
+    standard: true,
+    categories: true,
+    leftDraw: true,
+    rightPalette: true,
+    status: true,
+  },
+  titleBlockModalOpen: false,
+  aboutModalOpen: false,
+  fitRequestNonce: 0,
+
+  setLocale: (locale) => set({ locale }),
+
+  setCamera: (camera) => set({ camera }),
+
+  setViewportSize: (width, height) => set({ viewportSize: { width, height } }),
+
+  zoomAt: (screenX, screenY, nextZoom) => {
+    const { camera } = get();
+    set({ camera: zoomAtPoint(camera, screenX, screenY, nextZoom) });
+  },
+
+  zoomByFactor: (factor) => {
+    const { camera, viewportSize } = get();
+    const cx = viewportSize.width / 2;
+    const cy = viewportSize.height / 2;
+    set({ camera: zoomAtPoint(camera, cx, cy, camera.zoom * factor) });
+  },
+
+  panCamera: (dx, dy) => {
+    const { camera } = get();
+    set({ camera: panBy(camera, dx, dy) });
+  },
+
+  fitToSheet: (sheetWidth, sheetHeight) => {
+    const { viewportSize } = get();
+    set({
+      camera: computeFitToSheet(
+        viewportSize.width,
+        viewportSize.height,
+        sheetWidth,
+        sheetHeight
+      ),
+    });
+  },
+
+  requestFitToSheet: () =>
+    set((state) => ({ fitRequestNonce: state.fitRequestNonce + 1 })),
+
+  setCursorGrid: (x, y) => {
+    const current = get().cursorGrid;
+    if (current.x === x && current.y === y) {
+      return;
+    }
+    set({ cursorGrid: { x, y } });
+  },
+
+  setActiveCategory: (activeCategory) => set({ activeCategory }),
+
+  setActiveTool: (activeTool) => set({ activeTool }),
+
+  setSelectedIds: (selectedIds) => set({ selectedIds }),
+
+  setActiveColor: (activeColor) => set({ activeColor }),
+
+  setStrokeWidth: (strokeWidth) => set({ strokeWidth }),
+
+  toggleDashedStroke: () =>
+    set((state) => ({ dashedStroke: !state.dashedStroke })),
+
+  toggleBar: (bar) =>
+    set((state) => ({
+      visibleBars: {
+        ...state.visibleBars,
+        [bar]: !state.visibleBars[bar],
+      },
+    })),
+
+  setTitleBlockModalOpen: (titleBlockModalOpen) => set({ titleBlockModalOpen }),
+
+  setAboutModalOpen: (aboutModalOpen) => set({ aboutModalOpen }),
+}));
