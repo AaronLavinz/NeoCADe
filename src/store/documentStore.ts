@@ -1,11 +1,37 @@
 import { create } from 'zustand';
 import {
   NeoCadeDocumentSchema,
+  type ClipboardPayload,
+  type ComponentInstance,
   type NeoCadeDocument,
+  type Rotation,
   type SheetDocument,
   type SheetFormat,
   type TitleBlock,
+  type WireSegment,
+  type WireStyle,
 } from '../model/schema';
+import { GRID_STEP, type GridPoint } from '../model/types';
+import { getComponentSpec } from '../model/componentSpecs';
+import { snapToGrid } from '../model/grid';
+import {
+  detectAutoTJunctions,
+  mergeCollinearWires,
+  normalizeWireLine,
+  toggleJunctionAt,
+  type WireLine,
+} from '../canvas/wiring';
+import { generateNextTag } from './tagGenerator';
+import { instantiateClipboardPayload } from './clipboard';
+
+export const MAX_UNDO_HISTORY = 100;
+
+let idCounter = 1;
+function createUniqueId(prefix: string): string {
+  const rand = Math.random().toString(36).slice(2, 7);
+  idCounter += 1;
+  return `${prefix}-${Date.now().toString(36)}-${idCounter}-${rand}`;
+}
 
 function createEmptyDocument(): NeoCadeDocument {
   const now = new Date().toISOString();
@@ -44,106 +70,541 @@ function createEmptyDocument(): NeoCadeDocument {
   };
 }
 
+function getSheetAt(doc: NeoCadeDocument, index: number): SheetDocument {
+  const sheet = doc.sheets[index] ?? doc.sheets[0];
+  if (!sheet) {
+    throw new Error('NeoCadeDocument must contain at least one sheet');
+  }
+  return sheet;
+}
+
+function mapActiveSheet(
+  doc: NeoCadeDocument,
+  activeSheetIndex: number,
+  updater: (sheet: SheetDocument) => SheetDocument,
+  touchTimestamp: boolean = true
+): NeoCadeDocument {
+  const sheets = doc.sheets.map((sheet, idx) =>
+    idx === activeSheetIndex ? updater(sheet) : sheet
+  );
+  return {
+    ...doc,
+    metadata: touchTimestamp
+      ? { ...doc.metadata, updatedAt: new Date().toISOString() }
+      : doc.metadata,
+    sheets,
+  };
+}
+
+function pushToPast(
+  past: readonly NeoCadeDocument[],
+  snapshot: NeoCadeDocument
+): readonly NeoCadeDocument[] {
+  const next = [...past, snapshot];
+  return next.length > MAX_UNDO_HISTORY
+    ? next.slice(next.length - MAX_UNDO_HISTORY)
+    : next;
+}
+
+function sheetsStructurallyEqual(a: SheetDocument, b: SheetDocument): boolean {
+  if (a === b) {
+    return true;
+  }
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function defaultPropsForType(
+  componentType: string
+): Record<string, string | number | boolean> {
+  if (componentType === 'coil_ton' || componentType === 'coil_tof') {
+    return { delaySec: 5 };
+  }
+  if (componentType === 'pilot_lamp') {
+    return { color: 'green' };
+  }
+  return {};
+}
+
+export interface ComponentPatch {
+  readonly tag?: string;
+  readonly rotation?: Rotation;
+  readonly mirrorX?: boolean;
+  readonly props?: Record<string, string | number | boolean>;
+  readonly labelOffset?: { readonly dx: number; readonly dy: number };
+}
+
 interface DocumentStoreState {
   document: NeoCadeDocument;
   activeSheetIndex: number;
+  past: readonly NeoCadeDocument[];
+  future: readonly NeoCadeDocument[];
+  draftSnapshot: NeoCadeDocument | null;
+
   getActiveSheet: () => SheetDocument;
   newDocument: () => void;
   loadDocument: (raw: unknown) => boolean;
   setSheetFormat: (format: SheetFormat) => void;
   toggleGrid: () => void;
   updateTitleBlock: (patch: Partial<TitleBlock>) => void;
+
+  // Transactional Undo/Redo API
+  beginTransaction: () => void;
+  commitTransaction: () => void;
+  cancelTransaction: () => void;
+  undo: () => void;
+  redo: () => void;
+
+  // Editing operations
+  addComponent: (
+    componentType: string,
+    position: GridPoint,
+    rotation?: Rotation,
+    mirrorX?: boolean
+  ) => ComponentInstance | null;
+  updateComponent: (id: string, patch: ComponentPatch) => void;
+  addWires: (
+    lines: readonly WireLine[],
+    style: WireStyle,
+    customColor?: string
+  ) => void;
+  toggleJunction: (point: GridPoint) => void;
+  deleteElements: (ids: readonly string[]) => void;
+  moveElements: (
+    ids: readonly string[],
+    dx: number,
+    dy: number,
+    options?: { readonly draft?: boolean }
+  ) => void;
+  rotateComponents: (ids: readonly string[], delta: 90 | -90) => void;
+  mirrorComponents: (ids: readonly string[]) => void;
+  pasteClipboard: (payload: ClipboardPayload, offset: GridPoint) => string[];
 }
 
-export const useDocumentStore = create<DocumentStoreState>((set, get) => ({
-  document: createEmptyDocument(),
-  activeSheetIndex: 0,
-
-  getActiveSheet: () => {
-    const state = get();
-    const sheet = state.document.sheets[state.activeSheetIndex] ?? state.document.sheets[0];
-    if (!sheet) {
-      throw new Error('NeoCadeDocument must contain at least one sheet');
-    }
-    return sheet;
-  },
-
-  newDocument: () => {
-    set({
-      document: createEmptyDocument(),
-      activeSheetIndex: 0,
-    });
-  },
-
-  loadDocument: (raw: unknown) => {
-    const parsed = NeoCadeDocumentSchema.safeParse(raw);
-    if (!parsed.success) {
-      return false;
-    }
-    set({
-      document: parsed.data,
-      activeSheetIndex: 0,
-    });
-    return true;
-  },
-
-  setSheetFormat: (format: SheetFormat) => {
+export const useDocumentStore = create<DocumentStoreState>((set, get) => {
+  const commitMutation = (updater: (sheet: SheetDocument) => SheetDocument) => {
     set((state) => {
-      const sheets = state.document.sheets.map((sheet, idx) =>
-        idx === state.activeSheetIndex ? { ...sheet, sheetFormat: format } : sheet
+      const currentSheet = getSheetAt(state.document, state.activeSheetIndex);
+      const nextSheet = updater(currentSheet);
+      if (sheetsStructurallyEqual(currentSheet, nextSheet)) {
+        return state;
+      }
+      const nextDoc = mapActiveSheet(
+        state.document,
+        state.activeSheetIndex,
+        () => nextSheet
       );
       return {
-        document: {
-          ...state.document,
-          metadata: {
-            ...state.document.metadata,
-            updatedAt: new Date().toISOString(),
-          },
-          sheets,
-        },
+        document: nextDoc,
+        past: pushToPast(state.past, state.document),
+        future: [],
+        draftSnapshot: null,
       };
     });
-  },
+  };
 
-  toggleGrid: () => {
-    set((state) => {
-      const sheets = state.document.sheets.map((sheet, idx) =>
-        idx === state.activeSheetIndex
-          ? { ...sheet, showGrid: !sheet.showGrid }
-          : sheet
-      );
-      return {
-        document: {
-          ...state.document,
-          sheets,
-        },
-      };
-    });
-  },
+  return {
+    document: createEmptyDocument(),
+    activeSheetIndex: 0,
+    past: [],
+    future: [],
+    draftSnapshot: null,
 
-  updateTitleBlock: (patch: Partial<TitleBlock>) => {
-    set((state) => {
-      const sheets = state.document.sheets.map((sheet, idx) =>
-        idx === state.activeSheetIndex
-          ? {
-              ...sheet,
-              titleBlock: {
-                ...sheet.titleBlock,
-                ...patch,
-              },
-            }
-          : sheet
+    getActiveSheet: () => {
+      const state = get();
+      return getSheetAt(state.document, state.activeSheetIndex);
+    },
+
+    newDocument: () => {
+      set({
+        document: createEmptyDocument(),
+        activeSheetIndex: 0,
+        past: [],
+        future: [],
+        draftSnapshot: null,
+      });
+    },
+
+    loadDocument: (raw: unknown) => {
+      const parsed = NeoCadeDocumentSchema.safeParse(raw);
+      if (!parsed.success) {
+        return false;
+      }
+      set({
+        document: parsed.data,
+        activeSheetIndex: 0,
+        past: [],
+        future: [],
+        draftSnapshot: null,
+      });
+      return true;
+    },
+
+    setSheetFormat: (format: SheetFormat) => {
+      commitMutation((sheet) =>
+        sheet.sheetFormat === format ? sheet : { ...sheet, sheetFormat: format }
       );
-      return {
-        document: {
-          ...state.document,
-          metadata: {
-            ...state.document.metadata,
-            updatedAt: new Date().toISOString(),
-          },
-          sheets,
+    },
+
+    toggleGrid: () => {
+      set((state) => ({
+        document: mapActiveSheet(
+          state.document,
+          state.activeSheetIndex,
+          (sheet) => ({ ...sheet, showGrid: !sheet.showGrid }),
+          false
+        ),
+      }));
+    },
+
+    updateTitleBlock: (patch: Partial<TitleBlock>) => {
+      commitMutation((sheet) => ({
+        ...sheet,
+        titleBlock: {
+          ...sheet.titleBlock,
+          ...patch,
         },
+      }));
+    },
+
+    beginTransaction: () => {
+      set((state) => {
+        if (state.draftSnapshot !== null) {
+          return state;
+        }
+        return { draftSnapshot: state.document };
+      });
+    },
+
+    commitTransaction: () => {
+      set((state) => {
+        const draft = state.draftSnapshot;
+        if (!draft) {
+          return state;
+        }
+        const beforeSheet = getSheetAt(draft, state.activeSheetIndex);
+        const afterSheet = getSheetAt(state.document, state.activeSheetIndex);
+        if (sheetsStructurallyEqual(beforeSheet, afterSheet)) {
+          return { draftSnapshot: null };
+        }
+        return {
+          past: pushToPast(state.past, draft),
+          future: [],
+          draftSnapshot: null,
+        };
+      });
+    },
+
+    cancelTransaction: () => {
+      set((state) => {
+        if (!state.draftSnapshot) {
+          return state;
+        }
+        return {
+          document: state.draftSnapshot,
+          draftSnapshot: null,
+        };
+      });
+    },
+
+    undo: () => {
+      set((state) => {
+        // If a transaction is in flight, cancel it first
+        if (state.draftSnapshot) {
+          return {
+            document: state.draftSnapshot,
+            draftSnapshot: null,
+          };
+        }
+        if (state.past.length === 0) {
+          return state;
+        }
+        const previous = state.past[state.past.length - 1]!;
+        return {
+          document: previous,
+          past: state.past.slice(0, -1),
+          future: [state.document, ...state.future].slice(0, MAX_UNDO_HISTORY),
+        };
+      });
+    },
+
+    redo: () => {
+      set((state) => {
+        if (state.future.length === 0) {
+          return state;
+        }
+        const next = state.future[0]!;
+        return {
+          document: next,
+          past: pushToPast(state.past, state.document),
+          future: state.future.slice(1),
+          draftSnapshot: null,
+        };
+      });
+    },
+
+    addComponent: (
+      componentType: string,
+      position: GridPoint,
+      rotation: Rotation = 0,
+      mirrorX: boolean = false
+    ) => {
+      const spec = getComponentSpec(componentType);
+      if (!spec) {
+        return null;
+      }
+
+      const activeSheet = get().getActiveSheet();
+      const tag = generateNextTag(componentType, activeSheet.components);
+      const instance: ComponentInstance = {
+        id: createUniqueId('cmp'),
+        type: componentType,
+        tag,
+        position: {
+          x: snapToGrid(position.x, GRID_STEP),
+          y: snapToGrid(position.y, GRID_STEP),
+        },
+        rotation,
+        mirrorX,
+        props: defaultPropsForType(componentType),
       };
-    });
-  },
-}));
+
+      commitMutation((sheet) => ({
+        ...sheet,
+        components: [...sheet.components, instance],
+      }));
+
+      return instance;
+    },
+
+    updateComponent: (id: string, patch: ComponentPatch) => {
+      commitMutation((sheet) => ({
+        ...sheet,
+        components: sheet.components.map((comp) => {
+          if (comp.id !== id) {
+            return comp;
+          }
+          const next: ComponentInstance = {
+            ...comp,
+            ...(patch.tag !== undefined ? { tag: patch.tag } : {}),
+            ...(patch.rotation !== undefined ? { rotation: patch.rotation } : {}),
+            ...(patch.mirrorX !== undefined ? { mirrorX: patch.mirrorX } : {}),
+            ...(patch.props !== undefined
+              ? { props: { ...comp.props, ...patch.props } }
+              : {}),
+            ...(patch.labelOffset !== undefined
+              ? { labelOffset: { ...patch.labelOffset } }
+              : {}),
+          };
+          return next;
+        }),
+      }));
+    },
+
+    addWires: (
+      lines: readonly WireLine[],
+      style: WireStyle,
+      customColor?: string
+    ) => {
+      const validLines: WireLine[] = [];
+      for (const line of lines) {
+        const norm = normalizeWireLine(line);
+        if (norm) {
+          validLines.push(norm);
+        }
+      }
+      if (validLines.length === 0) {
+        return;
+      }
+
+      commitMutation((sheet) => {
+        const newSegments: WireSegment[] = validLines.map((line) =>
+          customColor !== undefined
+            ? {
+                id: createUniqueId('w'),
+                x1: line.x1,
+                y1: line.y1,
+                x2: line.x2,
+                y2: line.y2,
+                style,
+                customColor,
+              }
+            : {
+                id: createUniqueId('w'),
+                x1: line.x1,
+                y1: line.y1,
+                x2: line.x2,
+                y2: line.y2,
+                style,
+              }
+        );
+
+        const nextJunctions = detectAutoTJunctions(
+          sheet.wires,
+          validLines,
+          sheet.junctions,
+          () => createUniqueId('j')
+        );
+        const mergedWires = mergeCollinearWires([
+          ...sheet.wires,
+          ...newSegments,
+        ]);
+
+        return {
+          ...sheet,
+          wires: mergedWires,
+          junctions: nextJunctions,
+        };
+      });
+    },
+
+    toggleJunction: (point: GridPoint) => {
+      commitMutation((sheet) => ({
+        ...sheet,
+        junctions: toggleJunctionAt(sheet.junctions, point, () =>
+          createUniqueId('j')
+        ),
+      }));
+    },
+
+    deleteElements: (ids: readonly string[]) => {
+      if (ids.length === 0) {
+        return;
+      }
+      const idSet = new Set(ids);
+      commitMutation((sheet) => ({
+        ...sheet,
+        components: sheet.components.filter((c) => !idSet.has(c.id)),
+        wires: sheet.wires.filter((w) => !idSet.has(w.id)),
+        junctions: sheet.junctions.filter((j) => !idSet.has(j.id)),
+        annotations: sheet.annotations.filter((a) => !idSet.has(a.id)),
+      }));
+    },
+
+    moveElements: (
+      ids: readonly string[],
+      dx: number,
+      dy: number,
+      options?: { readonly draft?: boolean }
+    ) => {
+      const sdx = snapToGrid(dx, GRID_STEP);
+      const sdy = snapToGrid(dy, GRID_STEP);
+      if (ids.length === 0 || (sdx === 0 && sdy === 0)) {
+        return;
+      }
+
+      const idSet = new Set(ids);
+      const applyMove = (sheet: SheetDocument): SheetDocument => ({
+        ...sheet,
+        components: sheet.components.map((c) =>
+          idSet.has(c.id)
+            ? {
+                ...c,
+                position: {
+                  x: c.position.x + sdx,
+                  y: c.position.y + sdy,
+                },
+              }
+            : c
+        ),
+        wires: sheet.wires.map((w) =>
+          idSet.has(w.id)
+            ? {
+                ...w,
+                x1: w.x1 + sdx,
+                y1: w.y1 + sdy,
+                x2: w.x2 + sdx,
+                y2: w.y2 + sdy,
+              }
+            : w
+        ),
+        junctions: sheet.junctions.map((j) =>
+          idSet.has(j.id) ? { ...j, x: j.x + sdx, y: j.y + sdy } : j
+        ),
+        annotations: sheet.annotations.map((a) => {
+          if (!idSet.has(a.id)) {
+            return a;
+          }
+          if (a.kind === 'text') {
+            return { ...a, x: a.x + sdx, y: a.y + sdy };
+          }
+          return {
+            ...a,
+            x1: a.x1 + sdx,
+            y1: a.y1 + sdy,
+            x2: a.x2 + sdx,
+            y2: a.y2 + sdy,
+          };
+        }),
+      });
+
+      if (options?.draft) {
+        set((state) => ({
+          document: mapActiveSheet(
+            state.document,
+            state.activeSheetIndex,
+            applyMove,
+            false
+          ),
+        }));
+      } else {
+        commitMutation(applyMove);
+      }
+    },
+
+    rotateComponents: (ids: readonly string[], delta: 90 | -90) => {
+      if (ids.length === 0) {
+        return;
+      }
+      const idSet = new Set(ids);
+      commitMutation((sheet) => ({
+        ...sheet,
+        components: sheet.components.map((c) => {
+          if (!idSet.has(c.id)) {
+            return c;
+          }
+          const nextRotation = (((c.rotation + delta) % 360) + 360) % 360;
+          return {
+            ...c,
+            rotation: nextRotation as Rotation,
+          };
+        }),
+      }));
+    },
+
+    mirrorComponents: (ids: readonly string[]) => {
+      if (ids.length === 0) {
+        return;
+      }
+      const idSet = new Set(ids);
+      commitMutation((sheet) => ({
+        ...sheet,
+        components: sheet.components.map((c) =>
+          idSet.has(c.id) ? { ...c, mirrorX: !c.mirrorX } : c
+        ),
+      }));
+    },
+
+    pasteClipboard: (payload: ClipboardPayload, offset: GridPoint) => {
+      const sheet = get().getActiveSheet();
+      const block = instantiateClipboardPayload(
+        payload,
+        sheet.components,
+        offset,
+        createUniqueId
+      );
+      if (block.newIds.length === 0) {
+        return [];
+      }
+
+      commitMutation((currentSheet) => ({
+        ...currentSheet,
+        components: [...currentSheet.components, ...block.components],
+        wires: [...currentSheet.wires, ...block.wires],
+        junctions: [...currentSheet.junctions, ...block.junctions],
+        annotations: [...currentSheet.annotations, ...block.annotations],
+      }));
+
+      return block.newIds;
+    },
+  };
+});

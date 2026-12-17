@@ -5,8 +5,9 @@ import {
   zoomAtPoint,
   type CameraState,
 } from '../canvas/camera';
+import type { WireBendMode } from '../canvas/wiring';
 import type { Locale } from '../i18n';
-import type { WireStyle } from '../model/types';
+import type { ClipboardPayload, Rotation, WireStyle } from '../model/types';
 
 export type CategoryId =
   | 'power'
@@ -59,13 +60,19 @@ interface UiStoreState {
   cursorGrid: { x: number; y: number };
   activeCategory: CategoryId;
   activeTool: ActiveTool;
+  placementRotation: Rotation;
+  wireBendMode: WireBendMode;
   selectedIds: readonly string[];
+  clipboard: ClipboardPayload | null;
+  pasteCount: number;
+  cursorMovedSinceCopy: boolean;
   activeColor: string;
   strokeWidth: 1 | 2 | 3;
   dashedStroke: boolean;
   visibleBars: VisibleBarsState;
   titleBlockModalOpen: boolean;
   aboutModalOpen: boolean;
+  editingComponentId: string | null;
   fitRequestNonce: number;
 
   setLocale: (locale: Locale) => void;
@@ -79,13 +86,20 @@ interface UiStoreState {
   setCursorGrid: (x: number, y: number) => void;
   setActiveCategory: (category: CategoryId) => void;
   setActiveTool: (tool: ActiveTool) => void;
+  rotatePlacement: (delta: 90 | -90) => void;
+  toggleWireBendMode: () => void;
   setSelectedIds: (ids: readonly string[]) => void;
+  clearSelection: () => void;
+  toggleSelectionId: (id: string) => void;
+  setClipboard: (payload: ClipboardPayload | null) => void;
+  incrementPasteCount: () => void;
   setActiveColor: (color: string) => void;
   setStrokeWidth: (width: 1 | 2 | 3) => void;
   toggleDashedStroke: () => void;
   toggleBar: (bar: keyof VisibleBarsState) => void;
   setTitleBlockModalOpen: (open: boolean) => void;
   setAboutModalOpen: (open: boolean) => void;
+  setEditingComponentId: (id: string | null) => void;
 }
 
 export const useUiStore = create<UiStoreState>((set, get) => ({
@@ -96,7 +110,12 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   cursorGrid: { x: 0, y: 0 },
   activeCategory: 'power',
   activeTool: { kind: 'select' },
+  placementRotation: 0,
+  wireBendMode: 'hv',
   selectedIds: [],
+  clipboard: null,
+  pasteCount: 0,
+  cursorMovedSinceCopy: false,
   activeColor: '#111827',
   strokeWidth: 1,
   dashedStroke: false,
@@ -109,6 +128,7 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   },
   titleBlockModalOpen: false,
   aboutModalOpen: false,
+  editingComponentId: null,
   fitRequestNonce: 0,
 
   setLocale: (locale) => set({ locale }),
@@ -154,14 +174,41 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
     if (current.x === x && current.y === y) {
       return;
     }
-    set({ cursorGrid: { x, y } });
+    set({ cursorGrid: { x, y }, cursorMovedSinceCopy: true });
   },
 
   setActiveCategory: (activeCategory) => set({ activeCategory }),
 
   setActiveTool: (activeTool) => set({ activeTool }),
 
+  rotatePlacement: (delta) =>
+    set((state) => {
+      const next = (((state.placementRotation + delta) % 360) + 360) % 360;
+      return { placementRotation: next as Rotation };
+    }),
+
+  toggleWireBendMode: () =>
+    set((state) => ({
+      wireBendMode: state.wireBendMode === 'hv' ? 'vh' : 'hv',
+    })),
+
   setSelectedIds: (selectedIds) => set({ selectedIds }),
+
+  clearSelection: () => set({ selectedIds: [] }),
+
+  toggleSelectionId: (id) =>
+    set((state) => {
+      if (state.selectedIds.includes(id)) {
+        return { selectedIds: state.selectedIds.filter((item) => item !== id) };
+      }
+      return { selectedIds: [...state.selectedIds, id] };
+    }),
+
+  setClipboard: (clipboard) =>
+    set({ clipboard, pasteCount: 0, cursorMovedSinceCopy: false }),
+
+  incrementPasteCount: () =>
+    set((state) => ({ pasteCount: state.pasteCount + 1 })),
 
   setActiveColor: (activeColor) => set({ activeColor }),
 
@@ -181,4 +228,6 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   setTitleBlockModalOpen: (titleBlockModalOpen) => set({ titleBlockModalOpen }),
 
   setAboutModalOpen: (aboutModalOpen) => set({ aboutModalOpen }),
+
+  setEditingComponentId: (editingComponentId) => set({ editingComponentId }),
 }));
