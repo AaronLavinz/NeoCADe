@@ -29,8 +29,10 @@
     "cut": "Cut",
     "copy": "Copy",
     "paste": "Paste",
+    "duplicate": "Duplicate",
     "delete": "Delete selection",
     "selectAll": "Select all",
+    "properties": "Component properties...",
     "toolSelect": "Select (V)",
     "toolWirePhase": "Phase wire (W)",
     "toolWireNeutral": "Neutral wire (N)",
@@ -268,6 +270,25 @@
       "shortcutFit": "Ctrl + 0: Fit sheet to window",
       "shortcutGrid": "G: Show / hide grid",
       "close": "Close"
+    },
+    "componentProps": {
+      "heading": "Component Properties",
+      "type": "Type",
+      "tag": "IEC 81346 Reference Designator (Tag)",
+      "tagPlaceholder": "e.g. -KM1, -S1, -KT1, -F1",
+      "rotation": "Rotation",
+      "mirrorX": "Mirror horizontally",
+      "delaySec": "Delay time (s)",
+      "lampColor": "Pilot lamp color",
+      "colors": {
+        "green": "Green",
+        "red": "Red",
+        "amber": "Amber",
+        "blue": "Blue",
+        "white": "White"
+      },
+      "cancel": "Cancel",
+      "save": "Apply"
     }
   }
 }

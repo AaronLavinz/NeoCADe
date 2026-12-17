@@ -1,0 +1,225 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { useTranslation } from '../../i18n/useTranslation';
+import { useDocumentStore } from '../../store/documentStore';
+import { useUiStore } from '../../store/uiStore';
+import { getCatalogEntry } from '../../catalog/registry';
+import type { Rotation } from '../../model/types';
+
+const ROTATION_OPTIONS: readonly Rotation[] = [0, 90, 180, 270];
+const LAMP_COLOR_OPTIONS = ['green', 'red', 'amber', 'blue', 'white'] as const;
+
+export function ComponentPropertiesModal() {
+  const { t } = useTranslation();
+  const editingId = useUiStore((s) => s.editingComponentId);
+  const setEditingId = useUiStore((s) => s.setEditingComponentId);
+  const sheet = useDocumentStore(
+    (s) => s.document.sheets[s.activeSheetIndex] ?? s.document.sheets[0]
+  );
+  const updateComponent = useDocumentStore((s) => s.updateComponent);
+
+  const component =
+    editingId && sheet
+      ? sheet.components.find((c) => c.id === editingId) ?? null
+      : null;
+
+  const [tag, setTag] = useState('');
+  const [rotation, setRotation] = useState<Rotation>(0);
+  const [mirrorX, setMirrorX] = useState(false);
+  const [delaySec, setDelaySec] = useState('5');
+  const [lampColor, setLampColor] = useState<string>('green');
+
+  useEffect(() => {
+    if (component) {
+      setTag(component.tag);
+      setRotation(component.rotation);
+      setMirrorX(component.mirrorX);
+      const rawDelay = component.props['delaySec'];
+      setDelaySec(typeof rawDelay === 'number' ? String(rawDelay) : '5');
+      const rawColor = component.props['color'];
+      setLampColor(typeof rawColor === 'string' ? rawColor : 'green');
+    }
+  }, [component]);
+
+  useEffect(() => {
+    if (!component) {
+      return;
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setEditingId(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [component, setEditingId]);
+
+  if (!component) {
+    return null;
+  }
+
+  const catalogEntry = getCatalogEntry(component.type);
+  const isTimer =
+    component.type === 'coil_ton' || component.type === 'coil_tof';
+  const isLamp = component.type === 'pilot_lamp';
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const nextProps: Record<string, string | number | boolean> = {};
+    if (isTimer) {
+      const parsed = Number.parseFloat(delaySec);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        nextProps['delaySec'] = Math.min(3600, Math.max(0.1, parsed));
+      }
+    }
+    if (isLamp) {
+      nextProps['color'] = lampColor;
+    }
+
+    updateComponent(component.id, {
+      tag: tag.trim().slice(0, 32),
+      rotation,
+      mirrorX,
+      ...(Object.keys(nextProps).length > 0 ? { props: nextProps } : {}),
+    });
+    setEditingId(null);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) {
+          setEditingId(null);
+        }
+      }}
+    >
+      <form
+        onSubmit={handleSubmit}
+        className="w-full max-w-md rounded-md border border-slate-300 bg-white shadow-xl"
+      >
+        <div className="flex items-center justify-between border-b border-slate-200 bg-emerald-800 px-4 py-2.5 text-white">
+          <h2 className="text-sm font-semibold">
+            {t('modals.componentProps.heading')}
+          </h2>
+          <button
+            type="button"
+            onClick={() => setEditingId(null)}
+            className="rounded px-1.5 text-sm hover:bg-emerald-700"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-3 p-4 text-xs">
+          <div className="flex items-center justify-between rounded bg-slate-100 px-2.5 py-1.5 text-slate-700">
+            <span className="font-medium">{t('modals.componentProps.type')}</span>
+            <span className="font-mono font-semibold text-slate-900">
+              {catalogEntry ? t(catalogEntry.labelKey) : component.type}
+            </span>
+          </div>
+
+          <label className="flex flex-col gap-1">
+            <span className="font-medium text-slate-700">
+              {t('modals.componentProps.tag')}
+            </span>
+            <input
+              type="text"
+              autoFocus
+              maxLength={32}
+              value={tag}
+              placeholder={t('modals.componentProps.tagPlaceholder')}
+              onChange={(e) => setTag(e.target.value)}
+              className="rounded border border-slate-300 px-2 py-1.5 font-mono text-sm font-semibold focus:border-emerald-600 focus:outline-none"
+            />
+          </label>
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1">
+              <span className="font-medium text-slate-700">
+                {t('modals.componentProps.rotation')}
+              </span>
+              <select
+                value={rotation}
+                onChange={(e) =>
+                  setRotation(Number.parseInt(e.target.value, 10) as Rotation)
+                }
+                className="rounded border border-slate-300 bg-white px-2 py-1.5 focus:border-emerald-600 focus:outline-none"
+              >
+                {ROTATION_OPTIONS.map((rot) => (
+                  <option key={rot} value={rot}>
+                    {rot}°
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex items-center gap-2 self-end pb-1.5">
+              <input
+                type="checkbox"
+                checked={mirrorX}
+                onChange={(e) => setMirrorX(e.target.checked)}
+                className="h-3.5 w-3.5 accent-emerald-700"
+              />
+              <span className="font-medium text-slate-700">
+                {t('modals.componentProps.mirrorX')}
+              </span>
+            </label>
+          </div>
+
+          {isTimer && (
+            <label className="flex flex-col gap-1">
+              <span className="font-medium text-slate-700">
+                {t('modals.componentProps.delaySec')}
+              </span>
+              <input
+                type="number"
+                min={0.1}
+                max={3600}
+                step={0.5}
+                value={delaySec}
+                onChange={(e) => setDelaySec(e.target.value)}
+                className="rounded border border-slate-300 px-2 py-1.5 font-mono focus:border-emerald-600 focus:outline-none"
+              />
+            </label>
+          )}
+
+          {isLamp && (
+            <label className="flex flex-col gap-1">
+              <span className="font-medium text-slate-700">
+                {t('modals.componentProps.lampColor')}
+              </span>
+              <select
+                value={lampColor}
+                onChange={(e) => setLampColor(e.target.value)}
+                className="rounded border border-slate-300 bg-white px-2 py-1.5 focus:border-emerald-600 focus:outline-none"
+              >
+                {LAMP_COLOR_OPTIONS.map((c) => (
+                  <option key={c} value={c}>
+                    {t(`modals.componentProps.colors.${c}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+
+        <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-xs">
+          <button
+            type="button"
+            onClick={() => setEditingId(null)}
+            className="rounded border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100"
+          >
+            {t('modals.componentProps.cancel')}
+          </button>
+          <button
+            type="submit"
+            className="rounded bg-emerald-700 px-3 py-1.5 font-medium text-white hover:bg-emerald-800"
+          >
+            {t('modals.componentProps.save')}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

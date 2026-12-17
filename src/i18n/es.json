@@ -29,8 +29,10 @@
     "cut": "Cortar",
     "copy": "Copiar",
     "paste": "Pegar",
+    "duplicate": "Duplicar",
     "delete": "Eliminar selección",
     "selectAll": "Seleccionar todo",
+    "properties": "Propiedades del componente...",
     "toolSelect": "Selección (V)",
     "toolWirePhase": "Cable de fase (W)",
     "toolWireNeutral": "Cable neutro (N)",
@@ -268,6 +270,25 @@
       "shortcutFit": "Ctrl + 0: Ajustar hoja a ventana",
       "shortcutGrid": "G: Mostrar / ocultar rejilla",
       "close": "Cerrar"
+    },
+    "componentProps": {
+      "heading": "Propiedades del Componente",
+      "type": "Tipo",
+      "tag": "Designador IEC 81346 (Etiqueta)",
+      "tagPlaceholder": "Ej. -KM1, -S1, -KT1, -F1",
+      "rotation": "Rotación",
+      "mirrorX": "Voltear horizontalmente",
+      "delaySec": "Tiempo de retardo (s)",
+      "lampColor": "Color del piloto",
+      "colors": {
+        "green": "Verde",
+        "red": "Rojo",
+        "amber": "Ámbar",
+        "blue": "Azul",
+        "white": "Blanco"
+      },
+      "cancel": "Cancelar",
+      "save": "Aplicar"
     }
   }
 }

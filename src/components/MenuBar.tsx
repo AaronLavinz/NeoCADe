@@ -2,6 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '../i18n/useTranslation';
 import { useDocumentStore } from '../store/documentStore';
 import { useUiStore } from '../store/uiStore';
+import {
+  copySelection,
+  cutSelection,
+  deleteSelection,
+  duplicateSelection,
+  pasteFromClipboard,
+  selectAllElements,
+} from '../store/editActions';
 import directStartFixture from '../../tests/circuits/fixtures/01-direct-start.neocade.json';
 import reversingFixture from '../../tests/circuits/fixtures/02-reversing-starter.neocade.json';
 import starDeltaFixture from '../../tests/circuits/fixtures/03-star-delta.neocade.json';
@@ -30,18 +38,32 @@ export function MenuBar() {
   const barRef = useRef<HTMLDivElement | null>(null);
 
   const sheet = useDocumentStore((s) => s.document.sheets[s.activeSheetIndex] ?? s.document.sheets[0]);
+  const canUndo = useDocumentStore((s) => s.past.length > 0);
+  const canRedo = useDocumentStore((s) => s.future.length > 0);
+  const undo = useDocumentStore((s) => s.undo);
+  const redo = useDocumentStore((s) => s.redo);
   const newDocument = useDocumentStore((s) => s.newDocument);
   const loadDocument = useDocumentStore((s) => s.loadDocument);
   const setSheetFormat = useDocumentStore((s) => s.setSheetFormat);
   const toggleGrid = useDocumentStore((s) => s.toggleGrid);
 
   const visibleBars = useUiStore((s) => s.visibleBars);
+  const selectedIds = useUiStore((s) => s.selectedIds);
+  const hasClipboard = useUiStore((s) => s.clipboard !== null);
   const toggleBar = useUiStore((s) => s.toggleBar);
   const zoomByFactor = useUiStore((s) => s.zoomByFactor);
   const requestFitToSheet = useUiStore((s) => s.requestFitToSheet);
   const setActiveTool = useUiStore((s) => s.setActiveTool);
   const setTitleBlockModalOpen = useUiStore((s) => s.setTitleBlockModalOpen);
   const setAboutModalOpen = useUiStore((s) => s.setAboutModalOpen);
+  const setEditingComponentId = useUiStore((s) => s.setEditingComponentId);
+  const clearSelection = useUiStore((s) => s.clearSelection);
+
+  const hasSelection = selectedIds.length > 0;
+  const singleSelectedComponent =
+    selectedIds.length === 1 && sheet
+      ? sheet.components.find((c) => c.id === selectedIds[0]) ?? null
+      : null;
 
   useEffect(() => {
     if (!openMenu) {
@@ -65,27 +87,29 @@ export function MenuBar() {
 
   const menus: Readonly<Record<MenuId, readonly MenuEntry[]>> = {
     file: [
-      { kind: 'item', label: t('menuItems.newSheet'), onClick: () => runAndClose(() => { newDocument(); requestFitToSheet(); }) },
+      { kind: 'item', label: t('menuItems.newSheet'), onClick: () => runAndClose(() => { newDocument(); clearSelection(); requestFitToSheet(); }) },
       { kind: 'item', label: t('menuItems.openFile'), shortcut: 'Ctrl+O', disabled: true, title: plannedPhase(4) },
       { kind: 'item', label: t('menuItems.saveFile'), shortcut: 'Ctrl+S', disabled: true, title: plannedPhase(4) },
       { kind: 'separator' },
-      { kind: 'item', label: t('menuItems.loadSampleDirect'), onClick: () => runAndClose(() => { loadDocument(directStartFixture); requestFitToSheet(); }) },
-      { kind: 'item', label: t('menuItems.loadSampleReversing'), onClick: () => runAndClose(() => { loadDocument(reversingFixture); requestFitToSheet(); }) },
-      { kind: 'item', label: t('menuItems.loadSampleStarDelta'), onClick: () => runAndClose(() => { loadDocument(starDeltaFixture); requestFitToSheet(); }) },
+      { kind: 'item', label: t('menuItems.loadSampleDirect'), onClick: () => runAndClose(() => { loadDocument(directStartFixture); clearSelection(); requestFitToSheet(); }) },
+      { kind: 'item', label: t('menuItems.loadSampleReversing'), onClick: () => runAndClose(() => { loadDocument(reversingFixture); clearSelection(); requestFitToSheet(); }) },
+      { kind: 'item', label: t('menuItems.loadSampleStarDelta'), onClick: () => runAndClose(() => { loadDocument(starDeltaFixture); clearSelection(); requestFitToSheet(); }) },
       { kind: 'separator' },
       { kind: 'item', label: t('menuItems.titleBlock'), onClick: () => runAndClose(() => setTitleBlockModalOpen(true)) },
       { kind: 'item', label: t('menuItems.print'), shortcut: 'Ctrl+P', disabled: true, title: plannedPhase(5) },
     ],
     edit: [
-      { kind: 'item', label: t('menuItems.undo'), shortcut: 'Ctrl+Z', disabled: true, title: plannedPhase(3) },
-      { kind: 'item', label: t('menuItems.redo'), shortcut: 'Ctrl+Y', disabled: true, title: plannedPhase(3) },
+      { kind: 'item', label: t('menuItems.undo'), shortcut: 'Ctrl+Z', disabled: !canUndo, onClick: () => runAndClose(() => undo()) },
+      { kind: 'item', label: t('menuItems.redo'), shortcut: 'Ctrl+Y', disabled: !canRedo, onClick: () => runAndClose(() => redo()) },
       { kind: 'separator' },
-      { kind: 'item', label: t('menuItems.cut'), shortcut: 'Ctrl+X', disabled: true, title: plannedPhase(3) },
-      { kind: 'item', label: t('menuItems.copy'), shortcut: 'Ctrl+C', disabled: true, title: plannedPhase(3) },
-      { kind: 'item', label: t('menuItems.paste'), shortcut: 'Ctrl+V', disabled: true, title: plannedPhase(3) },
-      { kind: 'item', label: t('menuItems.delete'), shortcut: 'Del', disabled: true, title: plannedPhase(3) },
+      { kind: 'item', label: t('menuItems.cut'), shortcut: 'Ctrl+X', disabled: !hasSelection, onClick: () => runAndClose(() => { cutSelection(); }) },
+      { kind: 'item', label: t('menuItems.copy'), shortcut: 'Ctrl+C', disabled: !hasSelection, onClick: () => runAndClose(() => { copySelection(); }) },
+      { kind: 'item', label: t('menuItems.paste'), shortcut: 'Ctrl+V', disabled: !hasClipboard, onClick: () => runAndClose(() => { void pasteFromClipboard(); }) },
+      { kind: 'item', label: t('menuItems.duplicate'), shortcut: 'Ctrl+D', disabled: !hasSelection, onClick: () => runAndClose(() => { duplicateSelection(); }) },
+      { kind: 'item', label: t('menuItems.delete'), shortcut: 'Del', disabled: !hasSelection, onClick: () => runAndClose(() => deleteSelection()) },
       { kind: 'separator' },
-      { kind: 'item', label: t('menuItems.selectAll'), shortcut: 'Ctrl+A', disabled: true, title: plannedPhase(3) },
+      { kind: 'item', label: t('menuItems.selectAll'), shortcut: 'Ctrl+A', onClick: () => runAndClose(() => selectAllElements()) },
+      { kind: 'item', label: t('menuItems.properties'), shortcut: 'Enter', disabled: !singleSelectedComponent, onClick: () => runAndClose(() => { if (singleSelectedComponent) setEditingComponentId(singleSelectedComponent.id); }) },
     ],
     draw: [
       { kind: 'item', label: t('menuItems.toolSelect'), onClick: () => runAndClose(() => setActiveTool({ kind: 'select' })) },
