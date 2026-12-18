@@ -3,7 +3,7 @@
 > **Proyecto:** NeoCADe — Clon moderno, rápido, multiplataforma y de código abierto de CADe_SIMU  
 > **Estándares de referencia:** IEC 60617 (simbología gráfica), IEC 81346 (designadores de referencia `-KM1`, `-Q1`, `-S1`), IEC 61082 (documentación electrotécnica y hojas normalizadas)  
 > **Versión de especificación:** `1.0.0`  
-> **Estado:** Fase 4 completada — Listo para Fase 5
+> **Estado:** Fase 5 completada — Listo para Fase 6
 
 ---
 
@@ -779,7 +779,7 @@ Cada fase concluye con un commit limpio tras pasar **`npx tsc --noEmit`**, **`np
   2. Abrir una URL `#circuit=v1....` carga el esquema en modo Simulación sin barras de edición, permite simular/hacer zoom sin conexión a servidor y pasar a Edición mediante el conmutador.
   3. Recargar la página tras editar recupera automáticamente el esquema desde el autoguardado local.
 
-### Fase 5 — Impresión Vectorial, Exportación SVG/PNG, Ampliación de Catálogo, Referencias Cruzadas y PWA 100 % Offline *(Siguiente — Hito PWA Completo)*
+### Fase 5 — Impresión Vectorial, Exportación SVG/PNG, Ampliación de Catálogo, Referencias Cruzadas y PWA 100 % Offline *(Completada — Hito PWA Completo)*
 - **Alcance:**
   - Herramientas de anotación gráfica (rectángulos de cuadro/armario, líneas discontinuas de agrupación mecánica, textos y paleta de colores).
   - Símbolos adicionales de Fuerza/Mando (detectores inductivos/capacitivos/fotoeléctricos, relés electrónicos de secuencia/falta de fase, variador/arrancador básico).
