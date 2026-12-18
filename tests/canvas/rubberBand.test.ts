@@ -559,4 +559,54 @@ describe('Orthogonal rubber-banding (Ctrl+Drag / Ctrl+Arrow elastic move)', () =
       mode: 'DIRECT',
     });
   });
+
+  it('commits a multi-step Ctrl+Arrow session as 1 atomic Undo step without mid-flight wire fusion', () => {
+    const raw = readFileSync(
+      resolve(process.cwd(), 'tests/circuits/fixtures/01-direct-start.neocade.json'),
+      'utf8'
+    );
+    const loaded = useDocumentStore.getState().loadDocument(JSON.parse(raw));
+    expect(loaded).toBe(true);
+
+    const beforeSheet = useDocumentStore.getState().getActiveSheet();
+    const pastBefore = useDocumentStore.getState().past.length;
+
+    // Simulate holding Ctrl and pressing ArrowRight 8 times (+80) passing across wp-pe (x=140) on step 6 (+60)
+    useDocumentStore.getState().beginTransaction();
+    for (let step = 1; step <= 8; step++) {
+      useDocumentStore
+        .getState()
+        .moveElementsElastic(['km1-pwr'], step * 10, 0, { draft: true, cleanup: false });
+    }
+    // Releasing Ctrl runs cleanup and commits EXACTLY 1 Undo step
+    useDocumentStore
+      .getState()
+      .moveElementsElastic(['km1-pwr'], 80, 0, { draft: true, cleanup: true });
+    useDocumentStore.getState().commitTransaction();
+
+    expect(useDocumentStore.getState().past.length).toBe(pastBefore + 1);
+
+    // Passing across wp-pe mid-flight did NOT fuse or short-circuit anything!
+    const afterSheet = useDocumentStore.getState().getActiveSheet();
+    assertAllWiresValid(afterSheet);
+    let state = createInitialRuntimeState(afterSheet);
+    let res = stepSimulation(afterSheet, state, {
+      actions: [
+        { type: 'SET_BREAKER_CLOSED', tag: '-Q1', closed: true },
+        { type: 'SET_BREAKER_CLOSED', tag: '-Q2', closed: true },
+      ],
+    });
+    expect(res.status).toBe('RUNNING');
+    state = res.state;
+    res = stepSimulation(afterSheet, state, { pressedTags: ['-S1'] });
+    expect(res.status).toBe('RUNNING');
+    expect(res.components.get('m1')?.motor).toEqual({
+      state: 'RUNNING_CW',
+      mode: 'DIRECT',
+    });
+
+    // Single Ctrl+Z reverts the entire 8-step arrow move back to exact original sheet
+    useDocumentStore.getState().undo();
+    expect(useDocumentStore.getState().getActiveSheet()).toEqual(beforeSheet);
+  });
 });
