@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { encodeCircuitToUrl } from '../../io/urlCodec';
 import { useTranslation } from '../../i18n/useTranslation';
 import { useDocumentStore } from '../../store/documentStore';
@@ -13,7 +13,9 @@ export function ShareUrlModal() {
 
   const [viewerLink, setViewerLink] = useState(true);
   const [url, setUrl] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     if (!isOpen) {
@@ -21,11 +23,19 @@ export function ShareUrlModal() {
     }
     let cancelled = false;
     setCopied(false);
-    void encodeCircuitToUrl(document, { viewerMode: viewerLink }).then((generated) => {
-      if (!cancelled) {
-        setUrl(generated);
-      }
-    });
+    setError(null);
+    void encodeCircuitToUrl(document, { viewerMode: viewerLink })
+      .then((generated) => {
+        if (!cancelled) {
+          setUrl(generated);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setUrl('');
+          setError(err instanceof Error ? err.message : String(err));
+        }
+      });
     return () => {
       cancelled = true;
     };
@@ -39,13 +49,30 @@ export function ShareUrlModal() {
     if (!url) {
       return;
     }
+    let ok = false;
     try {
-      await navigator.clipboard.writeText(url);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+        ok = true;
+      }
+    } catch {
+      ok = false;
+    }
+
+    if (!ok && textareaRef.current) {
+      textareaRef.current.focus();
+      textareaRef.current.select();
+      try {
+        ok = window.document.execCommand('copy');
+      } catch {
+        ok = false;
+      }
+    }
+
+    if (ok) {
       setCopied(true);
       showToast(t('notifications.urlCopied'), 'success');
       setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Fallback: select textarea
     }
   };
 
@@ -108,15 +135,20 @@ export function ShareUrlModal() {
               {t('modals.shareUrl.urlLabel')}
             </label>
             <textarea
+              ref={textareaRef}
               readOnly
               value={url}
               rows={4}
               onFocus={(e) => e.currentTarget.select()}
               className="w-full rounded border border-slate-300 bg-slate-50 p-2 font-mono text-[11px] text-slate-800 focus:border-emerald-600 focus:outline-none"
             />
-            <div className="mt-1 text-[11px] text-slate-500">
-              {t('modals.shareUrl.sizeInfo', { chars: url.length })}
-            </div>
+            {error ? (
+              <div className="mt-1 text-[11px] font-medium text-rose-700">{error}</div>
+            ) : (
+              <div className="mt-1 text-[11px] text-slate-500">
+                {t('modals.shareUrl.sizeInfo', { chars: url.length })}
+              </div>
+            )}
           </div>
         </div>
 
@@ -133,10 +165,11 @@ export function ShareUrlModal() {
           <div className="flex items-center gap-2">
             <button
               type="button"
+              disabled={!url}
               onClick={() => {
                 void handleCopy();
               }}
-              className="rounded bg-emerald-700 px-3 py-1 text-xs font-medium text-white hover:bg-emerald-800"
+              className="rounded bg-emerald-700 px-3 py-1 text-xs font-medium text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {copied ? t('modals.shareUrl.copied') : t('modals.shareUrl.copy')}
             </button>

@@ -44,6 +44,15 @@ describe('URL Circuit Codec (#circuit=v1....)', () => {
     const parsedEditor = new URL(editorUrl);
     expect(parsedEditor.searchParams.get('mode')).toBeNull();
     expect(hasCircuitHash(parsedEditor.hash)).toBe(true);
+
+    const fileUrl = await encodeCircuitToUrl(doc, {
+      baseUrl: 'file:///home/user/neocade/dist/index.html',
+      viewerMode: true,
+    });
+    const parsedFile = new URL(fileUrl);
+    expect(parsedFile.protocol).toBe('file:');
+    expect(parsedFile.searchParams.get('mode')).toBe('viewer');
+    expect(hasCircuitHash(parsedFile.hash)).toBe(true);
   });
 
   it('rejects empty, malformed, and schema-invalid payloads safely', async () => {

@@ -61,29 +61,38 @@ async function compressBytes(input: Uint8Array): Promise<Uint8Array> {
   // Create a fresh ArrayBuffer-backed view for strict BufferSource compatibility
   const copy = new Uint8Array(input.byteLength);
   copy.set(input);
-  await writer.write(copy);
-  await writer.close();
 
-  const reader = cs.readable.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) {
-      break;
+  // Read and write concurrently so TransformStream backpressure can never deadlock in browsers
+  const readPromise = (async () => {
+    const reader = cs.readable.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) {
+        break;
+      }
+      if (value) {
+        chunks.push(value);
+        total += value.byteLength;
+      }
     }
-    if (value) {
-      chunks.push(value);
-      total += value.byteLength;
+    const out = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      out.set(chunk, offset);
+      offset += chunk.byteLength;
     }
-  }
-  const out = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    out.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return out;
+    return out;
+  })();
+
+  const writePromise = (async () => {
+    await writer.write(copy);
+    await writer.close();
+  })();
+
+  const [compressed] = await Promise.all([readPromise, writePromise]);
+  return compressed;
 }
 
 async function decompressWithFormat(
@@ -188,8 +197,8 @@ export async function encodeCircuitToUrl(
 ): Promise<string> {
   const hash = await encodeCircuitToHash(document);
   const fallbackBase =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}${window.location.pathname}`
+    typeof window !== 'undefined' && window.location.href
+      ? window.location.href
       : 'https://neocade.local/';
   const url = new URL(options.baseUrl ?? fallbackBase);
   if (options.viewerMode) {
