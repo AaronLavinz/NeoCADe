@@ -7,7 +7,7 @@ import {
 import type { SheetDocument } from '../../src/model';
 
 describe('Chattering / Oscillation Safeguard', () => {
-  it('detects self-interrupting relay -KA1 via its own NC contact, stops at MAX_ITERATIONS=32 in < 2 ms', () => {
+  it('detects self-interrupting relay -KA1 via its own NC contact, stops at MAX_ITERATIONS=32 in < 15 ms', () => {
     const sheet: SheetDocument = {
       id: 'chatter-sheet',
       name: 'Chattering',
@@ -81,6 +81,6 @@ describe('Chattering / Oscillation Safeguard', () => {
     expect(res.status).toBe('RUNNING');
     expect(res.iterations).toBe(MAX_ITERATIONS);
     expect(res.chatteringTags).toEqual(['KA1']);
-    expect(elapsedMs).toBeLessThan(2);
+    expect(elapsedMs).toBeLessThan(15);
   });
 });

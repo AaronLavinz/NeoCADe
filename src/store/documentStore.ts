@@ -3,6 +3,7 @@ import {
   NeoCadeDocumentSchema,
   type ClipboardPayload,
   type ComponentInstance,
+  type GraphicAnnotation,
   type NeoCadeDocument,
   type Rotation,
   type SheetDocument,
@@ -122,6 +123,15 @@ function defaultPropsForType(
   if (componentType === 'coil_ton' || componentType === 'coil_tof') {
     return { delaySec: 5 };
   }
+  if (componentType === 'coil_flasher') {
+    return { delaySec: 1 };
+  }
+  if (componentType === 'soft_starter_3p') {
+    return { rampSec: 3 };
+  }
+  if (componentType === 'vfd_3p') {
+    return { freqHz: 50, rampSec: 3 };
+  }
   if (componentType === 'pilot_lamp') {
     return { color: 'green' };
   }
@@ -134,6 +144,28 @@ export interface ComponentPatch {
   readonly mirrorX?: boolean;
   readonly props?: Record<string, string | number | boolean>;
   readonly labelOffset?: { readonly dx: number; readonly dy: number };
+}
+
+export type NewGraphicAnnotation =
+  | Omit<Extract<GraphicAnnotation, { kind: 'text' }>, 'id'>
+  | Omit<Extract<GraphicAnnotation, { kind: 'shape' }>, 'id'>;
+
+export interface AnnotationPatch {
+  readonly text?: string;
+  readonly fontSize?: number;
+  readonly color?: string;
+  readonly strokeColor?: string;
+  readonly fillColor?: string | null;
+  readonly strokeWidth?: number;
+  readonly dashed?: boolean;
+}
+
+export interface AnnotationStylePatch {
+  readonly color?: string;
+  readonly strokeColor?: string;
+  readonly fillColor?: string | null;
+  readonly strokeWidth?: number;
+  readonly dashed?: boolean;
 }
 
 interface DocumentStoreState {
@@ -194,6 +226,12 @@ interface DocumentStoreState {
   ) => void;
   mirrorComponents: (ids: readonly string[]) => void;
   pasteClipboard: (payload: ClipboardPayload, offset: GridPoint) => string[];
+  addAnnotation: (annotation: NewGraphicAnnotation) => GraphicAnnotation;
+  updateAnnotation: (id: string, patch: AnnotationPatch) => void;
+  updateAnnotationsStyle: (
+    ids: readonly string[],
+    stylePatch: AnnotationStylePatch
+  ) => void;
 }
 
 export const useDocumentStore = create<DocumentStoreState>((set, get) => {
@@ -765,6 +803,133 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => {
       }));
 
       return block.newIds;
+    },
+
+    addAnnotation: (annotation: NewGraphicAnnotation) => {
+      const id = createUniqueId('ann');
+      const created: GraphicAnnotation = { ...annotation, id } as GraphicAnnotation;
+      commitMutation((currentSheet) => ({
+        ...currentSheet,
+        annotations: [...currentSheet.annotations, created],
+      }));
+      return created;
+    },
+
+    updateAnnotation: (id: string, patch: AnnotationPatch) => {
+      commitMutation((currentSheet) => {
+        let changed = false;
+        const annotations = currentSheet.annotations.map((ann) => {
+          if (ann.id !== id) {
+            return ann;
+          }
+          if (ann.kind === 'text') {
+            const nextText = patch.text !== undefined ? patch.text : ann.text;
+            const nextFontSize =
+              patch.fontSize !== undefined
+                ? Math.min(72, Math.max(6, patch.fontSize))
+                : ann.fontSize;
+            const nextColor = patch.color !== undefined ? patch.color : ann.color;
+            if (
+              nextText === ann.text &&
+              nextFontSize === ann.fontSize &&
+              nextColor === ann.color
+            ) {
+              return ann;
+            }
+            changed = true;
+            return {
+              ...ann,
+              text: nextText,
+              fontSize: nextFontSize,
+              color: nextColor,
+            };
+          }
+
+          const nextStrokeColor =
+            patch.strokeColor !== undefined ? patch.strokeColor : ann.strokeColor;
+          const nextFillColor =
+            patch.fillColor !== undefined ? patch.fillColor : ann.fillColor;
+          const nextStrokeWidth =
+            patch.strokeWidth !== undefined
+              ? Math.min(8, Math.max(1, patch.strokeWidth))
+              : ann.strokeWidth;
+          const nextDashed =
+            patch.dashed !== undefined ? patch.dashed : ann.dashed;
+          if (
+            nextStrokeColor === ann.strokeColor &&
+            nextFillColor === ann.fillColor &&
+            nextStrokeWidth === ann.strokeWidth &&
+            nextDashed === ann.dashed
+          ) {
+            return ann;
+          }
+          changed = true;
+          return {
+            ...ann,
+            strokeColor: nextStrokeColor,
+            fillColor: nextFillColor,
+            strokeWidth: nextStrokeWidth,
+            dashed: nextDashed,
+          };
+        });
+        return changed ? { ...currentSheet, annotations } : currentSheet;
+      });
+    },
+
+    updateAnnotationsStyle: (
+      ids: readonly string[],
+      stylePatch: AnnotationStylePatch
+    ) => {
+      if (ids.length === 0) {
+        return;
+      }
+      const idSet = new Set(ids);
+      commitMutation((currentSheet) => {
+        let changed = false;
+        const annotations = currentSheet.annotations.map((ann) => {
+          if (!idSet.has(ann.id)) {
+            return ann;
+          }
+          if (ann.kind === 'text') {
+            if (stylePatch.color === undefined || stylePatch.color === ann.color) {
+              return ann;
+            }
+            changed = true;
+            return { ...ann, color: stylePatch.color };
+          }
+          const nextStrokeColor =
+            stylePatch.strokeColor !== undefined
+              ? stylePatch.strokeColor
+              : ann.strokeColor;
+          const nextFillColor =
+            stylePatch.fillColor !== undefined
+              ? stylePatch.fillColor
+              : ann.fillColor;
+          const nextStrokeWidth =
+            stylePatch.strokeWidth !== undefined
+              ? Math.min(8, Math.max(1, stylePatch.strokeWidth))
+              : ann.strokeWidth;
+          const nextDashed =
+            stylePatch.dashed !== undefined ? stylePatch.dashed : ann.dashed;
+          if (
+            nextStrokeColor === ann.strokeColor &&
+            nextFillColor === ann.fillColor &&
+            nextStrokeWidth === ann.strokeWidth &&
+            nextDashed === ann.dashed
+          ) {
+            return ann;
+          }
+          changed = true;
+          return {
+            ...ann,
+            strokeColor: nextStrokeColor,
+            fillColor: nextFillColor,
+            strokeWidth: nextStrokeWidth,
+            dashed: nextDashed,
+          };
+        });
+        return changed ? { ...currentSheet, annotations } : currentSheet;
+      });
     },
   };
 });

@@ -26,6 +26,8 @@ export function ComponentPropertiesModal() {
   const [rotation, setRotation] = useState<Rotation>(0);
   const [mirrorX, setMirrorX] = useState(false);
   const [delaySec, setDelaySec] = useState('5');
+  const [rampSec, setRampSec] = useState('3');
+  const [freqHz, setFreqHz] = useState('50');
   const [lampColor, setLampColor] = useState<string>('green');
 
   useEffect(() => {
@@ -34,7 +36,17 @@ export function ComponentPropertiesModal() {
       setRotation(component.rotation);
       setMirrorX(component.mirrorX);
       const rawDelay = component.props['delaySec'];
-      setDelaySec(typeof rawDelay === 'number' ? String(rawDelay) : '5');
+      setDelaySec(
+        typeof rawDelay === 'number'
+          ? String(rawDelay)
+          : component.type === 'coil_flasher'
+            ? '1'
+            : '5'
+      );
+      const rawRamp = component.props['rampSec'];
+      setRampSec(typeof rawRamp === 'number' ? String(rawRamp) : '3');
+      const rawFreq = component.props['freqHz'];
+      setFreqHz(typeof rawFreq === 'number' ? String(rawFreq) : '50');
       const rawColor = component.props['color'];
       setLampColor(typeof rawColor === 'string' ? rawColor : 'green');
     }
@@ -60,7 +72,12 @@ export function ComponentPropertiesModal() {
 
   const catalogEntry = getCatalogEntry(component.type);
   const isTimer =
-    component.type === 'coil_ton' || component.type === 'coil_tof';
+    component.type === 'coil_ton' ||
+    component.type === 'coil_tof' ||
+    component.type === 'coil_flasher';
+  const isDrive =
+    component.type === 'soft_starter_3p' || component.type === 'vfd_3p';
+  const isVfd = component.type === 'vfd_3p';
   const isLamp = component.type === 'pilot_lamp';
 
   const handleSubmit = (e: FormEvent) => {
@@ -70,6 +87,18 @@ export function ComponentPropertiesModal() {
       const parsed = Number.parseFloat(delaySec);
       if (Number.isFinite(parsed) && parsed > 0) {
         nextProps['delaySec'] = Math.min(3600, Math.max(0.1, parsed));
+      }
+    }
+    if (isDrive) {
+      const parsedRamp = Number.parseFloat(rampSec);
+      if (Number.isFinite(parsedRamp) && parsedRamp > 0) {
+        nextProps['rampSec'] = Math.min(60, Math.max(0.1, parsedRamp));
+      }
+    }
+    if (isVfd) {
+      const parsedFreq = Number.parseFloat(freqHz);
+      if (Number.isFinite(parsedFreq) && parsedFreq >= 5) {
+        nextProps['freqHz'] = Math.min(100, Math.max(5, parsedFreq));
       }
     }
     if (isLamp) {
@@ -179,6 +208,40 @@ export function ComponentPropertiesModal() {
                 step={0.5}
                 value={delaySec}
                 onChange={(e) => setDelaySec(e.target.value)}
+                className="rounded border border-zinc-300 px-2 py-1.5 font-mono focus:border-amber-600 focus:outline-none"
+              />
+            </label>
+          )}
+
+          {isDrive && (
+            <label className="flex flex-col gap-1">
+              <span className="font-medium text-zinc-700">
+                {t('modals.componentProps.rampSec')}
+              </span>
+              <input
+                type="number"
+                min={0.1}
+                max={60}
+                step={0.5}
+                value={rampSec}
+                onChange={(e) => setRampSec(e.target.value)}
+                className="rounded border border-zinc-300 px-2 py-1.5 font-mono focus:border-amber-600 focus:outline-none"
+              />
+            </label>
+          )}
+
+          {isVfd && (
+            <label className="flex flex-col gap-1">
+              <span className="font-medium text-zinc-700">
+                {t('modals.componentProps.freqHz')}
+              </span>
+              <input
+                type="number"
+                min={5}
+                max={100}
+                step={1}
+                value={freqHz}
+                onChange={(e) => setFreqHz(e.target.value)}
                 className="rounded border border-zinc-300 px-2 py-1.5 font-mono focus:border-amber-600 focus:outline-none"
               />
             </label>

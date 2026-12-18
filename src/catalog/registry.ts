@@ -7,9 +7,12 @@ import { FUSE_SYMBOLS } from './symbols/fuses';
 import { BREAKER_SYMBOLS } from './symbols/breakers';
 import { CONTACTOR_SYMBOLS } from './symbols/contactors';
 import { MOTOR_SYMBOLS } from './symbols/motors';
+import { POWER_BLOCK_SYMBOLS } from './symbols/powerBlocks';
 import { CONTACT_SYMBOLS } from './symbols/contacts';
 import { ACTUATOR_SYMBOLS } from './symbols/actuators';
+import { DETECTOR_SYMBOLS } from './symbols/detectors';
 import { COIL_SYMBOLS } from './symbols/coils';
+import { ELECTRONIC_RELAY_SYMBOLS } from './symbols/electronicRelays';
 import { WIRE_COMPONENT_SYMBOLS } from './symbols/wires';
 
 export interface CatalogEntry {
@@ -58,6 +61,10 @@ const CATEGORY_BY_TYPE: Readonly<Record<string, CategoryId>> = {
   motor_3ph_3t: 'motors',
   motor_3ph_6t: 'motors',
   motor_1ph: 'motors',
+  // 6. Power blocks
+  resistor_3p: 'power_blocks',
+  soft_starter_3p: 'power_blocks',
+  vfd_3p: 'power_blocks',
   // 7. Contacts
   contact_no: 'contacts',
   contact_nc: 'contacts',
@@ -82,12 +89,24 @@ const CATEGORY_BY_TYPE: Readonly<Record<string, CategoryId>> = {
   selector_3pos: 'actuators',
   limit_switch_no: 'actuators',
   limit_switch_nc: 'actuators',
+  // 9. Detectors
+  detector_inductive_no: 'detectors',
+  detector_inductive_nc: 'detectors',
+  detector_capacitive_no: 'detectors',
+  detector_photoelectric_no: 'detectors',
+  pressure_switch_no: 'detectors',
+  pressure_switch_nc: 'detectors',
+  float_switch_no: 'detectors',
   // 10. Coils
   coil_contactor: 'coils',
   coil_ton: 'coils',
   coil_tof: 'coils',
   pilot_lamp: 'coils',
   buzzer: 'coils',
+  // 11. Electronic relays
+  phase_sequence_relay: 'electronic_relays',
+  coil_flasher: 'electronic_relays',
+  impulse_relay: 'electronic_relays',
   // 18. Wires
   terminal_block: 'wires',
 };
@@ -98,9 +117,12 @@ const ALL_RENDERERS: Readonly<Record<string, SymbolRenderer>> = {
   ...BREAKER_SYMBOLS,
   ...CONTACTOR_SYMBOLS,
   ...MOTOR_SYMBOLS,
+  ...POWER_BLOCK_SYMBOLS,
   ...CONTACT_SYMBOLS,
   ...ACTUATOR_SYMBOLS,
+  ...DETECTOR_SYMBOLS,
   ...COIL_SYMBOLS,
+  ...ELECTRONIC_RELAY_SYMBOLS,
   ...WIRE_COMPONENT_SYMBOLS,
 };
 
@@ -122,6 +144,12 @@ function computePreviewViewBox(spec: ComponentSpec): string {
   if (spec.role.kind === 'motor') {
     minX = Math.min(minX, -28);
     maxX = Math.max(maxX, 46);
+    minY = Math.min(minY, -34);
+    maxY = Math.max(maxY, 34);
+  }
+  if (spec.role.kind === 'power_drive' || spec.role.kind === 'phase_relay') {
+    minX = Math.min(minX, -44);
+    maxX = Math.max(maxX, 32);
     minY = Math.min(minY, -34);
     maxY = Math.max(maxY, 34);
   }

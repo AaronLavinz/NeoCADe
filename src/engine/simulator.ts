@@ -61,6 +61,17 @@ export interface ManualSwitchState {
   readonly position3: -1 | 0 | 1;
 }
 
+export interface PowerDriveRuntimeState {
+  readonly driveKind: 'soft_starter' | 'vfd';
+  readonly direction: 'STOP' | 'FWD' | 'REV';
+  readonly rampMs: number;
+  readonly rampRatio: number;
+  readonly nominalFreqHz: number;
+  readonly outputFreqHz: number;
+}
+
+export type PhaseRelayStatus = 'OK' | 'SEQUENCE_FAULT' | 'PHASE_LOSS';
+
 export interface DeviceRuntimeState {
   readonly protection?: ProtectionState;
   readonly manualSwitch?: ManualSwitchState;
@@ -68,6 +79,10 @@ export interface DeviceRuntimeState {
   readonly thermal?: ThermalRuntimeState;
   readonly thermalOverloaded?: boolean;
   readonly coilEnergized?: boolean;
+  readonly impulseLatched?: boolean;
+  readonly prevCoilEnergized?: boolean;
+  readonly drive?: PowerDriveRuntimeState;
+  readonly phaseStatus?: PhaseRelayStatus;
 }
 
 export interface EngineRuntimeState {
@@ -157,6 +172,8 @@ export interface ComponentSnapshot {
   readonly timer?: TimerRuntimeState;
   readonly thermal?: ThermalRuntimeState;
   readonly motor?: MotorEvaluation;
+  readonly drive?: PowerDriveRuntimeState;
+  readonly phaseStatus?: PhaseRelayStatus;
   readonly contactClosed?: readonly boolean[];
 }
 
@@ -231,17 +248,57 @@ export function createInitialRuntimeState(
         break;
       }
       case 'coil': {
-        if (spec.role.coilKind === 'ton' || spec.role.coilKind === 'tof') {
+        if (
+          spec.role.coilKind === 'ton' ||
+          spec.role.coilKind === 'tof' ||
+          spec.role.coilKind === 'flasher'
+        ) {
+          const defaultDelayMs =
+            spec.role.coilKind === 'flasher' && comp.props['delaySec'] === undefined
+              ? 1000
+              : getTimerPresetMs(comp.props);
           devices.set(comp.id, {
             coilEnergized: false,
-            timer: createInitialTimerState(
-              spec.role.coilKind,
-              getTimerPresetMs(comp.props)
-            ),
+            timer: createInitialTimerState(spec.role.coilKind, defaultDelayMs),
+          });
+        } else if (spec.role.coilKind === 'impulse') {
+          devices.set(comp.id, {
+            coilEnergized: false,
+            impulseLatched: false,
+            prevCoilEnergized: false,
           });
         } else {
           devices.set(comp.id, { coilEnergized: false });
         }
+        break;
+      }
+      case 'power_drive': {
+        const rawRamp = comp.props['rampSec'];
+        const rampSec =
+          typeof rawRamp === 'number' && Number.isFinite(rawRamp) && rawRamp >= 0.1
+            ? Math.min(60, rawRamp)
+            : 3;
+        const rawFreq = comp.props['freqHz'];
+        const nominalFreqHz =
+          typeof rawFreq === 'number' && Number.isFinite(rawFreq) && rawFreq >= 5
+            ? Math.min(100, rawFreq)
+            : 50;
+        devices.set(comp.id, {
+          drive: {
+            driveKind: spec.role.driveKind,
+            direction: 'STOP',
+            rampMs: Math.round(rampSec * 1000),
+            rampRatio: 0,
+            nominalFreqHz,
+            outputFreqHz: 0,
+          },
+        });
+        break;
+      }
+      case 'phase_relay': {
+        devices.set(comp.id, {
+          phaseStatus: 'PHASE_LOSS',
+        });
         break;
       }
       default:
@@ -512,8 +569,24 @@ export function stepSimulation(
           tonActiveByTag.set(normTag, true);
         } else if (advanced.kind === 'tof' && advanced.timedActive) {
           tofActiveByTag.set(normTag, true);
+        } else if (advanced.kind === 'flasher' && advanced.timedActive) {
+          tonActiveByTag.set(normTag, true);
         }
       }
+    } else if (spec.role.kind === 'power_drive' && dev.drive) {
+      const active = dev.drive.direction !== 'STOP';
+      const stepDelta = dev.drive.rampMs > 0 ? dtMs / dev.drive.rampMs : 1;
+      const nextRatio = active
+        ? Math.min(1, dev.drive.rampRatio + stepDelta)
+        : Math.max(0, dev.drive.rampRatio - stepDelta);
+      devices.set(comp.id, {
+        ...dev,
+        drive: {
+          ...dev.drive,
+          rampRatio: nextRatio,
+          outputFreqHz: Number((dev.drive.nominalFreqHz * nextRatio).toFixed(1)),
+        },
+      });
     } else if (spec.role.kind === 'thermal_relay' && dev.thermal) {
       const advanced = advanceThermalClock(
         dev.thermal,
@@ -534,15 +607,39 @@ export function stepSimulation(
     }
   }
 
-  // Identify all tags owned by electrical coils on this sheet
+  // Pre-filter active master devices once before the fixed-point loop
+  const coilSpecs: Array<{
+    readonly comp: ComponentInstance;
+    readonly role: Extract<NonNullable<ReturnType<typeof getComponentSpec>>['role'], { kind: 'coil' }>;
+  }> = [];
+  const phaseRelaySpecs: Array<{
+    readonly comp: ComponentInstance;
+    readonly role: Extract<NonNullable<ReturnType<typeof getComponentSpec>>['role'], { kind: 'phase_relay' }>;
+  }> = [];
+  const powerDriveSpecs: Array<{
+    readonly comp: ComponentInstance;
+    readonly role: Extract<NonNullable<ReturnType<typeof getComponentSpec>>['role'], { kind: 'power_drive' }>;
+  }> = [];
   const ownedCoilTags = new Set<string>();
   for (const comp of sheet.components) {
     const spec = getComponentSpec(comp.type);
-    if (spec?.role.kind === 'coil') {
+    if (!spec) {
+      continue;
+    }
+    if (spec.role.kind === 'coil') {
+      coilSpecs.push({ comp, role: spec.role });
       const norm = normalizeTag(comp.tag);
       if (norm) {
         ownedCoilTags.add(norm);
       }
+    } else if (spec.role.kind === 'phase_relay') {
+      phaseRelaySpecs.push({ comp, role: spec.role });
+      const norm = normalizeTag(comp.tag);
+      if (norm) {
+        ownedCoilTags.add(norm);
+      }
+    } else if (spec.role.kind === 'power_drive') {
+      powerDriveSpecs.push({ comp, role: spec.role });
     }
   }
 
@@ -714,6 +811,49 @@ export function stepSimulation(
           break;
         }
 
+        case 'power_drive': {
+          const drive = dev?.drive;
+          if (drive && drive.direction !== 'STOP') {
+            const inPins = spec.role.inputPins;
+            const outPins = spec.role.outputPins;
+            const mapOrder: readonly [number, number, number] =
+              drive.direction === 'REV' ? [1, 0, 2] : [0, 1, 2];
+            for (let i = 0; i < 3; i++) {
+              const inPin = inPins[mapOrder[i]!];
+              const outPin = outPins[i];
+              if (!inPin || !outPin) {
+                continue;
+              }
+              const u = topology.pinToVertex.get(pinKey(comp.id, inPin));
+              const v = topology.pinToVertex.get(pinKey(comp.id, outPin));
+              if (u !== undefined && v !== undefined) {
+                dsu.union(u, v);
+                edges.push({ u, v });
+              }
+            }
+          }
+          break;
+        }
+
+        case 'phase_relay': {
+          const isOk = dev?.phaseStatus === 'OK';
+          const contactStates: boolean[] = [];
+          for (const c of spec.role.contacts) {
+            const closed = c.normallyClosed ? !isOk : isOk;
+            contactStates.push(closed);
+            if (closed) {
+              const u = topology.pinToVertex.get(pinKey(comp.id, c.pinA));
+              const v = topology.pinToVertex.get(pinKey(comp.id, c.pinB));
+              if (u !== undefined && v !== undefined) {
+                dsu.union(u, v);
+                edges.push({ u, v });
+              }
+            }
+          }
+          lastContactClosedByComp.set(comp.id, contactStates);
+          break;
+        }
+
         // Loads (coils, indicators, motors) and sources NEVER union terminals in DSU!
         case 'source':
         case 'coil':
@@ -819,14 +959,78 @@ export function stepSimulation(
     const nextTonActiveByTag = new Map<string, boolean>();
     const nextTofActiveByTag = new Map<string, boolean>();
 
-    for (const comp of sheet.components) {
-      const spec = getComponentSpec(comp.type);
-      if (!spec || spec.role.kind !== 'coil') {
-        continue;
+    for (const { comp, role } of phaseRelaySpecs) {
+      const v1 = topology.pinToVertex.get(pinKey(comp.id, role.sensePins[0]));
+      const v2 = topology.pinToVertex.get(pinKey(comp.id, role.sensePins[1]));
+      const v3 = topology.pinToVertex.get(pinKey(comp.id, role.sensePins[2]));
+      const p1 = v1 !== undefined ? netPotentials.get(dsu.find(v1)) : undefined;
+      const p2 = v2 !== undefined ? netPotentials.get(dsu.find(v2)) : undefined;
+      const p3 = v3 !== undefined ? netPotentials.get(dsu.find(v3)) : undefined;
+      const evalRes = evaluateMotor3Ph3T(p1, p2, p3);
+      const phaseStatus: PhaseRelayStatus =
+        evalRes.state === 'RUNNING_CW'
+          ? 'OK'
+          : evalRes.state === 'RUNNING_CCW'
+            ? 'SEQUENCE_FAULT'
+            : 'PHASE_LOSS';
+      const prevDev = devices.get(comp.id) ?? {};
+      devices.set(comp.id, { ...prevDev, phaseStatus });
+      const normTag = normalizeTag(comp.tag);
+      if (normTag && phaseStatus === 'OK') {
+        nextEnergizedByTag.set(normTag, true);
       }
+    }
 
-      const vA = topology.pinToVertex.get(pinKey(comp.id, spec.role.pinA));
-      const vB = topology.pinToVertex.get(pinKey(comp.id, spec.role.pinB));
+    for (const { comp, role } of powerDriveSpecs) {
+      const vFwd = topology.pinToVertex.get(pinKey(comp.id, role.fwdPin));
+      const vCom = topology.pinToVertex.get(pinKey(comp.id, role.comPin));
+      const netFwd = vFwd !== undefined ? dsu.find(vFwd) : undefined;
+      const netCom = vCom !== undefined ? dsu.find(vCom) : undefined;
+      const fwdOn = isTwoTerminalLoadEnergized(
+        netFwd,
+        netCom,
+        netFwd !== undefined ? netPotentials.get(netFwd) : undefined,
+        netCom !== undefined ? netPotentials.get(netCom) : undefined
+      );
+      let revOn = false;
+      if (role.revPin) {
+        const vRev = topology.pinToVertex.get(pinKey(comp.id, role.revPin));
+        const netRev = vRev !== undefined ? dsu.find(vRev) : undefined;
+        revOn = isTwoTerminalLoadEnergized(
+          netRev,
+          netCom,
+          netRev !== undefined ? netPotentials.get(netRev) : undefined,
+          netCom !== undefined ? netPotentials.get(netCom) : undefined
+        );
+      }
+      const direction: 'STOP' | 'FWD' | 'REV' =
+        fwdOn && !revOn ? 'FWD' : revOn && !fwdOn ? 'REV' : 'STOP';
+      const prevDev = devices.get(comp.id) ?? {};
+      if (prevDev.drive) {
+        const prevDir = prevDev.drive.direction;
+        const nextDrive: PowerDriveRuntimeState =
+          direction === prevDir
+            ? prevDev.drive
+            : {
+                ...prevDev.drive,
+                direction,
+                rampRatio: direction === 'STOP' ? 0 : prevDev.drive.rampRatio,
+                outputFreqHz:
+                  direction === 'STOP' ? 0 : prevDev.drive.outputFreqHz,
+              };
+        devices.set(comp.id, { ...prevDev, drive: nextDrive });
+        if (direction !== prevDir) {
+          const normTag = normalizeTag(comp.tag);
+          if (normTag) {
+            nextEnergizedByTag.set(normTag, direction !== 'STOP');
+          }
+        }
+      }
+    }
+
+    for (const { comp, role } of coilSpecs) {
+      const vA = topology.pinToVertex.get(pinKey(comp.id, role.pinA));
+      const vB = topology.pinToVertex.get(pinKey(comp.id, role.pinB));
       const netA = vA !== undefined ? dsu.find(vA) : undefined;
       const netB = vB !== undefined ? dsu.find(vB) : undefined;
       const energized = isTwoTerminalLoadEnergized(
@@ -839,9 +1043,23 @@ export function stepSimulation(
       const normTag = normalizeTag(comp.tag);
       const prevDev = devices.get(comp.id) ?? {};
 
-      if (spec.role.coilKind === 'contactor') {
+      if (role.coilKind === 'contactor') {
         devices.set(comp.id, { ...prevDev, coilEnergized: energized });
         if (normTag && energized) {
+          nextEnergizedByTag.set(normTag, true);
+        }
+      } else if (role.coilKind === 'impulse') {
+        const prevStateEnergized = prevState.devices.get(comp.id)?.coilEnergized ?? false;
+        const baseLatched = prevState.devices.get(comp.id)?.impulseLatched ?? false;
+        const risingEdge = !prevStateEnergized && energized;
+        const nextLatched = risingEdge ? !baseLatched : baseLatched;
+        devices.set(comp.id, {
+          ...prevDev,
+          coilEnergized: energized,
+          impulseLatched: nextLatched,
+          prevCoilEnergized: prevStateEnergized,
+        });
+        if (normTag && nextLatched) {
           nextEnergizedByTag.set(normTag, true);
         }
       } else if (prevDev.timer) {
@@ -852,10 +1070,15 @@ export function stepSimulation(
           timer: updatedTimer,
         });
         if (normTag) {
-          if (energized) {
+          if (energized && updatedTimer.kind !== 'flasher') {
+            nextEnergizedByTag.set(normTag, true);
+          } else if (updatedTimer.kind === 'flasher' && updatedTimer.timedActive) {
             nextEnergizedByTag.set(normTag, true);
           }
-          if (updatedTimer.kind === 'ton' && updatedTimer.timedActive) {
+          if (
+            (updatedTimer.kind === 'ton' || updatedTimer.kind === 'flasher') &&
+            updatedTimer.timedActive
+          ) {
             nextTonActiveByTag.set(normTag, true);
           } else if (updatedTimer.kind === 'tof' && updatedTimer.timedActive) {
             nextTofActiveByTag.set(normTag, true);
@@ -1004,9 +1227,40 @@ export function stepSimulation(
           tag: comp.tag,
           normalizedTag: normTag,
           energized,
+          ...(spec.role.coilKind === 'impulse'
+            ? { closed: dev?.impulseLatched ?? false }
+            : {}),
           ...(dev?.timer ? { timer: dev.timer } : {}),
         };
         componentSnapshots.set(comp.id, snap);
+        break;
+      }
+
+      case 'power_drive': {
+        const drive = dev?.drive;
+        componentSnapshots.set(comp.id, {
+          id: comp.id,
+          type: comp.type,
+          tag: comp.tag,
+          normalizedTag: normTag,
+          energized: drive ? drive.direction !== 'STOP' : false,
+          ...(drive ? { drive } : {}),
+        });
+        break;
+      }
+
+      case 'phase_relay': {
+        const contactClosed = lastContactClosedByComp.get(comp.id);
+        const phaseStatus = dev?.phaseStatus ?? 'PHASE_LOSS';
+        componentSnapshots.set(comp.id, {
+          id: comp.id,
+          type: comp.type,
+          tag: comp.tag,
+          normalizedTag: normTag,
+          energized: phaseStatus === 'OK',
+          phaseStatus,
+          ...(contactClosed ? { contactClosed } : {}),
+        });
         break;
       }
 

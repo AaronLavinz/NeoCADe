@@ -1,5 +1,5 @@
 export interface TimerRuntimeState {
-  readonly kind: 'ton' | 'tof';
+  readonly kind: 'ton' | 'tof' | 'flasher';
   readonly presetMs: number;
   readonly energized: boolean;
   readonly elapsedMs: number;
@@ -25,7 +25,7 @@ export function getTimerPresetMs(props: Readonly<Record<string, string | number 
 }
 
 export function createInitialTimerState(
-  kind: 'ton' | 'tof',
+  kind: 'ton' | 'tof' | 'flasher',
   presetMs: number
 ): TimerRuntimeState {
   return {
@@ -61,6 +61,22 @@ export function advanceTimerClock(
       ...state,
       elapsedMs: nextElapsed,
       timedActive: nextElapsed >= state.presetMs,
+    };
+  }
+
+  if (state.kind === 'flasher') {
+    if (!state.energized) {
+      return state.elapsedMs === 0 && !state.timedActive
+        ? state
+        : { ...state, elapsedMs: 0, timedActive: false };
+    }
+    const periodMs = Math.max(100, state.presetMs * 2);
+    const nextElapsed = (state.elapsedMs + dtMs) % periodMs;
+    const half = periodMs / 2;
+    return {
+      ...state,
+      elapsedMs: nextElapsed,
+      timedActive: nextElapsed < half,
     };
   }
 
@@ -113,6 +129,25 @@ export function applyTimerEnergization(
       ...state,
       energized: true,
       timedActive,
+    };
+  }
+
+  if (state.kind === 'flasher') {
+    if (!energized) {
+      return {
+        ...state,
+        energized: false,
+        elapsedMs: 0,
+        timedActive: false,
+      };
+    }
+    const periodMs = Math.max(100, state.presetMs * 2);
+    const phaseMs = state.elapsedMs % periodMs;
+    return {
+      ...state,
+      energized: true,
+      elapsedMs: phaseMs,
+      timedActive: phaseMs < periodMs / 2,
     };
   }
 

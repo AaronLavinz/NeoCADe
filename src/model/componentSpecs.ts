@@ -385,6 +385,62 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
   },
 
   // =========================================================================
+  // 6. Potencia (power_blocks)
+  // =========================================================================
+  {
+    type: 'resistor_3p',
+    defaultTag: '-R1',
+    pins: verticalPoles(POLE_3, X_3),
+    role: { kind: 'passthrough', pairs: POLE_3 },
+  },
+  {
+    type: 'soft_starter_3p',
+    defaultTag: '-U1',
+    pins: [
+      pin('L1', -20, -30),
+      pin('L2', 0, -30),
+      pin('L3', 20, -30),
+      pin('T1', -20, 30),
+      pin('T2', 0, 30),
+      pin('T3', 20, 30),
+      pin('A1', -40, -10),
+      pin('A2', -40, 10),
+    ],
+    role: {
+      kind: 'power_drive',
+      driveKind: 'soft_starter',
+      inputPins: ['L1', 'L2', 'L3'],
+      outputPins: ['T1', 'T2', 'T3'],
+      fwdPin: 'A1',
+      comPin: 'A2',
+    },
+  },
+  {
+    type: 'vfd_3p',
+    defaultTag: '-U1',
+    pins: [
+      pin('L1', -20, -30),
+      pin('L2', 0, -30),
+      pin('L3', 20, -30),
+      pin('U', -20, 30),
+      pin('V', 0, 30),
+      pin('W', 20, 30),
+      pin('FWD', -40, -20),
+      pin('REV', -40, 0),
+      pin('COM', -40, 20),
+    ],
+    role: {
+      kind: 'power_drive',
+      driveKind: 'vfd',
+      inputPins: ['L1', 'L2', 'L3'],
+      outputPins: ['U', 'V', 'W'],
+      fwdPin: 'FWD',
+      revPin: 'REV',
+      comPin: 'COM',
+    },
+  },
+
+  // =========================================================================
   // 7. Contactos (contacts)
   // =========================================================================
   {
@@ -653,6 +709,80 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
   },
 
   // =========================================================================
+  // 9. Detectores (detectors)
+  // =========================================================================
+  {
+    type: 'detector_inductive_no',
+    defaultTag: '-B1',
+    pins: [pin('3', 0, -20), pin('4', 0, 20)],
+    role: {
+      kind: 'manual_switch',
+      momentary: false,
+      contacts: [{ pinA: '3', pinB: '4', normallyClosed: false }],
+    },
+  },
+  {
+    type: 'detector_inductive_nc',
+    defaultTag: '-B1',
+    pins: [pin('1', 0, -20), pin('2', 0, 20)],
+    role: {
+      kind: 'manual_switch',
+      momentary: false,
+      contacts: [{ pinA: '1', pinB: '2', normallyClosed: true }],
+    },
+  },
+  {
+    type: 'detector_capacitive_no',
+    defaultTag: '-B2',
+    pins: [pin('3', 0, -20), pin('4', 0, 20)],
+    role: {
+      kind: 'manual_switch',
+      momentary: false,
+      contacts: [{ pinA: '3', pinB: '4', normallyClosed: false }],
+    },
+  },
+  {
+    type: 'detector_photoelectric_no',
+    defaultTag: '-B3',
+    pins: [pin('3', 0, -20), pin('4', 0, 20)],
+    role: {
+      kind: 'manual_switch',
+      momentary: false,
+      contacts: [{ pinA: '3', pinB: '4', normallyClosed: false }],
+    },
+  },
+  {
+    type: 'pressure_switch_no',
+    defaultTag: '-BP1',
+    pins: [pin('3', 0, -20), pin('4', 0, 20)],
+    role: {
+      kind: 'manual_switch',
+      momentary: false,
+      contacts: [{ pinA: '3', pinB: '4', normallyClosed: false }],
+    },
+  },
+  {
+    type: 'pressure_switch_nc',
+    defaultTag: '-BP1',
+    pins: [pin('1', 0, -20), pin('2', 0, 20)],
+    role: {
+      kind: 'manual_switch',
+      momentary: false,
+      contacts: [{ pinA: '1', pinB: '2', normallyClosed: true }],
+    },
+  },
+  {
+    type: 'float_switch_no',
+    defaultTag: '-BL1',
+    pins: [pin('3', 0, -20), pin('4', 0, 20)],
+    role: {
+      kind: 'manual_switch',
+      momentary: false,
+      contacts: [{ pinA: '3', pinB: '4', normallyClosed: false }],
+    },
+  },
+
+  // =========================================================================
   // 10. Bobinas y señalizaciones (coils)
   // =========================================================================
   {
@@ -684,6 +814,42 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
     defaultTag: '-HA1',
     pins: [pin('X1', 0, -20), pin('X2', 0, 20)],
     role: { kind: 'indicator', indicatorKind: 'buzzer', pinA: 'X1', pinB: 'X2' },
+  },
+
+  // =========================================================================
+  // 11. Relés electrónicos (electronic_relays)
+  // =========================================================================
+  {
+    type: 'phase_sequence_relay',
+    defaultTag: '-KF1',
+    pins: [
+      pin('L1', -20, -30),
+      pin('L2', 0, -30),
+      pin('L3', 20, -30),
+      pin('11', 0, 30),
+      pin('12', -20, 30),
+      pin('14', 20, 30),
+    ],
+    role: {
+      kind: 'phase_relay',
+      sensePins: ['L1', 'L2', 'L3'],
+      contacts: [
+        { pinA: '11', pinB: '12', normallyClosed: true },
+        { pinA: '11', pinB: '14', normallyClosed: false },
+      ],
+    },
+  },
+  {
+    type: 'coil_flasher',
+    defaultTag: '-KT1',
+    pins: [pin('A1', 0, -20), pin('A2', 0, 20)],
+    role: { kind: 'coil', coilKind: 'flasher', pinA: 'A1', pinB: 'A2' },
+  },
+  {
+    type: 'impulse_relay',
+    defaultTag: '-KA1',
+    pins: [pin('A1', 0, -20), pin('A2', 0, 20)],
+    role: { kind: 'coil', coilKind: 'impulse', pinA: 'A1', pinB: 'A2' },
   },
 
   // =========================================================================

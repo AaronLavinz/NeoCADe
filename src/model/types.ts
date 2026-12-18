@@ -98,9 +98,23 @@ export type ComponentRole =
     }
   | {
       readonly kind: 'coil';
-      readonly coilKind: 'contactor' | 'ton' | 'tof';
+      readonly coilKind: 'contactor' | 'ton' | 'tof' | 'flasher' | 'impulse';
       readonly pinA: string;
       readonly pinB: string;
+    }
+  | {
+      readonly kind: 'power_drive';
+      readonly driveKind: 'soft_starter' | 'vfd';
+      readonly inputPins: readonly [string, string, string];
+      readonly outputPins: readonly [string, string, string];
+      readonly fwdPin: string;
+      readonly revPin?: string;
+      readonly comPin: string;
+    }
+  | {
+      readonly kind: 'phase_relay';
+      readonly sensePins: readonly [string, string, string];
+      readonly contacts: readonly ContactPairSpec[];
     }
   | {
       readonly kind: 'indicator';

@@ -42,7 +42,7 @@ export function lintComponentTags(
       continue;
     }
 
-    if (spec.role.kind === 'coil') {
+    if (spec.role.kind === 'coil' || spec.role.kind === 'phase_relay') {
       const list = coilsByTag.get(tag) ?? [];
       list.push(comp.id);
       coilsByTag.set(tag, list);
