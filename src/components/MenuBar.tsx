@@ -13,8 +13,11 @@ import {
 } from '../store/editActions';
 import {
   createNewDocumentAction,
+  exportPngAction,
+  exportSvgAction,
   loadExampleAction,
   openDocumentAction,
+  printSheetAction,
   saveDocumentAction,
 } from '../store/fileActions';
 import logoIconUrl from '../assets/logo.svg';
@@ -59,6 +62,8 @@ export function MenuBar() {
   const selectedIds = useUiStore((s) => s.selectedIds);
   const hasClipboard = useUiStore((s) => s.clipboard !== null);
   const navigationMode = useUiStore((s) => s.navigationMode);
+  const showCrossReferences = useUiStore((s) => s.showCrossReferences);
+  const toggleCrossReferences = useUiStore((s) => s.toggleCrossReferences);
   const toggleBar = useUiStore((s) => s.toggleBar);
   const zoomByFactor = useUiStore((s) => s.zoomByFactor);
   const requestFitToSheet = useUiStore((s) => s.requestFitToSheet);
@@ -94,8 +99,6 @@ export function MenuBar() {
     setOpenMenu(null);
   };
 
-  const plannedPhase = (phase: number) => t('app.plannedForPhase', { phase });
-
   const menus: Readonly<Record<MenuId, readonly MenuEntry[]>> = {
     file: [
       { kind: 'item', label: t('menuItems.newSheet'), onClick: () => runAndClose(createNewDocumentAction) },
@@ -109,7 +112,9 @@ export function MenuBar() {
       { kind: 'item', label: t('menuItems.loadSampleStarDelta'), onClick: () => runAndClose(() => loadExampleAction('star-delta')) },
       { kind: 'separator' },
       { kind: 'item', label: t('menuItems.titleBlock'), disabled: simActive, onClick: () => runAndClose(() => setTitleBlockModalOpen(true)) },
-      { kind: 'item', label: t('menuItems.print'), shortcut: 'Ctrl+P', disabled: true, title: plannedPhase(5) },
+      { kind: 'item', label: t('menuItems.exportSvg'), onClick: () => runAndClose(() => { exportSvgAction(); }) },
+      { kind: 'item', label: t('menuItems.exportPng'), onClick: () => runAndClose(() => { void exportPngAction(3); }) },
+      { kind: 'item', label: t('menuItems.print'), shortcut: 'Ctrl+P', onClick: () => runAndClose(() => { printSheetAction(); }) },
     ],
     edit: [
       { kind: 'item', label: t('menuItems.undo'), shortcut: 'Ctrl+Z', disabled: simActive || !canUndo, onClick: () => runAndClose(() => undo()) },
@@ -146,6 +151,7 @@ export function MenuBar() {
       { kind: 'item', label: t('menuItems.zoomFit'), onClick: () => runAndClose(() => requestFitToSheet()) },
       { kind: 'separator' },
       { kind: 'item', label: t('menuItems.toggleGrid'), checked: sheet?.showGrid ?? true, onClick: () => runAndClose(() => toggleGrid()) },
+      { kind: 'item', label: t('menuItems.toggleCrossRefs'), checked: showCrossReferences, onClick: () => runAndClose(() => toggleCrossReferences()) },
       { kind: 'separator' },
       { kind: 'item', label: t('menuItems.navModern'), checked: navigationMode === 'modern', onClick: () => runAndClose(() => setNavigationMode('modern')) },
       { kind: 'item', label: t('menuItems.navClassic'), checked: navigationMode === 'classic', onClick: () => runAndClose(() => setNavigationMode('classic')) },

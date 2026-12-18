@@ -6,6 +6,12 @@ import {
 } from '../io/fileAdapter';
 import { clearAutosave } from '../io/autosave';
 import { getExampleCircuitById, type ExampleCircuitMeta } from '../io/examples';
+import {
+  exportSheetAsPng,
+  exportSheetAsSvg,
+  findActiveSheetRoot,
+} from '../io/exporters';
+import { printSheetVector } from '../io/printSheet';
 import { translate } from '../i18n';
 import { useDocumentStore } from './documentStore';
 import { useSimulationStore } from './simulationStore';
@@ -121,4 +127,71 @@ export function loadExampleAction(
     useSimulationStore.getState().start();
   }
   return true;
+}
+
+export function printSheetAction(): boolean {
+  const sheetRoot = findActiveSheetRoot();
+  if (!sheetRoot) {
+    return false;
+  }
+  const sheet = useDocumentStore.getState().getActiveSheet();
+  printSheetVector(sheetRoot, sheet.sheetFormat);
+  return true;
+}
+
+export function exportSvgAction(): boolean {
+  const ui = useUiStore.getState();
+  const sheetRoot = findActiveSheetRoot();
+  if (!sheetRoot) {
+    return false;
+  }
+  const sheet = useDocumentStore.getState().getActiveSheet();
+  try {
+    const fileName = exportSheetAsSvg(
+      sheetRoot,
+      sheet.sheetFormat,
+      sheet.titleBlock.fileName
+    );
+    ui.showToast(
+      translate(ui.locale, 'notifications.exportedFile', { fileName }),
+      'success'
+    );
+    return true;
+  } catch (err) {
+    const error = err instanceof Error ? err.message : String(err);
+    ui.showToast(
+      translate(ui.locale, 'notifications.exportError', { error }),
+      'error'
+    );
+    return false;
+  }
+}
+
+export async function exportPngAction(scale: 2 | 3 = 3): Promise<boolean> {
+  const ui = useUiStore.getState();
+  const sheetRoot = findActiveSheetRoot();
+  if (!sheetRoot) {
+    return false;
+  }
+  const sheet = useDocumentStore.getState().getActiveSheet();
+  try {
+    const fileName = await exportSheetAsPng(
+      sheetRoot,
+      sheet.sheetFormat,
+      sheet.titleBlock.fileName,
+      scale
+    );
+    ui.showToast(
+      translate(ui.locale, 'notifications.exportedFile', { fileName }),
+      'success'
+    );
+    return true;
+  } catch (err) {
+    const error = err instanceof Error ? err.message : String(err);
+    ui.showToast(
+      translate(ui.locale, 'notifications.exportError', { error }),
+      'error'
+    );
+    return false;
+  }
 }

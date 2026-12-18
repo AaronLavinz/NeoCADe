@@ -11,6 +11,7 @@ import { ToastBanner } from './components/ToastBanner';
 import { TitleBlockModal } from './components/modals/TitleBlockModal';
 import { AboutModal } from './components/modals/AboutModal';
 import { ComponentPropertiesModal } from './components/modals/ComponentPropertiesModal';
+import { AnnotationPropertiesModal } from './components/modals/AnnotationPropertiesModal';
 import { ShareUrlModal } from './components/modals/ShareUrlModal';
 import { ExamplesGalleryModal } from './components/modals/ExamplesGalleryModal';
 import { SchematicCanvas } from './canvas/SchematicCanvas';
@@ -26,7 +27,11 @@ import {
   rotateSelectionOrGhost,
   selectAllElements,
 } from './store/editActions';
-import { openDocumentAction, saveDocumentAction } from './store/fileActions';
+import {
+  openDocumentAction,
+  printSheetAction,
+  saveDocumentAction,
+} from './store/fileActions';
 import { createDebouncedAutosaver, loadAutosave } from './io/autosave';
 import { decodeCircuitFromHash, hasCircuitHash } from './io/urlCodec';
 import { translate } from './i18n';
@@ -272,7 +277,9 @@ export function App() {
         ui.aboutModalOpen ||
         ui.shareModalOpen ||
         ui.examplesModalOpen ||
-        ui.editingComponentId !== null
+        ui.editingComponentId !== null ||
+        ui.editingAnnotationId !== null ||
+        ui.pendingTextPosition !== null
       ) {
         return;
       }
@@ -329,6 +336,12 @@ export function App() {
           e.preventDefault();
           commitElasticSession();
           void saveDocumentAction();
+          return;
+        }
+        if (key === 'p') {
+          e.preventDefault();
+          commitElasticSession();
+          printSheetAction();
           return;
         }
         if (key === 'r') {
@@ -535,6 +548,12 @@ export function App() {
         if (comp) {
           e.preventDefault();
           ui.setEditingComponentId(comp.id);
+          return;
+        }
+        const ann = sheet.annotations.find((a) => a.id === ui.selectedIds[0]);
+        if (ann) {
+          e.preventDefault();
+          ui.setEditingAnnotationId(ann.id);
         }
         return;
       }
@@ -610,6 +629,7 @@ export function App() {
 
       <TitleBlockModal />
       <ComponentPropertiesModal />
+      <AnnotationPropertiesModal />
       <ShareUrlModal />
       <ExamplesGalleryModal />
       <AboutModal />

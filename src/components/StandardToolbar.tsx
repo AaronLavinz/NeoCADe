@@ -12,6 +12,7 @@ import {
 import {
   createNewDocumentAction,
   openDocumentAction,
+  printSheetAction,
   saveDocumentAction,
 } from '../store/fileActions';
 
@@ -74,8 +75,6 @@ export function StandardToolbar() {
   const hasSelection = selectedIds.length > 0;
   const canRotate = hasSelection || activeTool.kind === 'place_component';
 
-  const planned = (phase: number) => ` (${t('app.plannedForPhase', { phase })})`;
-
   return (
     <div className="flex h-8 items-center gap-0.5 overflow-x-auto border-b border-zinc-300 bg-zinc-50 px-1.5 select-none">
       {/* File group */}
@@ -100,7 +99,7 @@ export function StandardToolbar() {
           <rect x={5} y={9} width={6} height={5} />
         </svg>
       </ToolBtn>
-      <ToolBtn title={t('toolbar.print') + planned(5)} disabled>
+      <ToolBtn title={t('toolbar.print')} onClick={() => { printSheetAction(); }}>
         <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.4}>
           <rect x={4} y={2} width={8} height={4} />
           <rect x={2} y={6} width={12} height={5} />
