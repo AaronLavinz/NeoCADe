@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '../i18n/useTranslation';
 import { useDocumentStore } from '../store/documentStore';
+import { useSimulationStore } from '../store/simulationStore';
 import { useUiStore } from '../store/uiStore';
 import {
   copySelection,
@@ -10,9 +11,12 @@ import {
   pasteFromClipboard,
   selectAllElements,
 } from '../store/editActions';
-import directStartFixture from '../../tests/circuits/fixtures/01-direct-start.neocade.json';
-import reversingFixture from '../../tests/circuits/fixtures/02-reversing-starter.neocade.json';
-import starDeltaFixture from '../../tests/circuits/fixtures/03-star-delta.neocade.json';
+import {
+  createNewDocumentAction,
+  loadExampleAction,
+  openDocumentAction,
+  saveDocumentAction,
+} from '../store/fileActions';
 
 type MenuId = 'file' | 'edit' | 'draw' | 'mode' | 'view' | 'bars' | 'window' | 'help';
 
@@ -42,10 +46,13 @@ export function MenuBar() {
   const canRedo = useDocumentStore((s) => s.future.length > 0);
   const undo = useDocumentStore((s) => s.undo);
   const redo = useDocumentStore((s) => s.redo);
-  const newDocument = useDocumentStore((s) => s.newDocument);
-  const loadDocument = useDocumentStore((s) => s.loadDocument);
   const setSheetFormat = useDocumentStore((s) => s.setSheetFormat);
   const toggleGrid = useDocumentStore((s) => s.toggleGrid);
+
+  const simMode = useSimulationStore((s) => s.mode);
+  const simStart = useSimulationStore((s) => s.start);
+  const simStop = useSimulationStore((s) => s.stop);
+  const simActive = simMode !== 'stopped';
 
   const visibleBars = useUiStore((s) => s.visibleBars);
   const selectedIds = useUiStore((s) => s.selectedIds);
@@ -56,12 +63,13 @@ export function MenuBar() {
   const setActiveTool = useUiStore((s) => s.setActiveTool);
   const setTitleBlockModalOpen = useUiStore((s) => s.setTitleBlockModalOpen);
   const setAboutModalOpen = useUiStore((s) => s.setAboutModalOpen);
+  const setShareModalOpen = useUiStore((s) => s.setShareModalOpen);
+  const setExamplesModalOpen = useUiStore((s) => s.setExamplesModalOpen);
   const setEditingComponentId = useUiStore((s) => s.setEditingComponentId);
-  const clearSelection = useUiStore((s) => s.clearSelection);
 
-  const hasSelection = selectedIds.length > 0;
+  const hasSelection = !simActive && selectedIds.length > 0;
   const singleSelectedComponent =
-    selectedIds.length === 1 && sheet
+    !simActive && selectedIds.length === 1 && sheet
       ? sheet.components.find((c) => c.id === selectedIds[0]) ?? null
       : null;
 
@@ -87,44 +95,46 @@ export function MenuBar() {
 
   const menus: Readonly<Record<MenuId, readonly MenuEntry[]>> = {
     file: [
-      { kind: 'item', label: t('menuItems.newSheet'), onClick: () => runAndClose(() => { newDocument(); clearSelection(); requestFitToSheet(); }) },
-      { kind: 'item', label: t('menuItems.openFile'), shortcut: 'Ctrl+O', disabled: true, title: plannedPhase(4) },
-      { kind: 'item', label: t('menuItems.saveFile'), shortcut: 'Ctrl+S', disabled: true, title: plannedPhase(4) },
+      { kind: 'item', label: t('menuItems.newSheet'), onClick: () => runAndClose(createNewDocumentAction) },
+      { kind: 'item', label: t('menuItems.openFile'), shortcut: 'Ctrl+O', onClick: () => runAndClose(() => { void openDocumentAction(); }) },
+      { kind: 'item', label: t('menuItems.saveFile'), shortcut: 'Ctrl+S', onClick: () => runAndClose(() => { void saveDocumentAction(); }) },
+      { kind: 'item', label: t('menuItems.shareUrl'), onClick: () => runAndClose(() => setShareModalOpen(true)) },
       { kind: 'separator' },
-      { kind: 'item', label: t('menuItems.loadSampleDirect'), onClick: () => runAndClose(() => { loadDocument(directStartFixture); clearSelection(); requestFitToSheet(); }) },
-      { kind: 'item', label: t('menuItems.loadSampleReversing'), onClick: () => runAndClose(() => { loadDocument(reversingFixture); clearSelection(); requestFitToSheet(); }) },
-      { kind: 'item', label: t('menuItems.loadSampleStarDelta'), onClick: () => runAndClose(() => { loadDocument(starDeltaFixture); clearSelection(); requestFitToSheet(); }) },
+      { kind: 'item', label: t('menuItems.examplesGallery'), onClick: () => runAndClose(() => setExamplesModalOpen(true)) },
+      { kind: 'item', label: t('menuItems.loadSampleDirect'), onClick: () => runAndClose(() => loadExampleAction('direct-start')) },
+      { kind: 'item', label: t('menuItems.loadSampleReversing'), onClick: () => runAndClose(() => loadExampleAction('reversing-starter')) },
+      { kind: 'item', label: t('menuItems.loadSampleStarDelta'), onClick: () => runAndClose(() => loadExampleAction('star-delta')) },
       { kind: 'separator' },
-      { kind: 'item', label: t('menuItems.titleBlock'), onClick: () => runAndClose(() => setTitleBlockModalOpen(true)) },
+      { kind: 'item', label: t('menuItems.titleBlock'), disabled: simActive, onClick: () => runAndClose(() => setTitleBlockModalOpen(true)) },
       { kind: 'item', label: t('menuItems.print'), shortcut: 'Ctrl+P', disabled: true, title: plannedPhase(5) },
     ],
     edit: [
-      { kind: 'item', label: t('menuItems.undo'), shortcut: 'Ctrl+Z', disabled: !canUndo, onClick: () => runAndClose(() => undo()) },
-      { kind: 'item', label: t('menuItems.redo'), shortcut: 'Ctrl+Y', disabled: !canRedo, onClick: () => runAndClose(() => redo()) },
+      { kind: 'item', label: t('menuItems.undo'), shortcut: 'Ctrl+Z', disabled: simActive || !canUndo, onClick: () => runAndClose(() => undo()) },
+      { kind: 'item', label: t('menuItems.redo'), shortcut: 'Ctrl+Y', disabled: simActive || !canRedo, onClick: () => runAndClose(() => redo()) },
       { kind: 'separator' },
       { kind: 'item', label: t('menuItems.cut'), shortcut: 'Ctrl+X', disabled: !hasSelection, onClick: () => runAndClose(() => { cutSelection(); }) },
       { kind: 'item', label: t('menuItems.copy'), shortcut: 'Ctrl+C', disabled: !hasSelection, onClick: () => runAndClose(() => { copySelection(); }) },
-      { kind: 'item', label: t('menuItems.paste'), shortcut: 'Ctrl+V', disabled: !hasClipboard, onClick: () => runAndClose(() => { void pasteFromClipboard(); }) },
+      { kind: 'item', label: t('menuItems.paste'), shortcut: 'Ctrl+V', disabled: simActive || !hasClipboard, onClick: () => runAndClose(() => { void pasteFromClipboard(); }) },
       { kind: 'item', label: t('menuItems.duplicate'), shortcut: 'Ctrl+D', disabled: !hasSelection, onClick: () => runAndClose(() => { duplicateSelection(); }) },
       { kind: 'item', label: t('menuItems.delete'), shortcut: 'Del', disabled: !hasSelection, onClick: () => runAndClose(() => deleteSelection()) },
       { kind: 'separator' },
-      { kind: 'item', label: t('menuItems.selectAll'), shortcut: 'Ctrl+A', onClick: () => runAndClose(() => selectAllElements()) },
+      { kind: 'item', label: t('menuItems.selectAll'), shortcut: 'Ctrl+A', disabled: simActive, onClick: () => runAndClose(() => selectAllElements()) },
       { kind: 'item', label: t('menuItems.properties'), shortcut: 'Enter', disabled: !singleSelectedComponent, onClick: () => runAndClose(() => { if (singleSelectedComponent) setEditingComponentId(singleSelectedComponent.id); }) },
     ],
     draw: [
-      { kind: 'item', label: t('menuItems.toolSelect'), onClick: () => runAndClose(() => setActiveTool({ kind: 'select' })) },
+      { kind: 'item', label: t('menuItems.toolSelect'), disabled: simActive, onClick: () => runAndClose(() => setActiveTool({ kind: 'select' })) },
       { kind: 'separator' },
-      { kind: 'item', label: t('menuItems.toolWirePhase'), onClick: () => runAndClose(() => setActiveTool({ kind: 'wire', style: 'PHASE' })) },
-      { kind: 'item', label: t('menuItems.toolWireNeutral'), onClick: () => runAndClose(() => setActiveTool({ kind: 'wire', style: 'NEUTRAL' })) },
-      { kind: 'item', label: t('menuItems.toolWirePe'), onClick: () => runAndClose(() => setActiveTool({ kind: 'wire', style: 'PE' })) },
-      { kind: 'item', label: t('menuItems.toolWireBus3f'), onClick: () => runAndClose(() => setActiveTool({ kind: 'wire', style: 'PHASE', bus3f: true })) },
-      { kind: 'item', label: t('menuItems.toolJunction'), onClick: () => runAndClose(() => setActiveTool({ kind: 'junction' })) },
+      { kind: 'item', label: t('menuItems.toolWirePhase'), disabled: simActive, onClick: () => runAndClose(() => setActiveTool({ kind: 'wire', style: 'PHASE' })) },
+      { kind: 'item', label: t('menuItems.toolWireNeutral'), disabled: simActive, onClick: () => runAndClose(() => setActiveTool({ kind: 'wire', style: 'NEUTRAL' })) },
+      { kind: 'item', label: t('menuItems.toolWirePe'), disabled: simActive, onClick: () => runAndClose(() => setActiveTool({ kind: 'wire', style: 'PE' })) },
+      { kind: 'item', label: t('menuItems.toolWireBus3f'), disabled: simActive, onClick: () => runAndClose(() => setActiveTool({ kind: 'wire', style: 'PHASE', bus3f: true })) },
+      { kind: 'item', label: t('menuItems.toolJunction'), disabled: simActive, onClick: () => runAndClose(() => setActiveTool({ kind: 'junction' })) },
       { kind: 'separator' },
-      { kind: 'item', label: t('menuItems.toolText'), onClick: () => runAndClose(() => setActiveTool({ kind: 'draw', drawTool: 'text' })) },
+      { kind: 'item', label: t('menuItems.toolText'), disabled: simActive, onClick: () => runAndClose(() => setActiveTool({ kind: 'draw', drawTool: 'text' })) },
     ],
     mode: [
-      { kind: 'item', label: t('menuItems.modeEdit'), checked: true, onClick: () => setOpenMenu(null) },
-      { kind: 'item', label: t('menuItems.modeSimulate'), disabled: true, title: plannedPhase(4) },
+      { kind: 'item', label: t('menuItems.modeEdit'), shortcut: 'F6', checked: !simActive, onClick: () => runAndClose(simStop) },
+      { kind: 'item', label: t('menuItems.modeSimulate'), shortcut: 'F5', checked: simActive, onClick: () => runAndClose(simStart) },
     ],
     view: [
       { kind: 'item', label: t('menuItems.zoomIn'), onClick: () => runAndClose(() => zoomByFactor(1.25)) },
@@ -133,9 +143,9 @@ export function MenuBar() {
       { kind: 'separator' },
       { kind: 'item', label: t('menuItems.toggleGrid'), checked: sheet?.showGrid ?? true, onClick: () => runAndClose(() => toggleGrid()) },
       { kind: 'separator' },
-      { kind: 'item', label: t('menuItems.sheetA4Landscape'), checked: sheet?.sheetFormat === 'A4_LANDSCAPE', onClick: () => runAndClose(() => setSheetFormat('A4_LANDSCAPE')) },
-      { kind: 'item', label: t('menuItems.sheetA4Portrait'), checked: sheet?.sheetFormat === 'A4_PORTRAIT', onClick: () => runAndClose(() => setSheetFormat('A4_PORTRAIT')) },
-      { kind: 'item', label: t('menuItems.sheetA3Landscape'), checked: sheet?.sheetFormat === 'A3_LANDSCAPE', onClick: () => runAndClose(() => setSheetFormat('A3_LANDSCAPE')) },
+      { kind: 'item', label: t('menuItems.sheetA4Landscape'), disabled: simActive, checked: sheet?.sheetFormat === 'A4_LANDSCAPE', onClick: () => runAndClose(() => setSheetFormat('A4_LANDSCAPE')) },
+      { kind: 'item', label: t('menuItems.sheetA4Portrait'), disabled: simActive, checked: sheet?.sheetFormat === 'A4_PORTRAIT', onClick: () => runAndClose(() => setSheetFormat('A4_PORTRAIT')) },
+      { kind: 'item', label: t('menuItems.sheetA3Landscape'), disabled: simActive, checked: sheet?.sheetFormat === 'A3_LANDSCAPE', onClick: () => runAndClose(() => setSheetFormat('A3_LANDSCAPE')) },
     ],
     bars: [
       { kind: 'item', label: t('menuItems.barStandard'), checked: visibleBars.standard, onClick: () => runAndClose(() => toggleBar('standard')) },
@@ -201,7 +211,7 @@ export function MenuBar() {
               </button>
 
               {isOpen && (
-                <div className="absolute left-0 top-full z-50 mt-0.5 min-w-52 rounded border border-slate-300 bg-white py-1 shadow-lg">
+                <div className="absolute left-0 top-full z-50 mt-0.5 min-w-56 rounded border border-slate-300 bg-white py-1 shadow-lg">
                   {menus[menuId].map((entry, idx) => {
                     if (entry.kind === 'separator') {
                       return <div key={`sep-${idx}`} className="my-1 border-t border-slate-200" />;

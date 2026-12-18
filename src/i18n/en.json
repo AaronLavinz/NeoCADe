@@ -22,6 +22,8 @@
     "loadSampleDirect": "Example 01: Direct-on-line starter",
     "loadSampleReversing": "Example 02: Reversing starter",
     "loadSampleStarDelta": "Example 03: Star-Delta starter",
+    "examplesGallery": "Example circuits gallery...",
+    "shareUrl": "Share circuit URL...",
     "titleBlock": "Edit title block...",
     "print": "Print sheet (PDF)",
     "undo": "Undo",
@@ -243,7 +245,44 @@
     "simStop": "Stop",
     "simRunning": "Running",
     "simPaused": "Paused",
+    "simFault": "SHORT CIRCUIT",
+    "simTime": "t = {sec} s",
+    "simWarnings": "{count} warning(s)",
+    "simInteractHint": "Click MCB / S1 / S0 / F1 to operate · F6 to stop",
     "panHint": "Space+Drag: Pan · Ctrl+Wheel: Zoom · Ctrl+Drag: Stretch wires"
+  },
+  "viewer": {
+    "openFile": "Open .neocade.json",
+    "play": "Simulate",
+    "pause": "Pause",
+    "stop": "Stop",
+    "step": "Step"
+  },
+  "notifications": {
+    "openedFile": "Schematic loaded: {fileName}",
+    "openError": "Failed to open file: {error}",
+    "savedFile": "Saved successfully: {fileName}",
+    "autosaveRestored": "Schematic restored from local autosave",
+    "urlLoaded": "Circuit loaded from URL link",
+    "urlError": "Invalid circuit link: {error}",
+    "urlCopied": "Link copied to clipboard"
+  },
+  "examples": {
+    "directStart": {
+      "title": "01. Direct-on-line 3-phase motor starter",
+      "description": "Classic power and control schematic with contactor latching (-KM1), circuit breakers (-Q1, -Q2), thermal overload relay (-F1), and run/fault pilot lamps (-H1, -H2).",
+      "hint": "Close -Q1 and -Q2, press -S1 to start, -S0 to stop, or click -F1 to trigger a thermal trip."
+    },
+    "reversing": {
+      "title": "02. Reversing starter with electrical interlock",
+      "description": "3-phase direction reverser using -KM1 (CW) and -KM2 (CCW) with cross-interlocked NC contacts to prevent phase-to-phase short circuits.",
+      "hint": "Close -Q1 and -Q2, press -S1 (CW), try pressing -S2 (interlocked), stop with -S0, then press -S2 (CCW)."
+    },
+    "starDelta": {
+      "title": "03. Timed Star-Delta starter (Y/Δ)",
+      "description": "6-terminal 3-phase motor starting in Star (-KM1 + -KM2) and automatically switching to Delta (-KM1 + -KM3) after 5 s via a TON timer (-KT1).",
+      "hint": "Close -Q1 and -Q2, press -S1, and watch the 5 s countdown on -KT1 and the Y to Δ transition on -M1."
+    }
   },
   "modals": {
     "titleBlock": {
@@ -289,6 +328,26 @@
       },
       "cancel": "Cancel",
       "save": "Apply"
+    },
+    "shareUrl": {
+      "heading": "Share Circuit via URL (Serverless)",
+      "description": "The full schematic is compressed into the #circuit=... URL hash so you can embed or share it in Moodle, Google Classroom, or email without any backend server.",
+      "modeLabel": "Link mode",
+      "modeViewer": "Student Viewer Mode (?mode=viewer)",
+      "modeEditor": "Editable template",
+      "urlLabel": "Generated link",
+      "sizeInfo": "Link length: {chars} characters (deflate compression)",
+      "copy": "Copy link",
+      "copied": "Copied!",
+      "openTab": "Open in new tab",
+      "close": "Close"
+    },
+    "examples": {
+      "heading": "Example Circuits Gallery",
+      "subtitle": "Ready-to-edit and live-simulatable IEC 60617 schematics.",
+      "load": "Load",
+      "loadAndSim": "Load & Simulate",
+      "close": "Close"
     }
   }
 }

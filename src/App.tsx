@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { MenuBar } from './components/MenuBar';
 import { StandardToolbar } from './components/StandardToolbar';
 import { CategoryToolbar } from './components/CategoryToolbar';
@@ -7,11 +7,15 @@ import { LeftDrawingToolbar } from './components/LeftDrawingToolbar';
 import { RightColorPalette } from './components/RightColorPalette';
 import { StatusBar } from './components/StatusBar';
 import { ViewerHeader } from './components/ViewerHeader';
+import { ToastBanner } from './components/ToastBanner';
 import { TitleBlockModal } from './components/modals/TitleBlockModal';
 import { AboutModal } from './components/modals/AboutModal';
 import { ComponentPropertiesModal } from './components/modals/ComponentPropertiesModal';
+import { ShareUrlModal } from './components/modals/ShareUrlModal';
+import { ExamplesGalleryModal } from './components/modals/ExamplesGalleryModal';
 import { SchematicCanvas } from './canvas/SchematicCanvas';
 import { useDocumentStore } from './store/documentStore';
+import { useSimulationStore } from './store/simulationStore';
 import { useUiStore } from './store/uiStore';
 import {
   copySelection,
@@ -22,13 +26,102 @@ import {
   rotateSelectionOrGhost,
   selectAllElements,
 } from './store/editActions';
+import { openDocumentAction, saveDocumentAction } from './store/fileActions';
+import { createDebouncedAutosaver, loadAutosave } from './io/autosave';
+import { decodeCircuitFromHash, hasCircuitHash } from './io/urlCodec';
+import { translate } from './i18n';
 import { GRID_STEP } from './model/types';
 
 export function App() {
   const viewerMode = useUiStore((s) => s.viewerMode);
   const visibleBars = useUiStore((s) => s.visibleBars);
+  const simActive = useSimulationStore((s) => s.mode !== 'stopped');
+  const autosaveReadyRef = useRef(false);
 
-  // Global keyboard shortcuts for camera, grid, tool selection, and Phase 3 editing
+  // Initial document bootstrap: URL #circuit=... takes priority, otherwise local autosave recovery
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadFromHash = async (hash: string): Promise<boolean> => {
+      if (!hasCircuitHash(hash)) {
+        return false;
+      }
+      const decoded = await decodeCircuitFromHash(hash);
+      if (cancelled) {
+        return true;
+      }
+      const ui = useUiStore.getState();
+      if (decoded.ok) {
+        useSimulationStore.getState().stop();
+        useDocumentStore.getState().loadDocument(decoded.document);
+        ui.clearSelection();
+        ui.requestFitToSheet();
+        ui.showToast(translate(ui.locale, 'notifications.urlLoaded'), 'success');
+      } else {
+        ui.showToast(
+          translate(ui.locale, 'notifications.urlError', { error: decoded.message }),
+          'error'
+        );
+      }
+      return true;
+    };
+
+    const bootstrap = async () => {
+      const loadedHash = await loadFromHash(window.location.hash);
+      if (!loadedHash && !useUiStore.getState().viewerMode) {
+        const record = await loadAutosave();
+        if (!cancelled && record) {
+          useDocumentStore.getState().loadDocument(record.document);
+          const ui = useUiStore.getState();
+          ui.requestFitToSheet();
+          ui.showToast(translate(ui.locale, 'notifications.autosaveRestored'), 'info');
+        }
+      }
+      if (!cancelled) {
+        autosaveReadyRef.current = true;
+      }
+    };
+
+    void bootstrap();
+
+    const handleHashChange = () => {
+      void loadFromHash(window.location.hash);
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('hashchange', handleHashChange);
+    };
+  }, []);
+
+  // Debounced local autosave in editor mode (never overwrites in viewer mode)
+  useEffect(() => {
+    if (viewerMode) {
+      return;
+    }
+    const autosaver = createDebouncedAutosaver(800);
+    const unsubscribe = useDocumentStore.subscribe((state, prevState) => {
+      if (!autosaveReadyRef.current) {
+        return;
+      }
+      if (state.document !== prevState.document && state.draftSnapshot === null) {
+        autosaver.schedule(state.document);
+      }
+    });
+
+    const handleBeforeUnload = () => {
+      void autosaver.flush();
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    return () => {
+      unsubscribe();
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      autosaver.cancel();
+    };
+  }, [viewerMode]);
+
+  // Global keyboard shortcuts for camera, grid, simulation, files, and editing
   useEffect(() => {
     const isEditableTarget = (target: EventTarget | null): boolean => {
       if (!(target instanceof HTMLElement)) {
@@ -50,9 +143,39 @@ export function App() {
 
       const ui = useUiStore.getState();
       const doc = useDocumentStore.getState();
+      const sim = useSimulationStore.getState();
+      const simActive = sim.mode !== 'stopped';
 
       // Do not intercept global shortcuts while a modal is open
-      if (ui.titleBlockModalOpen || ui.aboutModalOpen || ui.editingComponentId !== null) {
+      if (
+        ui.titleBlockModalOpen ||
+        ui.aboutModalOpen ||
+        ui.shareModalOpen ||
+        ui.examplesModalOpen ||
+        ui.editingComponentId !== null
+      ) {
+        return;
+      }
+
+      // Simulation function keys (work in both Editor and Viewer modes)
+      if (e.key === 'F5') {
+        e.preventDefault();
+        sim.start();
+        return;
+      }
+      if (e.key === 'F6') {
+        e.preventDefault();
+        sim.stop();
+        return;
+      }
+      if (e.key === 'F7') {
+        e.preventDefault();
+        sim.pause();
+        return;
+      }
+      if (e.key === 'F8') {
+        e.preventDefault();
+        sim.stepOnce();
         return;
       }
 
@@ -74,8 +197,23 @@ export function App() {
           ui.zoomByFactor(1 / 1.25);
           return;
         }
+        if (key === 'o') {
+          e.preventDefault();
+          void openDocumentAction();
+          return;
+        }
 
         if (ui.viewerMode) {
+          return;
+        }
+
+        if (key === 's') {
+          e.preventDefault();
+          void saveDocumentAction();
+          return;
+        }
+
+        if (simActive) {
           return;
         }
 
@@ -142,7 +280,7 @@ export function App() {
         return;
       }
 
-      if (ui.viewerMode) {
+      if (ui.viewerMode || simActive) {
         return;
       }
 
@@ -225,24 +363,35 @@ export function App() {
           <MenuBar />
           {visibleBars.standard && <StandardToolbar />}
           {visibleBars.categories && (
-            <>
+            <div className={simActive ? 'pointer-events-none opacity-55' : ''}>
               <CategoryToolbar />
               <SymbolSubToolbar />
-            </>
+            </div>
           )}
         </>
       )}
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {!viewerMode && visibleBars.leftDraw && <LeftDrawingToolbar />}
+        {!viewerMode && visibleBars.leftDraw && (
+          <div className={`flex ${simActive ? 'pointer-events-none opacity-55' : ''}`}>
+            <LeftDrawingToolbar />
+          </div>
+        )}
         <SchematicCanvas />
-        {!viewerMode && visibleBars.rightPalette && <RightColorPalette />}
+        {!viewerMode && visibleBars.rightPalette && (
+          <div className={`flex ${simActive ? 'pointer-events-none opacity-55' : ''}`}>
+            <RightColorPalette />
+          </div>
+        )}
       </div>
 
       {visibleBars.status && <StatusBar />}
+      <ToastBanner />
 
       <TitleBlockModal />
       <ComponentPropertiesModal />
+      <ShareUrlModal />
+      <ExamplesGalleryModal />
       <AboutModal />
     </div>
   );

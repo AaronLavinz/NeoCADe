@@ -22,6 +22,8 @@
     "loadSampleDirect": "Ejemplo 01: Arranque directo",
     "loadSampleReversing": "Ejemplo 02: Inversión de giro",
     "loadSampleStarDelta": "Ejemplo 03: Estrella-Triángulo",
+    "examplesGallery": "Galería de circuitos de ejemplo...",
+    "shareUrl": "Compartir enlace URL...",
     "titleBlock": "Editar cajetín...",
     "print": "Imprimir hoja (PDF)",
     "undo": "Deshacer",
@@ -243,7 +245,44 @@
     "simStop": "Stop",
     "simRunning": "Ejecutando",
     "simPaused": "Pausa",
+    "simFault": "CORTOCIRCUITO",
+    "simTime": "t = {sec} s",
+    "simWarnings": "{count} aviso(s)",
+    "simInteractHint": "Clic en PIA / S1 / S0 / F1 para accionar · F6 para detener",
     "panHint": "Espacio+Arrastrar: Pan · Ctrl+Rueda: Zoom · Ctrl+Arrastrar: Estirar cables"
+  },
+  "viewer": {
+    "openFile": "Abrir .neocade.json",
+    "play": "Simular",
+    "pause": "Pausa",
+    "stop": "Stop",
+    "step": "Paso"
+  },
+  "notifications": {
+    "openedFile": "Esquema cargado: {fileName}",
+    "openError": "Error al abrir archivo: {error}",
+    "savedFile": "Guardado correctamente: {fileName}",
+    "autosaveRestored": "Esquema recuperado desde autoguardado local",
+    "urlLoaded": "Circuito cargado desde enlace URL",
+    "urlError": "Enlace de circuito inválido: {error}",
+    "urlCopied": "Enlace copiado al portapapeles"
+  },
+  "examples": {
+    "directStart": {
+      "title": "01. Arranque directo de motor trifásico",
+      "description": "Esquema clásico de fuerza y mando con enclavamiento de contactor (-KM1), protección magnetotérmica (-Q1, -Q2), relé térmico (-F1) y pilotos de marcha/avería (-H1, -H2).",
+      "hint": "Cierra -Q1 y -Q2, pulsa -S1 para arrancar, -S0 para parar o haz clic en -F1 para disparar el térmico."
+    },
+    "reversing": {
+      "title": "02. Inversión de giro con enclavamiento eléctrico",
+      "description": "Inversor trifásico mediante -KM1 (horario) y -KM2 (antihorario) con contactos cruzados NC de seguridad para impedir el cortocircuito entre fases.",
+      "hint": "Cierra -Q1 y -Q2, pulsa -S1 (horario), prueba a pulsar -S2 (bloqueado), para con -S0 y pulsa -S2 (antihorario)."
+    },
+    "starDelta": {
+      "title": "03. Arranque Estrella-Triángulo temporizado (Y/Δ)",
+      "description": "Motor de 6 bornes arrancado en Estrella (-KM1 + -KM2) con conmutación automática a Triángulo (-KM1 + -KM3) tras 5 s mediante temporizador TON (-KT1).",
+      "hint": "Cierra -Q1 y -Q2, pulsa -S1 y observa la cuenta atrás de 5 s en -KT1 y el cambio de Y a Δ en -M1."
+    }
   },
   "modals": {
     "titleBlock": {
@@ -289,6 +328,26 @@
       },
       "cancel": "Cancelar",
       "save": "Aplicar"
+    },
+    "shareUrl": {
+      "heading": "Compartir circuito por URL (Sin servidor)",
+      "description": "El esquema completo se comprime en el fragmento #circuit=... de la URL para incrustar o compartir en Moodle, Google Classroom o correo sin subir datos a ningún servidor.",
+      "modeLabel": "Modo del enlace",
+      "modeViewer": "Modo Visor para alumnos (?mode=viewer)",
+      "modeEditor": "Plantilla editable",
+      "urlLabel": "Enlace generado",
+      "sizeInfo": "Longitud del enlace: {chars} caracteres (compresión deflate)",
+      "copy": "Copiar enlace",
+      "copied": "¡Copiado!",
+      "openTab": "Abrir en nueva pestaña",
+      "close": "Cerrar"
+    },
+    "examples": {
+      "heading": "Galería de circuitos de ejemplo",
+      "subtitle": "Esquemas electrotécnicos IEC 60617 listos para editar y simular en vivo.",
+      "load": "Cargar",
+      "loadAndSim": "Cargar y Simular",
+      "close": "Cerrar"
     }
   }
 }
