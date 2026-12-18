@@ -72,7 +72,10 @@ interface UiStoreState {
   visibleBars: VisibleBarsState;
   titleBlockModalOpen: boolean;
   aboutModalOpen: boolean;
+  shareModalOpen: boolean;
+  examplesModalOpen: boolean;
   editingComponentId: string | null;
+  toast: { readonly text: string; readonly kind: 'info' | 'success' | 'error' } | null;
   fitRequestNonce: number;
 
   setLocale: (locale: Locale) => void;
@@ -99,7 +102,11 @@ interface UiStoreState {
   toggleBar: (bar: keyof VisibleBarsState) => void;
   setTitleBlockModalOpen: (open: boolean) => void;
   setAboutModalOpen: (open: boolean) => void;
+  setShareModalOpen: (open: boolean) => void;
+  setExamplesModalOpen: (open: boolean) => void;
   setEditingComponentId: (id: string | null) => void;
+  showToast: (text: string, kind?: 'info' | 'success' | 'error') => void;
+  clearToast: () => void;
 }
 
 export const useUiStore = create<UiStoreState>((set, get) => ({
@@ -128,7 +135,10 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   },
   titleBlockModalOpen: false,
   aboutModalOpen: false,
+  shareModalOpen: false,
+  examplesModalOpen: false,
   editingComponentId: null,
+  toast: null,
   fitRequestNonce: 0,
 
   setLocale: (locale) => set({ locale }),
@@ -229,5 +239,13 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
 
   setAboutModalOpen: (aboutModalOpen) => set({ aboutModalOpen }),
 
+  setShareModalOpen: (shareModalOpen) => set({ shareModalOpen }),
+
+  setExamplesModalOpen: (examplesModalOpen) => set({ examplesModalOpen }),
+
   setEditingComponentId: (editingComponentId) => set({ editingComponentId }),
+
+  showToast: (text, kind = 'info') => set({ toast: { text, kind } }),
+
+  clearToast: () => set({ toast: null }),
 }));

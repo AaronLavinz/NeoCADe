@@ -1,0 +1,247 @@
+import { create } from 'zustand';
+import {
+  createInitialRuntimeState,
+  stepSimulation,
+  type DiagnosticEvent,
+  type EngineRuntimeState,
+  type SimulationAction,
+  type SimulationStepResult,
+} from '../engine';
+import { useDocumentStore } from './documentStore';
+
+export type SimulationMode = 'stopped' | 'running' | 'paused';
+
+const MAX_FRAME_DT_MS = 100;
+export const SINGLE_STEP_DT_MS = 50;
+
+let rafId: number | null = null;
+let lastFrameTimeMs: number | null = null;
+
+function cancelLoop(): void {
+  if (rafId !== null && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(rafId);
+  }
+  rafId = null;
+  lastFrameTimeMs = null;
+}
+
+interface SimulationStoreState {
+  mode: SimulationMode;
+  runtimeState: EngineRuntimeState | null;
+  snapshot: SimulationStepResult | null;
+  pressedComponentIds: ReadonlySet<string>;
+  lastDiagnostic: DiagnosticEvent | null;
+
+  start: () => void;
+  pause: () => void;
+  stop: () => void;
+  stepOnce: (dtMs?: number) => void;
+  advanceBy: (dtMs: number) => void;
+  pressComponent: (componentId: string) => void;
+  releaseComponent: (componentId: string) => void;
+  releaseAllPressed: () => void;
+  dispatchAction: (action: SimulationAction) => void;
+}
+
+export const useSimulationStore = create<SimulationStoreState>((set, get) => {
+  const runStep = (dtMs: number, actions?: readonly SimulationAction[]) => {
+    const state = get();
+    const sheet = useDocumentStore.getState().getActiveSheet();
+    const baseState = state.runtimeState ?? createInitialRuntimeState(sheet);
+
+    const result = stepSimulation(sheet, baseState, {
+      dtMs,
+      pressedComponentIds: state.pressedComponentIds,
+      ...(actions && actions.length > 0 ? { actions } : {}),
+    });
+
+    const latestDiag =
+      result.diagnostics.length > 0
+        ? result.diagnostics[result.diagnostics.length - 1] ?? null
+        : state.lastDiagnostic;
+
+    if (result.status === 'FAULT_STOP') {
+      cancelLoop();
+      set({
+        mode: 'paused',
+        runtimeState: result.state,
+        snapshot: result,
+        lastDiagnostic: latestDiag,
+      });
+      return;
+    }
+
+    set({
+      runtimeState: result.state,
+      snapshot: result,
+      lastDiagnostic: latestDiag,
+    });
+  };
+
+  const scheduleNextFrame = () => {
+    if (typeof requestAnimationFrame !== 'function') {
+      return;
+    }
+    rafId = requestAnimationFrame((nowMs) => {
+      const current = get();
+      if (current.mode !== 'running') {
+        cancelLoop();
+        return;
+      }
+
+      const rawDt = lastFrameTimeMs === null ? 16 : nowMs - lastFrameTimeMs;
+      lastFrameTimeMs = nowMs;
+      const clampedDt = Math.max(0, Math.min(MAX_FRAME_DT_MS, rawDt));
+
+      runStep(clampedDt);
+
+      if (get().mode === 'running') {
+        scheduleNextFrame();
+      }
+    });
+  };
+
+  return {
+    mode: 'stopped',
+    runtimeState: null,
+    snapshot: null,
+    pressedComponentIds: new Set<string>(),
+    lastDiagnostic: null,
+
+    start: () => {
+      const current = get();
+      if (current.mode === 'running') {
+        return;
+      }
+      if (current.mode === 'stopped') {
+        const sheet = useDocumentStore.getState().getActiveSheet();
+        const initial = createInitialRuntimeState(sheet);
+        const firstResult = stepSimulation(sheet, initial, {
+          dtMs: 0,
+          pressedComponentIds: new Set<string>(),
+        });
+        const latestDiag =
+          firstResult.diagnostics.length > 0
+            ? firstResult.diagnostics[firstResult.diagnostics.length - 1] ?? null
+            : null;
+        if (firstResult.status === 'FAULT_STOP') {
+          set({
+            mode: 'paused',
+            runtimeState: firstResult.state,
+            snapshot: firstResult,
+            pressedComponentIds: new Set<string>(),
+            lastDiagnostic: latestDiag,
+          });
+          return;
+        }
+        set({
+          mode: 'running',
+          runtimeState: firstResult.state,
+          snapshot: firstResult,
+          pressedComponentIds: new Set<string>(),
+          lastDiagnostic: latestDiag,
+        });
+      } else {
+        // Resuming from paused
+        set({ mode: 'running' });
+      }
+
+      lastFrameTimeMs = null;
+      scheduleNextFrame();
+    },
+
+    pause: () => {
+      cancelLoop();
+      const current = get();
+      if (current.mode === 'running') {
+        set({ mode: 'paused' });
+      }
+    },
+
+    stop: () => {
+      cancelLoop();
+      set({
+        mode: 'stopped',
+        runtimeState: null,
+        snapshot: null,
+        pressedComponentIds: new Set<string>(),
+        lastDiagnostic: null,
+      });
+    },
+
+    stepOnce: (dtMs: number = SINGLE_STEP_DT_MS) => {
+      cancelLoop();
+      const current = get();
+      if (current.mode === 'stopped') {
+        const sheet = useDocumentStore.getState().getActiveSheet();
+        const initial = createInitialRuntimeState(sheet);
+        set({
+          mode: 'paused',
+          runtimeState: initial,
+          pressedComponentIds: new Set<string>(),
+          lastDiagnostic: null,
+        });
+        runStep(dtMs);
+        return;
+      }
+
+      if (current.mode === 'running') {
+        set({ mode: 'paused' });
+      }
+      runStep(dtMs);
+    },
+
+    advanceBy: (dtMs: number) => {
+      const current = get();
+      if (current.mode === 'stopped') {
+        return;
+      }
+      runStep(dtMs);
+    },
+
+    pressComponent: (componentId: string) => {
+      const current = get();
+      if (current.mode === 'stopped') {
+        return;
+      }
+      if (current.pressedComponentIds.has(componentId)) {
+        return;
+      }
+      const nextPressed = new Set(current.pressedComponentIds);
+      nextPressed.add(componentId);
+      set({ pressedComponentIds: nextPressed });
+      runStep(0);
+    },
+
+    releaseComponent: (componentId: string) => {
+      const current = get();
+      if (current.mode === 'stopped') {
+        return;
+      }
+      if (!current.pressedComponentIds.has(componentId)) {
+        return;
+      }
+      const nextPressed = new Set(current.pressedComponentIds);
+      nextPressed.delete(componentId);
+      set({ pressedComponentIds: nextPressed });
+      runStep(0);
+    },
+
+    releaseAllPressed: () => {
+      const current = get();
+      if (current.mode === 'stopped' || current.pressedComponentIds.size === 0) {
+        return;
+      }
+      set({ pressedComponentIds: new Set<string>() });
+      runStep(0);
+    },
+
+    dispatchAction: (action: SimulationAction) => {
+      const current = get();
+      if (current.mode === 'stopped') {
+        return;
+      }
+      runStep(0, [action]);
+    },
+  };
+});
