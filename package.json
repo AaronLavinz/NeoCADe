@@ -27,6 +27,10 @@
     "tailwindcss": "4.0.17",
     "typescript": "^5.8.2",
     "vite": "^6.2.2",
+    "vite-plugin-pwa": "^0.21.2",
     "vitest": "^3.0.9"
+  },
+  "overrides": {
+    "serialize-javascript": "6.0.2"
   }
 }
