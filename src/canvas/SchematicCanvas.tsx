@@ -74,11 +74,10 @@ export function SchematicCanvas() {
   const placementRotation = useUiStore((s) => s.placementRotation);
   const wireBendMode = useUiStore((s) => s.wireBendMode);
   const selectedIds = useUiStore((s) => s.selectedIds);
-  const viewerMode = useUiStore((s) => s.viewerMode);
   const simMode = useSimulationStore((s) => s.mode);
   const simSnapshot = useSimulationStore((s) => s.snapshot);
   const simActive = simMode !== 'stopped';
-  const isReadOnly = viewerMode || simActive;
+  const isReadOnly = simActive;
   const fitRequestNonce = useUiStore((s) => s.fitRequestNonce);
   const setViewportSize = useUiStore((s) => s.setViewportSize);
   const fitToSheet = useUiStore((s) => s.fitToSheet);
@@ -126,9 +125,16 @@ export function SchematicCanvas() {
   // Refit whenever fitRequestNonce increments or sheet format changes
   useEffect(() => {
     if (didInitialFitRef.current) {
+      const el = containerRef.current;
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          setViewportSize(rect.width, rect.height);
+        }
+      }
       fitToSheet(metrics.width, metrics.height);
     }
-  }, [fitRequestNonce, fitToSheet, metrics.height, metrics.width]);
+  }, [fitRequestNonce, fitToSheet, metrics.height, metrics.width, setViewportSize]);
 
   // Non-passive wheel listener for Figma-style Ctrl+Wheel zoom at cursor & smooth scroll pan
   useEffect(() => {
@@ -597,9 +603,7 @@ export function SchematicCanvas() {
       onPointerCancel={endInteraction}
       onDoubleClick={handleDoubleClick}
       onContextMenu={(e) => {
-        if (!viewerMode) {
-          e.preventDefault();
-        }
+        e.preventDefault();
       }}
       onAuxClick={(e) => {
         if (e.button === 1 && e.detail === 2) {
@@ -621,7 +625,7 @@ export function SchematicCanvas() {
             format={sheet.sheetFormat}
             showGrid={sheet.showGrid}
             titleBlock={sheet.titleBlock}
-            viewerMode={isReadOnly}
+            readOnly={isReadOnly}
             onEditTitleBlock={() => setTitleBlockModalOpen(true)}
           />
           <AnnotationLayer annotations={sheet.annotations} />

@@ -8,7 +8,6 @@ export function StatusBar() {
   const cursorGrid = useUiStore((s) => s.cursorGrid);
   const zoom = useUiStore((s) => s.camera.zoom);
   const selectedCount = useUiStore((s) => s.selectedIds.length);
-  const viewerMode = useUiStore((s) => s.viewerMode);
   const sheet = useDocumentStore((s) => s.document.sheets[s.activeSheetIndex] ?? s.document.sheets[0]);
 
   const simMode = useSimulationStore((s) => s.mode);
@@ -85,11 +84,7 @@ export function StatusBar() {
         </span>
         <span className="h-3.5 w-px bg-slate-300" />
         <span className="font-medium text-slate-800">
-          {viewerMode
-            ? t('statusBar.modeViewer')
-            : simActive
-              ? t('statusBar.modeSimulate')
-              : t('statusBar.modeEdit')}
+          {simActive ? t('statusBar.modeSimulate') : t('statusBar.modeEdit')}
         </span>
         <span className="h-3.5 w-px bg-slate-300" />
         <span className={`rounded px-1.5 font-mono text-[10px] font-semibold ${simBadgeClass}`}>

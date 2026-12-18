@@ -32,7 +32,7 @@
    - Navegación fluida a 60 FPS tipo Figma (`Ctrl + Rueda` al cursor, paneo libre, selección múltiple por caja, movimiento y rotación en bloque).
    - Historial `Deshacer / Rehacer` (`Ctrl+Z` / `Ctrl+Y`) atómico, ilimitado e inmune al estado de simulación.
    - Cruces de cables estrictos según IEC 60617: los cruces perpendiculares sin nodo de empalme **jamás** conectan eléctricamente; las derivaciones en T generan su nodo automáticamente.
-3. **Despliegue universal para aulas sin permisos de administrador:** Funciona al 100 % offline como PWA en cualquier navegador moderno (Windows, Linux, macOS, Chromebooks), permite compartir circuitos interactivos en **Moodle / Google Classroom** mediante un simple enlace URL comprimido sin servidor (`?mode=viewer#circuit=...`), y se compila de forma nativa con **Tauri v2** en un binario ultraligero (~6–10 MB).
+3. **Despliegue universal para aulas sin permisos de administrador:** Funciona al 100 % offline como PWA en cualquier navegador moderno (Windows, Linux, macOS, Chromebooks), permite compartir circuitos interactivos en **Moodle / Google Classroom** mediante un simple enlace URL comprimido sin servidor (`#circuit=v1.<base64url>` que arranca directamente en modo Simulación y permite alternar a Edición), y se compila de forma nativa con **Tauri v2** en un binario ultraligero (~6–10 MB).
 
 ---
 
@@ -71,13 +71,13 @@ export interface FileStorageAdapter {
 - **Implementación Web (`webFileAdapter`):** Utiliza *File System Access API* (`window.showOpenFilePicker` / `window.showSaveFilePicker`) en Chromium/Edge para guardado directo sobre el mismo archivo (`Ctrl+S`), con fallback universal mediante `<input type="file" accept=".neocade.json,.cad,.json">` y descarga `Blob` en Firefox/Safari.
 - **Implementación Escritorio (`tauriFileAdapter`, Fase 11):** Conecta la misma interfaz a `@tauri-apps/plugin-dialog` y `@tauri-apps/plugin-fs` más asociación de archivos `.neocade.json` y `.cad` del sistema operativo, sin tocar una sola línea de UI ni del motor. El empaquetado Tauri se ejecuta al final del roadmap una vez madura la PWA y los módulos de simulación.
 
-### 2.4 Modo Solo-Simulador / Visor (`?mode=viewer`)
+### 2.4 Modo Simulación Limpio y Conmutación `Editar / Simular`
 
-Cuando la aplicación detecta el parámetro `?mode=viewer` en `window.location.search`:
+La interfaz separa de forma limpia el espacio de **Edición** del espacio de **Simulación** mediante un conmutador segmentado `Editar / Simular` (atajo equivalente a `Modo -> Edición / Simulación`, `F5`/`F6`) situado a la derecha de los botones **Compartir** y **Ayuda**:
 
-1. **Bloqueo y limpieza visual:** Se ocultan la barra de menús de edición, la barra de categorías de componentes, la sub-barra contextual, la barra lateral izquierda de dibujo gráfico y la paleta derecha de colores.
-2. **Cabecera compacta de Visor:** Muestra únicamente el título del esquema, botón `Abrir .neocade.json` (si no viene precargado por URL), controles de simulación (`▶ Simular`, `⏸ Pausa`, `■ Stop`, `⏭ Paso`) y controles de vista (`Zoom +`, `Zoom -`, `Ajustar a hoja`).
-3. **Inmutabilidad del esquema:** Todos los atajos mutadores (`Supr`, `Ctrl+V`, `Ctrl+Z`, `R`, arrastre de componentes/cables) quedan deshabilitados; solo se permite hacer zoom/pan e interactuar con actuadores durante la simulación (pulsar `S1`, conmutar interruptores/magnetotérmicos o disparar manualmente un relé térmico `F1`).
+1. **Limpieza visual en Simulación:** Al activar el modo Simulación desaparecen por completo todas las barras de herramientas de edición (`StandardToolbar`, `CategoryToolbar`, `SymbolSubToolbar`, `LeftDrawingToolbar` y `RightColorPalette`), manteniendo únicamente `MenuBar` arriba y `StatusBar` abajo, con **auto-encuadre (`Fit to Sheet`)** automático al entrar en simulación y restauración del zoom y posición previos al volver a Edición.
+2. **Barra dedicada de Simulación (`SimulationToolbar`):** Sustituye a las barras de edición con controles específicos de ejecución: botón alternable `Pausar / Reanudar` (`F7`), `Paso` (`+50 ms`, `F8`, activo en pausa), `Reiniciar` (`t = 0` y rearme de protecciones/fallos), desplegable de **velocidad de simulación** (`0.25x`, `0.5x`, `1x`, `2x`, `5x`), controles de vista (`Zoom +`, `Zoom -`, `Ajustar a hoja`, `Rejilla`), `Compartir`, `Ayuda` y el conmutador `Editar / Simular`.
+3. **Apertura de enlaces compartidos (`#circuit=...`):** Cualquier circuito abierto desde un enlace `#circuit=v1.<base64url>` arranca automáticamente en **modo Simulación** (sin barras de edición y encuadrado en ventana), pudiendo pulsar el conmutador `Editar` en cualquier momento para modificarlo libremente.
 
 ---
 
@@ -89,8 +89,8 @@ La pantalla principal en modo editor reproduce fielmente las **7 regiones clási
 ┌──────────────────────────────────────────────────────────────────────────────────────────┐
 │ [Icon] Archivo   Editar   Dibujar   Modo   Ver   Barras   Ventana   Ayuda                │ <- 1. Menú Superior
 ├──────────────────────────────────────────────────────────────────────────────────────────┤
-│ [Nuevo][Abrir][Guardar][Impr] | [Cortar][Copiar][Pegar] | [Z+][Z-][ZWin][ZFit][:::] |    │
-│ [↺][↻][⇄][⇅] | [ ▶ Play ][ ■ Stop ][ ⏸ Pausa ][ ⏭ Paso ] | [2D/Ref] [🔗 Compartir] [?] │ <- 2. Barra Estándar
+│ [Nuevo][Abrir][Guardar][Impr] | [Cortar][Copiar][Pegar] | [Z+][Z-][ZFit][:::] |          │
+│ [↺][↻] | [🔗 Compartir] [?] | [ Editar | Simular ]                                       │ <- 2. Barra Estándar (o Barra de Simulación al simular)
 ├──────────────────────────────────────────────────────────────────────────────────────────┤
 │ [Alim][Fus][Aut][Cont][Mot][Pot] | [Ctto][Acc][Det][Bob][RelE] | [Log][Lad][Grf][IO]... │ <- 3. Categorías
 ├──────────────────────────────────────────────────────────────────────────────────────────┤
@@ -383,9 +383,7 @@ Para que un docente pueda incrustar o enviar por Moodle/Google Classroom un ejer
    - Serializa el `NeoCadeDocument` validado a JSON compacto (`JSON.stringify`).
    - Comprime los bytes UTF-8 con la API Web estándar `CompressionStream('deflate')` (con soporte de lectura retrocompatible para `deflate-raw`; 0 dependencias externas, nativo en todos los navegadores modernos, Node y WebViews de Tauri v2).
    - Codifica el binario resultante en `Base64URL` (`-` y `_`, sin padding `=`).
-   - Genera la URL:
-     - Modo Visor para alumnos: `https://<host>/?mode=viewer#circuit=v1.<base64url>`
-     - Modo Plantilla editable: `https://<host>/#circuit=v1.<base64url>`
+   - Genera una URL limpia sin parámetros query: `https://<host>/#circuit=v1.<base64url>` (si existía un `?mode=` heredado, se elimina automáticamente). Al abrirla, el circuito se carga directamente en **modo Simulación**, permitiendo pasar a **Edición** en cualquier momento con el conmutador `Editar / Simular`.
 2. **Decodificación segura (`decodeCircuitFromHash`):**
    - Extrae `window.location.hash` (el fragmento `#` jamás se envía por red a ningún servidor, evitando límites HTTP `414 URI Too Long` en servidores estáticos como GitHub Pages o Nginx y garantizando privacidad total).
    - Limita el tamaño descomprimido máximo a **512 KB** (protección contra *zip bombs*).
@@ -673,8 +671,8 @@ neocade/
 │   │   └── pictorial/              # (Fase 10) Símbolos 2D/3D realistas sincronizados por tag
 │   ├── store/                      # Estado global Zustand
 │   │   ├── documentStore.ts        # Documento + transacciones atómicas Undo/Redo + portapapeles
-│   │   ├── uiStore.ts              # Cámara Figma, selección, herramienta activa, ?mode=viewer
-│   │   └── simulationStore.ts      # Bucle requestAnimationFrame, interacciones momentáneas/mantenidas
+│   │   ├── uiStore.ts              # Cámara Figma, selección, herramienta activa, visibilidad de barras
+│   │   └── simulationStore.ts      # Bucle requestAnimationFrame, velocidad (0.25x–5x), reset, interacciones
 │   ├── canvas/                     # Lienzo interactivo SVG
 │   │   ├── SchematicCanvas.tsx     # Viewport SVG, zoom al cursor, pan, marquee y eventos
 │   │   ├── SheetFrame.tsx          # Marco verde IEC 61082 A4/A3, coordenadas y cajetín
@@ -684,7 +682,9 @@ neocade/
 │   │   └── AnnotationLayer.tsx     # Textos y figuras gráficas no eléctricas
 │   ├── components/                 # Interfaz estilo CADe_SIMU
 │   │   ├── MenuBar.tsx
+│   │   ├── ModeToggle.tsx          # Conmutador segmentado Editar / Simular
 │   │   ├── StandardToolbar.tsx
+│   │   ├── SimulationToolbar.tsx   # Barra dedicada de simulación (pausa/reanudar, paso, reset, velocidad)
 │   │   ├── CategoryToolbar.tsx
 │   │   ├── SymbolSubToolbar.tsx
 │   │   ├── LeftDrawingToolbar.tsx
@@ -763,14 +763,14 @@ Cada fase concluye con un commit limpio tras pasar **`npx tsc --noEmit`**, **`np
   1. Arrastrar una selección de 15 componentes y cables a lo largo del plano y soltar registra **exactamente 1 paso** en `Ctrl+Z`.
   2. Duplicar un subcircuito conserva intactas todas sus conexiones internas sobre la rejilla.
 
-### Fase 4 — Simulación Interactiva en Vivo, `.neocade.json`, Autoguardado, URL y Modo Visor *(Completada)*
+### Fase 4 — Simulación Interactiva en Vivo, `.neocade.json`, Autoguardado y Compartición por URL *(Completada)*
 - **Alcance:**
-  - Integración en tiempo real del motor `src/engine/` con el lienzo SVG (`Play`, `Stop`, `Pausa`, `Paso`).
+  - Integración en tiempo real del motor `src/engine/` con el lienzo SVG mediante conmutador `Editar / Simular` y barra dedicada de simulación (`Pausar/Reanudar`, `Paso`, `Reiniciar`, selector de velocidad `0.25x`–`5x`), ocultando todas las barras de edición, auto-encuadrando la hoja al entrar en simulación y restaurando el zoom/posición previos al volver a Edición.
   - Coloreado dinámico de cables por potencial, animación de cierre/apertura de contactos, pulsadores momentáneos (`pointerDown`/`pointerUp`) y mantenidos (`clic`), disparo manual de prueba en relé térmico `-F1`, barra de progreso/cuenta en `TON`/`TOF` y animación visual del rotor de motores (`Horario`, `Antihorario`, `Y`, `Δ`, `Fallo de fase`).
-  - Guardado/apertura `.neocade.json` validado con Zod, **autoguardado local** (`IndexedDB`/`localStorage`) con recuperación ante cierre accidental, galería integrada con los 3 circuitos clásicos de ejemplo, generación de enlaces `#circuit=...` comprimidos y modo `?mode=viewer`.
+  - Guardado/apertura `.neocade.json` validado con Zod, **autoguardado local** (`IndexedDB`/`localStorage`) con recuperación ante cierre accidental, galería integrada con los 3 circuitos clásicos de ejemplo y generación de enlaces limpios `#circuit=v1.<base64url>` que abren directamente en modo Simulación (editables al instante con el conmutador).
 - **Criterios de aceptación verificables:**
-  1. Abrir cualquiera de los 3 circuitos de referencia, pulsar `Play` e interactuar con `S1` / `S0` / `F1` reproduce el comportamiento eléctrico exacto a 60 FPS.
-  2. Abrir una URL `?mode=viewer#circuit=...` oculta todas las herramientas de edición y permite simular y hacer zoom sin conexión a servidor.
+  1. Abrir cualquiera de los 3 circuitos de referencia, activar `Simular` e interactuar con `S1` / `S0` / `F1` reproduce el comportamiento eléctrico exacto a 60 FPS (y respeta la velocidad seleccionada).
+  2. Abrir una URL `#circuit=v1....` carga el esquema en modo Simulación sin barras de edición, permite simular/hacer zoom sin conexión a servidor y pasar a Edición mediante el conmutador.
   3. Recargar la página tras editar recupera automáticamente el esquema desde el autoguardado local.
 
 ### Fase 5 — Impresión Vectorial, Exportación SVG/PNG, Ampliación de Catálogo, Referencias Cruzadas y PWA 100 % Offline *(Siguiente — Hito PWA Completo)*

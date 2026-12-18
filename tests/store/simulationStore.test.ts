@@ -136,4 +136,47 @@ describe('useSimulationStore live interactive integration', () => {
     });
     expect(useSimulationStore.getState().snapshot?.components.get(kt1)?.timer?.timedActive).toBe(true);
   });
+
+  it('supports togglePause, setSpeed, and reset without leaving simulation mode', () => {
+    expect(loadExampleAction('direct-start', { startSimulation: true })).toBe(true);
+    expect(useSimulationStore.getState().mode).toBe('running');
+    expect(useSimulationStore.getState().speed).toBe(1);
+
+    // Toggle pause <-> resume
+    useSimulationStore.getState().togglePause();
+    expect(useSimulationStore.getState().mode).toBe('paused');
+    useSimulationStore.getState().togglePause();
+    expect(useSimulationStore.getState().mode).toBe('running');
+
+    // Change speed
+    useSimulationStore.getState().setSpeed(2);
+    expect(useSimulationStore.getState().speed).toBe(2);
+
+    // Latch motor, trip thermal, advance time, then reset
+    const q1 = findIdByTag('-Q1');
+    const q2 = findIdByTag('-Q2');
+    const s1 = findIdByTag('-S1');
+    const f1 = findIdByTag('-F1', 'thermal_relay');
+    const m1 = findIdByTag('-M1');
+    const h2 = findIdByTag('-H2');
+
+    useSimulationStore.getState().dispatchAction({ type: 'TOGGLE_BREAKER', componentId: q1 });
+    useSimulationStore.getState().dispatchAction({ type: 'TOGGLE_BREAKER', componentId: q2 });
+    useSimulationStore.getState().pressComponent(s1);
+    useSimulationStore.getState().releaseComponent(s1);
+    useSimulationStore.getState().advanceBy(1500);
+    useSimulationStore.getState().dispatchAction({ type: 'TRIP_THERMAL', componentId: f1 });
+    expect(useSimulationStore.getState().snapshot?.timeMs).toBe(1500);
+    expect(useSimulationStore.getState().snapshot?.components.get(h2)?.energized).toBe(true);
+
+    // Reset returns time to 0, clears tripped thermal & running state, and stays in running mode
+    useSimulationStore.getState().reset();
+    expect(useSimulationStore.getState().mode).toBe('running');
+    expect(useSimulationStore.getState().snapshot?.timeMs).toBe(0);
+    expect(useSimulationStore.getState().snapshot?.components.get(m1)?.motor?.state).toBe('STOPPED');
+    expect(useSimulationStore.getState().snapshot?.components.get(h2)?.energized).toBe(false);
+
+    // Restore default speed for subsequent tests
+    useSimulationStore.getState().setSpeed(1);
+  });
 });

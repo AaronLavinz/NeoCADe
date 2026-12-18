@@ -44,17 +44,8 @@ export interface VisibleBarsState {
   readonly status: boolean;
 }
 
-function detectViewerMode(): boolean {
-  if (typeof window === 'undefined') {
-    return false;
-  }
-  const params = new URLSearchParams(window.location.search);
-  return params.get('mode') === 'viewer';
-}
-
 interface UiStoreState {
   locale: Locale;
-  viewerMode: boolean;
   camera: CameraState;
   viewportSize: { width: number; height: number };
   cursorGrid: { x: number; y: number };
@@ -111,7 +102,6 @@ interface UiStoreState {
 
 export const useUiStore = create<UiStoreState>((set, get) => ({
   locale: 'es',
-  viewerMode: detectViewerMode(),
   camera: { panX: 32, panY: 24, zoom: 1 },
   viewportSize: { width: 1000, height: 680 },
   cursorGrid: { x: 0, y: 0 },

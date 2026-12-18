@@ -7,7 +7,7 @@ interface SheetFrameProps {
   readonly format: SheetFormat;
   readonly showGrid: boolean;
   readonly titleBlock: TitleBlock;
-  readonly viewerMode: boolean;
+  readonly readOnly: boolean;
   readonly onEditTitleBlock: () => void;
 }
 
@@ -17,7 +17,7 @@ export const SheetFrame = memo(function SheetFrame({
   format,
   showGrid,
   titleBlock,
-  viewerMode,
+  readOnly,
   onEditTitleBlock,
 }: SheetFrameProps) {
   const { t } = useTranslation();
@@ -208,13 +208,13 @@ export const SheetFrame = memo(function SheetFrame({
       <g
         onDoubleClick={(e) => {
           e.stopPropagation();
-          if (!viewerMode) {
+          if (!readOnly) {
             onEditTitleBlock();
           }
         }}
-        className={viewerMode ? undefined : 'cursor-pointer'}
+        className={readOnly ? undefined : 'cursor-pointer'}
       >
-        {!viewerMode && <title>{t('sheet.titleBlock.editHint')}</title>}
+        {!readOnly && <title>{t('sheet.titleBlock.editHint')}</title>}
 
         {/* White backdrop so grid doesn't bleed through */}
         <rect

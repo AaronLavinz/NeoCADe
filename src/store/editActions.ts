@@ -1,6 +1,7 @@
 import { GRID_STEP, type ClipboardPayload, type GridPoint } from '../model/types';
 import { snapToGrid } from '../model/grid';
 import { useDocumentStore } from './documentStore';
+import { useSimulationStore } from './simulationStore';
 import { useUiStore } from './uiStore';
 import { buildClipboardPayload, parseClipboardPayload } from './clipboard';
 
@@ -38,7 +39,7 @@ function computePayloadOrigin(payload: ClipboardPayload): GridPoint | null {
 
 export function copySelection(): boolean {
   const ui = useUiStore.getState();
-  if (ui.viewerMode || ui.selectedIds.length === 0) {
+  if (useSimulationStore.getState().mode !== 'stopped' || ui.selectedIds.length === 0) {
     return false;
   }
   const sheet = useDocumentStore.getState().getActiveSheet();
@@ -64,7 +65,7 @@ export function copySelection(): boolean {
 
 export function cutSelection(): boolean {
   const ui = useUiStore.getState();
-  if (ui.viewerMode || ui.selectedIds.length === 0) {
+  if (useSimulationStore.getState().mode !== 'stopped' || ui.selectedIds.length === 0) {
     return false;
   }
   const copied = copySelection();
@@ -78,7 +79,7 @@ export function cutSelection(): boolean {
 
 export async function pasteFromClipboard(): Promise<boolean> {
   const ui = useUiStore.getState();
-  if (ui.viewerMode) {
+  if (useSimulationStore.getState().mode !== 'stopped') {
     return false;
   }
 
@@ -127,7 +128,7 @@ export async function pasteFromClipboard(): Promise<boolean> {
 
 export function duplicateSelection(): boolean {
   const ui = useUiStore.getState();
-  if (ui.viewerMode || ui.selectedIds.length === 0) {
+  if (useSimulationStore.getState().mode !== 'stopped' || ui.selectedIds.length === 0) {
     return false;
   }
   const sheet = useDocumentStore.getState().getActiveSheet();
@@ -144,7 +145,7 @@ export function duplicateSelection(): boolean {
 
 export function deleteSelection(): void {
   const ui = useUiStore.getState();
-  if (ui.viewerMode || ui.selectedIds.length === 0) {
+  if (useSimulationStore.getState().mode !== 'stopped' || ui.selectedIds.length === 0) {
     return;
   }
   useDocumentStore.getState().deleteElements(ui.selectedIds);
@@ -153,7 +154,7 @@ export function deleteSelection(): void {
 
 export function selectAllElements(): void {
   const ui = useUiStore.getState();
-  if (ui.viewerMode) {
+  if (useSimulationStore.getState().mode !== 'stopped') {
     return;
   }
   const sheet = useDocumentStore.getState().getActiveSheet();
@@ -168,7 +169,7 @@ export function selectAllElements(): void {
 
 export function rotateSelectionOrGhost(delta: 90 | -90): void {
   const ui = useUiStore.getState();
-  if (ui.viewerMode) {
+  if (useSimulationStore.getState().mode !== 'stopped') {
     return;
   }
   if (ui.activeTool.kind === 'place_component') {

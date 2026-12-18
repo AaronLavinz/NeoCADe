@@ -10,6 +10,8 @@ import {
 import { useDocumentStore } from './documentStore';
 
 export type SimulationMode = 'stopped' | 'running' | 'paused';
+export const SIMULATION_SPEEDS = [0.25, 0.5, 1, 2, 5] as const;
+export type SimulationSpeed = (typeof SIMULATION_SPEEDS)[number];
 
 const MAX_FRAME_DT_MS = 100;
 export const SINGLE_STEP_DT_MS = 50;
@@ -27,6 +29,7 @@ function cancelLoop(): void {
 
 interface SimulationStoreState {
   mode: SimulationMode;
+  speed: SimulationSpeed;
   runtimeState: EngineRuntimeState | null;
   snapshot: SimulationStepResult | null;
   pressedComponentIds: ReadonlySet<string>;
@@ -34,7 +37,10 @@ interface SimulationStoreState {
 
   start: () => void;
   pause: () => void;
+  togglePause: () => void;
   stop: () => void;
+  reset: () => void;
+  setSpeed: (speed: SimulationSpeed) => void;
   stepOnce: (dtMs?: number) => void;
   advanceBy: (dtMs: number) => void;
   pressComponent: (componentId: string) => void;
@@ -93,7 +99,7 @@ export const useSimulationStore = create<SimulationStoreState>((set, get) => {
       lastFrameTimeMs = nowMs;
       const clampedDt = Math.max(0, Math.min(MAX_FRAME_DT_MS, rawDt));
 
-      runStep(clampedDt);
+      runStep(clampedDt * current.speed);
 
       if (get().mode === 'running') {
         scheduleNextFrame();
@@ -103,6 +109,7 @@ export const useSimulationStore = create<SimulationStoreState>((set, get) => {
 
   return {
     mode: 'stopped',
+    speed: 1,
     runtimeState: null,
     snapshot: null,
     pressedComponentIds: new Set<string>(),
@@ -158,6 +165,15 @@ export const useSimulationStore = create<SimulationStoreState>((set, get) => {
       }
     },
 
+    togglePause: () => {
+      const current = get();
+      if (current.mode === 'running') {
+        current.pause();
+      } else if (current.mode === 'paused') {
+        current.start();
+      }
+    },
+
     stop: () => {
       cancelLoop();
       set({
@@ -167,6 +183,43 @@ export const useSimulationStore = create<SimulationStoreState>((set, get) => {
         pressedComponentIds: new Set<string>(),
         lastDiagnostic: null,
       });
+    },
+
+    reset: () => {
+      cancelLoop();
+      const sheet = useDocumentStore.getState().getActiveSheet();
+      const initial = createInitialRuntimeState(sheet);
+      const firstResult = stepSimulation(sheet, initial, {
+        dtMs: 0,
+        pressedComponentIds: new Set<string>(),
+      });
+      const latestDiag =
+        firstResult.diagnostics.length > 0
+          ? firstResult.diagnostics[firstResult.diagnostics.length - 1] ?? null
+          : null;
+      if (firstResult.status === 'FAULT_STOP') {
+        set({
+          mode: 'paused',
+          runtimeState: firstResult.state,
+          snapshot: firstResult,
+          pressedComponentIds: new Set<string>(),
+          lastDiagnostic: latestDiag,
+        });
+        return;
+      }
+      set({
+        mode: 'running',
+        runtimeState: firstResult.state,
+        snapshot: firstResult,
+        pressedComponentIds: new Set<string>(),
+        lastDiagnostic: latestDiag,
+      });
+      lastFrameTimeMs = null;
+      scheduleNextFrame();
+    },
+
+    setSpeed: (speed: SimulationSpeed) => {
+      set({ speed });
     },
 
     stepOnce: (dtMs: number = SINGLE_STEP_DT_MS) => {

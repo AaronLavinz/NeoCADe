@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { MenuBar } from './components/MenuBar';
 import { StandardToolbar } from './components/StandardToolbar';
+import { SimulationToolbar } from './components/SimulationToolbar';
 import { CategoryToolbar } from './components/CategoryToolbar';
 import { SymbolSubToolbar } from './components/SymbolSubToolbar';
 import { LeftDrawingToolbar } from './components/LeftDrawingToolbar';
 import { RightColorPalette } from './components/RightColorPalette';
 import { StatusBar } from './components/StatusBar';
-import { ViewerHeader } from './components/ViewerHeader';
 import { ToastBanner } from './components/ToastBanner';
 import { TitleBlockModal } from './components/modals/TitleBlockModal';
 import { AboutModal } from './components/modals/AboutModal';
@@ -33,12 +33,87 @@ import { translate } from './i18n';
 import { GRID_STEP } from './model/types';
 
 export function App() {
-  const viewerMode = useUiStore((s) => s.viewerMode);
   const visibleBars = useUiStore((s) => s.visibleBars);
   const simActive = useSimulationStore((s) => s.mode !== 'stopped');
   const autosaveReadyRef = useRef(false);
+  const prevSimActiveRef = useRef(simActive);
+  const savedEditCameraRef = useRef<{
+    camera: { readonly panX: number; readonly panY: number; readonly zoom: number };
+    docRef: ReturnType<typeof useDocumentStore.getState>['document'];
+  } | null>(null);
+  const savedEditShowGridRef = useRef<{
+    readonly docId: string;
+    readonly sheetId: string;
+  } | null>(null);
 
-  // Initial document bootstrap: URL #circuit=... takes priority, otherwise local autosave recovery
+  // On entering Simulation: disable grid (remembering if it was active), save Edit camera, and auto-fit to expanded viewport.
+  // On returning to Edit: restore grid if it was enabled before Simulation, and restore previous Edit camera (or fit if opened directly in Simulation / document changed).
+  useEffect(() => {
+    if (prevSimActiveRef.current === simActive) {
+      return undefined;
+    }
+    prevSimActiveRef.current = simActive;
+
+    if (simActive) {
+      const ui = useUiStore.getState();
+      const docStore = useDocumentStore.getState();
+      const activeSheet = docStore.getActiveSheet();
+      if (activeSheet.showGrid) {
+        savedEditShowGridRef.current = {
+          docId: docStore.document.metadata.id,
+          sheetId: activeSheet.id,
+        };
+        docStore.setShowGrid(false);
+      } else {
+        savedEditShowGridRef.current = null;
+      }
+
+      const doc = useDocumentStore.getState().document;
+      if (autosaveReadyRef.current) {
+        savedEditCameraRef.current = {
+          camera: { ...ui.camera },
+          docRef: doc,
+        };
+      }
+      const frameId = requestAnimationFrame(() => {
+        useUiStore.getState().requestFitToSheet();
+      });
+      return () => cancelAnimationFrame(frameId);
+    }
+
+    const saved = savedEditCameraRef.current;
+    savedEditCameraRef.current = null;
+    const savedGrid = savedEditShowGridRef.current;
+    savedEditShowGridRef.current = null;
+
+    const docStore = useDocumentStore.getState();
+    const currentDoc = docStore.document;
+    const currentSheet = docStore.getActiveSheet();
+
+    const restoredCamera = Boolean(saved && saved.docRef === currentDoc);
+    if (restoredCamera && saved) {
+      useUiStore.getState().setCamera(saved.camera);
+    }
+
+    if (
+      savedGrid &&
+      savedGrid.docId === currentDoc.metadata.id &&
+      savedGrid.sheetId === currentSheet.id
+    ) {
+      docStore.setShowGrid(true);
+    }
+
+    if (restoredCamera) {
+      return undefined;
+    }
+
+    const frameId = requestAnimationFrame(() => {
+      useUiStore.getState().requestFitToSheet();
+    });
+    return () => cancelAnimationFrame(frameId);
+  }, [simActive]);
+
+  // Initial document bootstrap: URL #circuit=... takes priority (starts in Simulation mode), otherwise local autosave recovery
   useEffect(() => {
     let cancelled = false;
 
@@ -55,6 +130,7 @@ export function App() {
         useSimulationStore.getState().stop();
         useDocumentStore.getState().loadDocument(decoded.document);
         ui.clearSelection();
+        useSimulationStore.getState().start();
         ui.requestFitToSheet();
         ui.showToast(translate(ui.locale, 'notifications.urlLoaded'), 'success');
       } else {
@@ -68,7 +144,7 @@ export function App() {
 
     const bootstrap = async () => {
       const loadedHash = await loadFromHash(window.location.hash);
-      if (!loadedHash && !useUiStore.getState().viewerMode) {
+      if (!loadedHash) {
         const record = await loadAutosave();
         if (!cancelled && record) {
           useDocumentStore.getState().loadDocument(record.document);
@@ -94,11 +170,8 @@ export function App() {
     };
   }, []);
 
-  // Debounced local autosave in editor mode (never overwrites in viewer mode)
+  // Debounced local autosave (only writes when the user actually modifies the document)
   useEffect(() => {
-    if (viewerMode) {
-      return;
-    }
     const autosaver = createDebouncedAutosaver(800);
     const unsubscribe = useDocumentStore.subscribe((state, prevState) => {
       if (!autosaveReadyRef.current) {
@@ -119,7 +192,7 @@ export function App() {
       window.removeEventListener('beforeunload', handleBeforeUnload);
       autosaver.cancel();
     };
-  }, [viewerMode]);
+  }, []);
 
   // Global keyboard shortcuts for camera, grid, simulation, files, and editing
   useEffect(() => {
@@ -157,7 +230,7 @@ export function App() {
         return;
       }
 
-      // Simulation function keys (work in both Editor and Viewer modes)
+      // Simulation function keys
       if (e.key === 'F5') {
         e.preventDefault();
         sim.start();
@@ -170,7 +243,7 @@ export function App() {
       }
       if (e.key === 'F7') {
         e.preventDefault();
-        sim.pause();
+        sim.togglePause();
         return;
       }
       if (e.key === 'F8') {
@@ -202,11 +275,6 @@ export function App() {
           void openDocumentAction();
           return;
         }
-
-        if (ui.viewerMode) {
-          return;
-        }
-
         if (key === 's') {
           e.preventDefault();
           void saveDocumentAction();
@@ -280,7 +348,7 @@ export function App() {
         return;
       }
 
-      if (ui.viewerMode || simActive) {
+      if (simActive) {
         return;
       }
 
@@ -356,33 +424,25 @@ export function App() {
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-200 text-slate-900">
-      {viewerMode ? (
-        <ViewerHeader />
+      <MenuBar />
+      {simActive ? (
+        <SimulationToolbar />
       ) : (
         <>
-          <MenuBar />
           {visibleBars.standard && <StandardToolbar />}
           {visibleBars.categories && (
-            <div className={simActive ? 'pointer-events-none opacity-55' : ''}>
+            <>
               <CategoryToolbar />
               <SymbolSubToolbar />
-            </div>
+            </>
           )}
         </>
       )}
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {!viewerMode && visibleBars.leftDraw && (
-          <div className={`flex ${simActive ? 'pointer-events-none opacity-55' : ''}`}>
-            <LeftDrawingToolbar />
-          </div>
-        )}
+        {!simActive && visibleBars.leftDraw && <LeftDrawingToolbar />}
         <SchematicCanvas />
-        {!viewerMode && visibleBars.rightPalette && (
-          <div className={`flex ${simActive ? 'pointer-events-none opacity-55' : ''}`}>
-            <RightColorPalette />
-          </div>
-        )}
+        {!simActive && visibleBars.rightPalette && <RightColorPalette />}
       </div>
 
       {visibleBars.status && <StatusBar />}

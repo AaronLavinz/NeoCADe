@@ -305,4 +305,21 @@ describe('Phase 3 document editing, transactional undo/redo, and smart clipboard
     }
     expect(useDocumentStore.getState().past.length).toBe(MAX_UNDO_HISTORY);
   });
+
+  it('sets grid visibility without polluting Undo/Redo history or triggering redundant state updates', () => {
+    const store = useDocumentStore.getState();
+    expect(store.getActiveSheet().showGrid).toBe(true);
+
+    const initialDoc = useDocumentStore.getState().document;
+    store.setShowGrid(true);
+    expect(useDocumentStore.getState().document).toBe(initialDoc);
+
+    store.setShowGrid(false);
+    expect(useDocumentStore.getState().getActiveSheet().showGrid).toBe(false);
+    expect(useDocumentStore.getState().past.length).toBe(0);
+
+    store.setShowGrid(true);
+    expect(useDocumentStore.getState().getActiveSheet().showGrid).toBe(true);
+    expect(useDocumentStore.getState().past.length).toBe(0);
+  });
 });

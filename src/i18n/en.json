@@ -2,7 +2,6 @@
   "app": {
     "name": "NeoCADe",
     "subtitle": "IEC 60617 Electrotechnical Simulator",
-    "viewerTitle": "Viewer / Simulator-Only Mode",
     "plannedForPhase": "Planned for Phase {phase}"
   },
   "menu": {
@@ -81,13 +80,22 @@
     "rotateRight": "Rotate +90° (R)",
     "flipH": "Flip horizontal",
     "flipV": "Flip vertical",
-    "simPlay": "Start simulation (F5)",
-    "simStop": "Stop simulation (F6)",
+    "modeToggle": "Switch between Edit and Simulation mode",
     "simPause": "Pause simulation (F7)",
-    "simStep": "Step forward (F8)",
+    "simResume": "Resume simulation (F7)",
+    "simStep": "Step forward +50 ms (F8)",
+    "simReset": "Reset simulation (t = 0 & re-arm)",
+    "simSpeed": "Simulation speed",
     "ref2d": "2D View / Cross-references",
     "share": "Share URL",
     "help": "Help / About"
+  },
+  "simBar": {
+    "pause": "Pause",
+    "resume": "Resume",
+    "step": "Step",
+    "reset": "Reset",
+    "speed": "Speed"
   },
   "categories": {
     "power": "Power Supply",
@@ -241,22 +249,14 @@
     "diagnosticOk": "Diagnostics OK",
     "modeEdit": "Edit",
     "modeSimulate": "Simulate",
-    "modeViewer": "Viewer",
     "simStop": "Stop",
     "simRunning": "Running",
     "simPaused": "Paused",
     "simFault": "SHORT CIRCUIT",
     "simTime": "t = {sec} s",
     "simWarnings": "{count} warning(s)",
-    "simInteractHint": "Click MCB / S1 / S0 / F1 to operate · F6 to stop",
+    "simInteractHint": "Click MCB / S1 / S0 / F1 to operate · F6 to return to Edit",
     "panHint": "Space+Drag: Pan · Ctrl+Wheel: Zoom · Ctrl+Drag: Stretch wires"
-  },
-  "viewer": {
-    "openFile": "Open .neocade.json",
-    "play": "Simulate",
-    "pause": "Pause",
-    "stop": "Stop",
-    "step": "Step"
   },
   "notifications": {
     "openedFile": "Schematic loaded: {fileName}",
@@ -331,10 +331,7 @@
     },
     "shareUrl": {
       "heading": "Share Circuit via URL (Serverless)",
-      "description": "The full schematic is compressed into the #circuit=... URL hash so you can embed or share it in Moodle, Google Classroom, or email without any backend server.",
-      "modeLabel": "Link mode",
-      "modeViewer": "Student Viewer Mode (?mode=viewer)",
-      "modeEditor": "Editable template",
+      "description": "The full schematic is compressed into the #circuit=... URL hash without uploading any data to a server. Opening the link starts directly in Simulation mode, and you can switch to Edit mode at any time.",
       "urlLabel": "Generated link",
       "sizeInfo": "Link length: {chars} characters (deflate compression)",
       "copy": "Copy link",

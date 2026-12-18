@@ -1,0 +1,204 @@
+import type { ReactNode } from 'react';
+import { useTranslation } from '../i18n/useTranslation';
+import { useDocumentStore } from '../store/documentStore';
+import {
+  SIMULATION_SPEEDS,
+  useSimulationStore,
+  type SimulationSpeed,
+} from '../store/simulationStore';
+import { useUiStore } from '../store/uiStore';
+import { ModeToggle } from './ModeToggle';
+
+interface SimBtnProps {
+  readonly title: string;
+  readonly active?: boolean;
+  readonly disabled?: boolean;
+  readonly onClick?: () => void;
+  readonly children: ReactNode;
+}
+
+function SimBtn({ title, active, disabled, onClick, children }: SimBtnProps) {
+  let colorClass = 'text-slate-700 hover:bg-emerald-100/80 border-transparent';
+  if (disabled) {
+    colorClass = 'text-slate-400 cursor-not-allowed border-transparent';
+  } else if (active) {
+    colorClass = 'bg-amber-100 text-amber-900 border-amber-400';
+  }
+
+  return (
+    <button
+      type="button"
+      title={title}
+      disabled={disabled}
+      onClick={onClick}
+      className={`flex h-6 min-w-6 items-center justify-center gap-1 rounded border px-1.5 text-[11px] font-medium transition-colors ${colorClass}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Divider() {
+  return <div className="mx-1 h-4 w-px bg-emerald-200" />;
+}
+
+export function SimulationToolbar() {
+  const { t } = useTranslation();
+  const sheet = useDocumentStore((s) => s.document.sheets[s.activeSheetIndex] ?? s.document.sheets[0]);
+  const toggleGrid = useDocumentStore((s) => s.toggleGrid);
+
+  const simMode = useSimulationStore((s) => s.mode);
+  const speed = useSimulationStore((s) => s.speed);
+  const togglePause = useSimulationStore((s) => s.togglePause);
+  const stepOnce = useSimulationStore((s) => s.stepOnce);
+  const reset = useSimulationStore((s) => s.reset);
+  const setSpeed = useSimulationStore((s) => s.setSpeed);
+
+  const zoomByFactor = useUiStore((s) => s.zoomByFactor);
+  const requestFitToSheet = useUiStore((s) => s.requestFitToSheet);
+  const setAboutModalOpen = useUiStore((s) => s.setAboutModalOpen);
+  const setShareModalOpen = useUiStore((s) => s.setShareModalOpen);
+
+  const isPaused = simMode === 'paused';
+
+  return (
+    <div className="flex h-8 items-center gap-0.5 overflow-x-auto border-b border-emerald-200 bg-emerald-50/70 px-1.5 select-none">
+      {/* Pause / Resume toggle */}
+      <SimBtn
+        title={isPaused ? t('toolbar.simResume') : t('toolbar.simPause')}
+        active={isPaused}
+        onClick={togglePause}
+      >
+        {isPaused ? (
+          <>
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="currentColor">
+              <polygon points="4,2.5 13.5,8 4,13.5" />
+            </svg>
+            <span>{t('simBar.resume')}</span>
+          </>
+        ) : (
+          <>
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="currentColor">
+              <rect x={4} y={3} width={3} height={10} />
+              <rect x={9} y={3} width={3} height={10} />
+            </svg>
+            <span>{t('simBar.pause')}</span>
+          </>
+        )}
+      </SimBtn>
+
+      {/* Step forward (+50 ms, enabled when paused) */}
+      <SimBtn
+        title={t('toolbar.simStep')}
+        disabled={!isPaused}
+        onClick={() => stepOnce()}
+      >
+        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="currentColor">
+          <polygon points="3,3 10,8 3,13" />
+          <rect x={11} y={3} width={2} height={10} />
+        </svg>
+        <span>{t('simBar.step')}</span>
+      </SimBtn>
+
+      {/* Reset simulation (t = 0 & re-arm protections) */}
+      <SimBtn
+        title={t('toolbar.simReset')}
+        onClick={reset}
+      >
+        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.5}>
+          <path d="M3.5 8a4.5 4.5 0 1 1 1.3 3.2" />
+          <path d="M3.5 4.5V8H7" />
+        </svg>
+        <span>{t('simBar.reset')}</span>
+      </SimBtn>
+
+      <Divider />
+
+      {/* Speed selector */}
+      <label className="flex items-center gap-1 px-1 text-[11px] font-medium text-slate-700">
+        <span>{t('simBar.speed')}</span>
+        <select
+          aria-label={t('toolbar.simSpeed')}
+          title={t('toolbar.simSpeed')}
+          value={speed}
+          onChange={(e) => {
+            const parsed = Number(e.target.value) as SimulationSpeed;
+            if ((SIMULATION_SPEEDS as readonly number[]).includes(parsed)) {
+              setSpeed(parsed);
+            }
+          }}
+          className="h-6 rounded border border-emerald-300 bg-white px-1.5 font-mono text-[11px] font-semibold text-slate-800 focus:border-emerald-600 focus:outline-none"
+        >
+          {SIMULATION_SPEEDS.map((s) => (
+            <option key={s} value={s}>
+              {s}x
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <Divider />
+
+      {/* Camera / Zoom / Grid group */}
+      <SimBtn title={t('toolbar.zoomIn')} onClick={() => zoomByFactor(1.25)}>
+        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.5}>
+          <circle cx={7} cy={7} r={4.5} />
+          <path d="M10.5 10.5L14 14M7 5v4M5 7h4" />
+        </svg>
+      </SimBtn>
+      <SimBtn title={t('toolbar.zoomOut')} onClick={() => zoomByFactor(1 / 1.25)}>
+        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.5}>
+          <circle cx={7} cy={7} r={4.5} />
+          <path d="M10.5 10.5L14 14M5 7h4" />
+        </svg>
+      </SimBtn>
+      <SimBtn title={t('toolbar.zoomFit')} onClick={requestFitToSheet}>
+        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.4}>
+          <path d="M2 5V2h3M11 2h3v3M14 11v3h-3M5 14H2v-3" />
+          <rect x={5} y={5} width={6} height={6} />
+        </svg>
+      </SimBtn>
+      <SimBtn
+        title={t('toolbar.toggleGrid')}
+        active={sheet?.showGrid ?? true}
+        onClick={toggleGrid}
+      >
+        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="currentColor">
+          <circle cx={3} cy={3} r={1.1} />
+          <circle cx={8} cy={3} r={1.1} />
+          <circle cx={13} cy={3} r={1.1} />
+          <circle cx={3} cy={8} r={1.1} />
+          <circle cx={8} cy={8} r={1.1} />
+          <circle cx={13} cy={8} r={1.1} />
+          <circle cx={3} cy={13} r={1.1} />
+          <circle cx={8} cy={13} r={1.1} />
+          <circle cx={13} cy={13} r={1.1} />
+        </svg>
+      </SimBtn>
+
+      <Divider />
+
+      {/* Share & Help */}
+      <SimBtn title={t('toolbar.share')} onClick={() => setShareModalOpen(true)}>
+        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.4}>
+          <circle cx={12} cy={3.5} r={2} />
+          <circle cx={4} cy={8} r={2} />
+          <circle cx={12} cy={12.5} r={2} />
+          <path d="M5.8 7l4.4-2.5M5.8 9l4.4 2.5" />
+        </svg>
+      </SimBtn>
+      <SimBtn title={t('toolbar.help')} onClick={() => setAboutModalOpen(true)}>
+        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.4}>
+          <circle cx={8} cy={8} r={6} />
+          <path d="M6.3 6.2a1.8 1.8 0 1 1 2.4 1.7c-.6.2-.7.6-.7 1.2" />
+          <circle cx={8} cy={11.7} r={0.6} fill="currentColor" />
+        </svg>
+      </SimBtn>
+
+      <Divider />
+
+      {/* Edit / Simulate mode toggle */}
+      <ModeToggle />
+    </div>
+  );
+}

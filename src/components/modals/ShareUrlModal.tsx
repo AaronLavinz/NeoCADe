@@ -11,7 +11,6 @@ export function ShareUrlModal() {
   const showToast = useUiStore((s) => s.showToast);
   const document = useDocumentStore((s) => s.document);
 
-  const [viewerLink, setViewerLink] = useState(true);
   const [url, setUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -24,7 +23,7 @@ export function ShareUrlModal() {
     let cancelled = false;
     setCopied(false);
     setError(null);
-    void encodeCircuitToUrl(document, { viewerMode: viewerLink })
+    void encodeCircuitToUrl(document)
       .then((generated) => {
         if (!cancelled) {
           setUrl(generated);
@@ -39,7 +38,7 @@ export function ShareUrlModal() {
     return () => {
       cancelled = true;
     };
-  }, [isOpen, document, viewerLink]);
+  }, [isOpen, document]);
 
   if (!isOpen) {
     return null;
@@ -101,34 +100,6 @@ export function ShareUrlModal() {
 
         <div className="space-y-3 p-4 text-xs text-slate-700">
           <p className="text-slate-600">{t('modals.shareUrl.description')}</p>
-
-          <div>
-            <div className="mb-1.5 font-medium text-slate-800">
-              {t('modals.shareUrl.modeLabel')}
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <label className="flex cursor-pointer items-center gap-1.5">
-                <input
-                  type="radio"
-                  name="shareMode"
-                  checked={viewerLink}
-                  onChange={() => setViewerLink(true)}
-                  className="accent-emerald-700"
-                />
-                <span>{t('modals.shareUrl.modeViewer')}</span>
-              </label>
-              <label className="flex cursor-pointer items-center gap-1.5">
-                <input
-                  type="radio"
-                  name="shareMode"
-                  checked={!viewerLink}
-                  onChange={() => setViewerLink(false)}
-                  className="accent-emerald-700"
-                />
-                <span>{t('modals.shareUrl.modeEditor')}</span>
-              </label>
-            </div>
-          </div>
 
           <div>
             <label className="mb-1 block font-medium text-slate-800">

@@ -7,7 +7,6 @@ export const MAX_DECOMPRESSED_BYTES = 512 * 1024;
 
 export interface EncodeUrlOptions {
   readonly baseUrl?: string;
-  readonly viewerMode?: boolean;
 }
 
 export type DecodeCircuitResult =
@@ -189,7 +188,7 @@ export async function encodeCircuitToHash(document: NeoCadeDocument): Promise<st
 }
 
 /**
- * Build a full serverless share URL (`?mode=viewer#circuit=v1....` or `#circuit=v1....`).
+ * Build a full serverless share URL (`#circuit=v1....`), stripping any legacy `?mode=` parameter.
  */
 export async function encodeCircuitToUrl(
   document: NeoCadeDocument,
@@ -201,11 +200,7 @@ export async function encodeCircuitToUrl(
       ? window.location.href
       : 'https://neocade.local/';
   const url = new URL(options.baseUrl ?? fallbackBase);
-  if (options.viewerMode) {
-    url.searchParams.set('mode', 'viewer');
-  } else {
-    url.searchParams.delete('mode');
-  }
+  url.searchParams.delete('mode');
   url.hash = hash;
   return url.toString();
 }

@@ -24,34 +24,31 @@ describe('URL Circuit Codec (#circuit=v1....)', () => {
     }
   });
 
-  it('builds viewer-mode and editor-mode URLs correctly', async () => {
+  it('builds clean share URLs without ?mode= and strips legacy ?mode=viewer', async () => {
     const doc = EXAMPLE_CIRCUITS[0]!.document;
-    const viewerUrl = await encodeCircuitToUrl(doc, {
+    const shareUrl = await encodeCircuitToUrl(doc, {
       baseUrl: 'https://neocade.example/app/',
-      viewerMode: true,
     });
-    const parsedViewer = new URL(viewerUrl);
-    expect(parsedViewer.searchParams.get('mode')).toBe('viewer');
-    expect(hasCircuitHash(parsedViewer.hash)).toBe(true);
+    const parsedShare = new URL(shareUrl);
+    expect(parsedShare.searchParams.get('mode')).toBeNull();
+    expect(hasCircuitHash(parsedShare.hash)).toBe(true);
 
-    const decoded = await decodeCircuitFromHash(parsedViewer.hash);
+    const decoded = await decodeCircuitFromHash(parsedShare.hash);
     expect(decoded.ok).toBe(true);
 
-    const editorUrl = await encodeCircuitToUrl(doc, {
+    const cleanedUrl = await encodeCircuitToUrl(doc, {
       baseUrl: 'https://neocade.example/app/?mode=viewer',
-      viewerMode: false,
     });
-    const parsedEditor = new URL(editorUrl);
-    expect(parsedEditor.searchParams.get('mode')).toBeNull();
-    expect(hasCircuitHash(parsedEditor.hash)).toBe(true);
+    const parsedCleaned = new URL(cleanedUrl);
+    expect(parsedCleaned.searchParams.get('mode')).toBeNull();
+    expect(hasCircuitHash(parsedCleaned.hash)).toBe(true);
 
     const fileUrl = await encodeCircuitToUrl(doc, {
       baseUrl: 'file:///home/user/neocade/dist/index.html',
-      viewerMode: true,
     });
     const parsedFile = new URL(fileUrl);
     expect(parsedFile.protocol).toBe('file:');
-    expect(parsedFile.searchParams.get('mode')).toBe('viewer');
+    expect(parsedFile.searchParams.get('mode')).toBeNull();
     expect(hasCircuitHash(parsedFile.hash)).toBe(true);
   });
 

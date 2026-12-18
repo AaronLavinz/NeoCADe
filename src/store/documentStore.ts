@@ -146,6 +146,7 @@ interface DocumentStoreState {
   loadDocument: (raw: unknown) => boolean;
   setSheetFormat: (format: SheetFormat) => void;
   toggleGrid: () => void;
+  setShowGrid: (showGrid: boolean) => void;
   updateTitleBlock: (patch: Partial<TitleBlock>) => void;
 
   // Transactional Undo/Redo API
@@ -261,6 +262,23 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => {
           false
         ),
       }));
+    },
+
+    setShowGrid: (showGrid: boolean) => {
+      set((state) => {
+        const currentSheet = state.document.sheets[state.activeSheetIndex];
+        if (!currentSheet || currentSheet.showGrid === showGrid) {
+          return state;
+        }
+        return {
+          document: mapActiveSheet(
+            state.document,
+            state.activeSheetIndex,
+            (sheet) => ({ ...sheet, showGrid }),
+            false
+          ),
+        };
+      });
     },
 
     updateTitleBlock: (patch: Partial<TitleBlock>) => {

@@ -2,7 +2,6 @@
   "app": {
     "name": "NeoCADe",
     "subtitle": "Simulador Electrotécnico IEC 60617",
-    "viewerTitle": "Modo Visor / Solo-Simulador",
     "plannedForPhase": "Planificado para Fase {phase}"
   },
   "menu": {
@@ -81,13 +80,22 @@
     "rotateRight": "Rotar +90° (R)",
     "flipH": "Voltear horizontal",
     "flipV": "Voltear vertical",
-    "simPlay": "Iniciar simulación (F5)",
-    "simStop": "Detener simulación (F6)",
+    "modeToggle": "Cambiar entre modo Edición y Simulación",
     "simPause": "Pausar simulación (F7)",
-    "simStep": "Avanzar 1 paso (F8)",
+    "simResume": "Reanudar simulación (F7)",
+    "simStep": "Avanzar 1 paso +50 ms (F8)",
+    "simReset": "Reiniciar simulación (t = 0 y rearme)",
+    "simSpeed": "Velocidad de simulación",
     "ref2d": "Vista 2D / Referencias",
     "share": "Compartir URL",
     "help": "Ayuda / Acerca de"
+  },
+  "simBar": {
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "step": "Paso",
+    "reset": "Reiniciar",
+    "speed": "Velocidad"
   },
   "categories": {
     "power": "Alimentación",
@@ -241,22 +249,14 @@
     "diagnosticOk": "Diagnóstico OK",
     "modeEdit": "Edición",
     "modeSimulate": "Simulación",
-    "modeViewer": "Visor",
     "simStop": "Stop",
     "simRunning": "Ejecutando",
     "simPaused": "Pausa",
     "simFault": "CORTOCIRCUITO",
     "simTime": "t = {sec} s",
     "simWarnings": "{count} aviso(s)",
-    "simInteractHint": "Clic en PIA / S1 / S0 / F1 para accionar · F6 para detener",
+    "simInteractHint": "Clic en PIA / S1 / S0 / F1 para accionar · F6 para volver a Edición",
     "panHint": "Espacio+Arrastrar: Pan · Ctrl+Rueda: Zoom · Ctrl+Arrastrar: Estirar cables"
-  },
-  "viewer": {
-    "openFile": "Abrir .neocade.json",
-    "play": "Simular",
-    "pause": "Pausa",
-    "stop": "Stop",
-    "step": "Paso"
   },
   "notifications": {
     "openedFile": "Esquema cargado: {fileName}",
@@ -331,10 +331,7 @@
     },
     "shareUrl": {
       "heading": "Compartir circuito por URL (Sin servidor)",
-      "description": "El esquema completo se comprime en el fragmento #circuit=... de la URL para incrustar o compartir en Moodle, Google Classroom o correo sin subir datos a ningún servidor.",
-      "modeLabel": "Modo del enlace",
-      "modeViewer": "Modo Visor para alumnos (?mode=viewer)",
-      "modeEditor": "Plantilla editable",
+      "description": "El esquema completo se comprime en el fragmento #circuit=... de la URL sin subir datos a ningún servidor. Al abrir el enlace se inicia directamente en modo Simulación, pudiendo cambiar a Edición en cualquier momento.",
       "urlLabel": "Enlace generado",
       "sizeInfo": "Longitud del enlace: {chars} caracteres (compresión deflate)",
       "copy": "Copiar enlace",
