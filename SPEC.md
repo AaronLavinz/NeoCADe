@@ -169,7 +169,11 @@ La cámara se modela mediante `{ panX: number, panY: number, zoom: number }` con
   - Arrastrar de **derecha a izquierda** (rectángulo verde discontinuo, estándar CAD): selecciona elementos **contenidos o intersectados** por el área.
 - **Transformaciones sin romper topología:**
   - **Arrastre en bloque:** Mueve todos los componentes, cables y nodos de empalme seleccionados conservando sus desplazamientos relativos sobre la rejilla (`snapToGrid`).
-  - **Teclas de dirección (`↑ ↓ ← →`):** Desplaza la selección `1 paso` de rejilla (`Shift + Flecha` = `5 pasos`).
+  - **Arrastre elástico ortogonal con cables pegados (`Ctrl + Arrastrar` / `Cmd + Arrastrar` y `Ctrl + Flechas`):** Mantiene conectados de forma estrictamente ortogonal los cables unidos a componentes (individuales o en selección múltiple), nodos de empalme (`JunctionNode`) y segmentos de cable arrastrados (estilo KiCad/EPLAN):
+    - El movimiento axial estira o encoge el tramo conectado.
+    - El movimiento perpendicular desliza el tramo si su extremo opuesto termina en un codo libre en L (estirando el segmento perpendicular adyacente), o inserta un codo ortogonal en L si el extremo opuesto está anclado a otro borne o empalme en T.
+    - Durante el arrastre con ratón se recalcula siempre desde el snapshot inicial de la transacción (evitando codos residuales al mover ida y vuelta, cancelable con `Esc` y reversible en 1 paso con `Ctrl+Z`). Al soltar (y en cada paso con `Ctrl + Flechas`) se eliminan tramos colapsados de longitud 0 y se fusionan tramos colineales (`mergeCollinearWires`), respetando IEC 60617 sin crear empalmes en cruces ni borrar `JunctionNode` manuales.
+  - **Teclas de dirección (`↑ ↓ ← →`):** Desplaza la selección `1 paso` de rejilla (`Shift + Flecha` = `5 pasos`). Combinado con `Ctrl` (`Cmd` en macOS) desplaza manteniendo los cables pegados.
   - **Rotación (`R` / `Shift + R`):** Rota `+90°` / `-90°` cada componente seleccionado (o el componente fantasma antes de colocarlo) manteniendo sus bornes sobre coordenadas enteras de rejilla.
   - **Portapapeles inteligente (`Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Ctrl+D`):**
     - Copia en memoria y en `navigator.clipboard` un bloque JSON tipado (`neocade/clipboard-v1`).
@@ -220,6 +224,8 @@ La cámara se modela mediante `{ panX: number, panY: number, zoom: number }` con
 | `Ctrl + S` / `Ctrl + O` | Guardar `.neocade.json` / Abrir `.neocade.json` |
 | `Ctrl + P` | Imprimir hoja vectorial A4/A3 (PDF) |
 | `Ctrl + 0` / `Ctrl + +` / `Ctrl + -` | Ajustar hoja en ventana / Zoom + / Zoom - |
+| `Ctrl + Arrastrar` (`Cmd` en macOS) | Arrastre elástico ortogonal: mover componentes, empalmes o cables manteniendo los cables conectados pegados |
+| `Ctrl + ↑ ↓ ← →` (`+ Shift` = 5 pasos) | Mover selección paso a paso manteniendo los cables conectados pegados |
 | `Enter` o `Doble clic` | Abrir editor de propiedades/etiqueta (`-KM1`, tiempo `TON`, etc.) del elemento seleccionado |
 
 ---

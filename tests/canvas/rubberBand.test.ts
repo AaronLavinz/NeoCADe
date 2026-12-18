@@ -1,0 +1,311 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { applyElasticMove } from '../../src/canvas/rubberBand';
+import { useDocumentStore } from '../../src/store/documentStore';
+import { WireSegmentSchema } from '../../src/model/schema';
+import { getComponentSpec } from '../../src/model/componentSpecs';
+import { getComponentWorldPins } from '../../src/model/grid';
+import { extractTopology } from '../../src/engine/topology';
+import { createInitialRuntimeState, stepSimulation } from '../../src/engine';
+import type { SheetDocument, WireSegment } from '../../src/model/types';
+
+let seq = 1;
+function nextId(): string {
+  seq += 1;
+  return `rb-${seq}`;
+}
+
+function assertAllWiresValid(sheet: SheetDocument): void {
+  for (const w of sheet.wires) {
+    const parsed = WireSegmentSchema.safeParse(w);
+    expect(parsed.success, `Invalid wire ${JSON.stringify(w)}`).toBe(true);
+  }
+}
+
+function hasWire(
+  wires: readonly WireSegment[],
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number
+): boolean {
+  const minX = Math.min(x1, x2);
+  const maxX = Math.max(x1, x2);
+  const minY = Math.min(y1, y2);
+  const maxY = Math.max(y1, y2);
+  return wires.some(
+    (w) =>
+      Math.min(w.x1, w.x2) === minX &&
+      Math.max(w.x1, w.x2) === maxX &&
+      Math.min(w.y1, w.y2) === minY &&
+      Math.max(w.y1, w.y2) === maxY
+  );
+}
+
+describe('Orthogonal rubber-banding (Ctrl+Drag / Ctrl+Arrow elastic move)', () => {
+  beforeEach(() => {
+    seq = 1;
+    useDocumentStore.getState().newDocument();
+  });
+
+  it('stretches and shrinks a connected wire axially when moving along its axis', () => {
+    const doc = useDocumentStore.getState();
+    const l1 = doc.addComponent('supply_l1', { x: 100, y: 40 })!;
+    const coil = doc.addComponent('coil_contactor', { x: 100, y: 120 })!;
+    // supply_l1 pin is at (100, 50); coil A1 is at (100, 100)
+    const l1Pin = getComponentWorldPins(l1, getComponentSpec('supply_l1')!.pins)[0]!;
+    const a1Pin = getComponentWorldPins(coil, getComponentSpec('coil_contactor')!.pins)
+      .find((p) => p.pinId === 'A1')!;
+
+    doc.addWires([{ x1: l1Pin.x, y1: l1Pin.y, x2: a1Pin.x, y2: a1Pin.y }], 'PHASE');
+    const base = useDocumentStore.getState().getActiveSheet();
+
+    // Move coil down by +40
+    const stretched = applyElasticMove(base, [coil.id], 0, 40, nextId, { cleanup: true });
+    assertAllWiresValid(stretched);
+    expect(stretched.wires).toHaveLength(1);
+    expect(hasWire(stretched.wires, l1Pin.x, l1Pin.y, a1Pin.x, a1Pin.y + 40)).toBe(true);
+
+    // Move coil up by -20 (shrinks wire)
+    const shrunk = applyElasticMove(base, [coil.id], 0, -20, nextId, { cleanup: true });
+    assertAllWiresValid(shrunk);
+    expect(shrunk.wires).toHaveLength(1);
+    expect(hasWire(shrunk.wires, l1Pin.x, l1Pin.y, a1Pin.x, a1Pin.y - 20)).toBe(true);
+  });
+
+  it('slides a wire ending at a free L-corner (KiCad/EPLAN style) without adding extra bends', () => {
+    const doc = useDocumentStore.getState();
+    const l1 = doc.addComponent('supply_l1', { x: 60, y: 40 })!;
+    const coil = doc.addComponent('coil_contactor', { x: 140, y: 140 })!;
+    const l1Pin = getComponentWorldPins(l1, getComponentSpec('supply_l1')!.pins)[0]!;
+    const a1Pin = getComponentWorldPins(coil, getComponentSpec('coil_contactor')!.pins)
+      .find((p) => p.pinId === 'A1')!;
+
+    // Route L-shaped wire: (60, 50) -> (140, 50) [free L-corner] -> (140, 120)
+    doc.addWires(
+      [
+        { x1: l1Pin.x, y1: l1Pin.y, x2: a1Pin.x, y2: l1Pin.y },
+        { x1: a1Pin.x, y1: l1Pin.y, x2: a1Pin.x, y2: a1Pin.y },
+      ],
+      'PHASE'
+    );
+    const base = useDocumentStore.getState().getActiveSheet();
+    expect(base.wires).toHaveLength(2);
+
+    // Drag coil diagonally (+30, +20): vertical segment slides right to x=170, horizontal stretches to 170
+    const moved = applyElasticMove(base, [coil.id], 30, 20, nextId, { cleanup: true });
+    assertAllWiresValid(moved);
+    expect(moved.wires).toHaveLength(2);
+    expect(hasWire(moved.wires, l1Pin.x, l1Pin.y, a1Pin.x + 30, l1Pin.y)).toBe(true);
+    expect(hasWire(moved.wires, a1Pin.x + 30, l1Pin.y, a1Pin.x + 30, a1Pin.y + 20)).toBe(true);
+  });
+
+  it('inserts an orthogonal L-bend when the far end is anchored to another component pin', () => {
+    const doc = useDocumentStore.getState();
+    const l1 = doc.addComponent('supply_l1', { x: 100, y: 40 })!;
+    const coil = doc.addComponent('coil_contactor', { x: 100, y: 120 })!;
+    const l1Pin = getComponentWorldPins(l1, getComponentSpec('supply_l1')!.pins)[0]!;
+    const a1Pin = getComponentWorldPins(coil, getComponentSpec('coil_contactor')!.pins)
+      .find((p) => p.pinId === 'A1')!;
+
+    doc.addWires([{ x1: l1Pin.x, y1: l1Pin.y, x2: a1Pin.x, y2: a1Pin.y }], 'PHASE');
+    const base = useDocumentStore.getState().getActiveSheet();
+
+    // Drag coil right by +40: l1Pin stays fixed, wire exits vertically first then turns horizontal
+    const moved = applyElasticMove(base, [coil.id], 40, 0, nextId, { cleanup: true });
+    assertAllWiresValid(moved);
+    expect(moved.wires).toHaveLength(2);
+    expect(hasWire(moved.wires, l1Pin.x, l1Pin.y, l1Pin.x, a1Pin.y)).toBe(true);
+    expect(hasWire(moved.wires, l1Pin.x, a1Pin.y, a1Pin.x + 40, a1Pin.y)).toBe(true);
+  });
+
+  it('keeps internal wires rigid when multi-selecting components while stretching external wires', () => {
+    const doc = useDocumentStore.getState();
+    const l1 = doc.addComponent('supply_l1', { x: 100, y: 40 })!;
+    const pb = doc.addComponent('pushbutton_no', { x: 100, y: 100 })!;
+    const coil = doc.addComponent('coil_contactor', { x: 100, y: 180 })!;
+
+    const l1Pin = getComponentWorldPins(l1, getComponentSpec('supply_l1')!.pins)[0]!;
+    const pbPins = getComponentWorldPins(pb, getComponentSpec('pushbutton_no')!.pins);
+    const pbTop = pbPins.find((p) => p.pinId === '3')!;
+    const pbBot = pbPins.find((p) => p.pinId === '4')!;
+    const a1Pin = getComponentWorldPins(coil, getComponentSpec('coil_contactor')!.pins)
+      .find((p) => p.pinId === 'A1')!;
+
+    doc.addWires(
+      [
+        { x1: l1Pin.x, y1: l1Pin.y, x2: pbTop.x, y2: pbTop.y },
+        { x1: pbBot.x, y1: pbBot.y, x2: a1Pin.x, y2: a1Pin.y },
+      ],
+      'PHASE'
+    );
+    const base = useDocumentStore.getState().getActiveSheet();
+
+    // Multi-select pb + coil and move right by +30, down by +20
+    const moved = applyElasticMove(base, [pb.id, coil.id], 30, 20, nextId, { cleanup: true });
+    assertAllWiresValid(moved);
+
+    // Internal wire between pbBot and a1Pin moved rigidly by (+30, +20)
+    expect(
+      hasWire(moved.wires, pbBot.x + 30, pbBot.y + 20, a1Pin.x + 30, a1Pin.y + 20)
+    ).toBe(true);
+    // External wire from stationary l1Pin to moved pbTop formed an orthogonal L-bend
+    expect(hasWire(moved.wires, l1Pin.x, l1Pin.y, l1Pin.x, pbTop.y + 20)).toBe(true);
+    expect(hasWire(moved.wires, l1Pin.x, pbTop.y + 20, pbTop.x + 30, pbTop.y + 20)).toBe(true);
+  });
+
+  it('keeps all branches attached when dragging a JunctionNode', () => {
+    const doc = useDocumentStore.getState();
+    // Horizontal bus (60, 100) -> (200, 100), then T-branch down at (120, 100) -> (120, 160)
+    doc.addWires([{ x1: 60, y1: 100, x2: 200, y2: 100 }], 'PHASE');
+    doc.addWires([{ x1: 120, y1: 100, x2: 120, y2: 160 }], 'PHASE');
+    const base = useDocumentStore.getState().getActiveSheet();
+    expect(base.junctions).toHaveLength(1);
+    const j = base.junctions[0]!;
+    expect({ x: j.x, y: j.y }).toEqual({ x: 120, y: 100 });
+
+    // Drag junction horizontally by +20 -> horizontal bus stays straight, vertical branch bends cleanly
+    const movedH = applyElasticMove(base, [j.id], 20, 0, nextId, { cleanup: true });
+    assertAllWiresValid(movedH);
+    expect(movedH.junctions[0]).toMatchObject({ x: 140, y: 100 });
+    expect(hasWire(movedH.wires, 60, 100, 200, 100)).toBe(true);
+    // Vertical branch from (120, 160) stays connected to new junction (140, 100)
+    const topo = extractTopology(movedH);
+    expect(topo.vertexByPoint.has('140,100')).toBe(true);
+    expect(topo.vertexByPoint.has('120,160')).toBe(true);
+  });
+
+  it('slides a dragged WireSegment while stretching perpendicular connected wires and carrying interior junctions', () => {
+    const doc = useDocumentStore.getState();
+    // U-shaped bus: left vertical (80, 40)->(80, 100), horizontal (80, 100)->(200, 100), right vertical (200, 100)->(200, 40)
+    doc.addWires(
+      [
+        { x1: 80, y1: 40, x2: 80, y2: 100 },
+        { x1: 80, y1: 100, x2: 200, y2: 100 },
+        { x1: 200, y1: 40, x2: 200, y2: 100 },
+      ],
+      'PHASE'
+    );
+    // Add interior T-branch at (140, 100)->(140, 160) so auto T-junction is created
+    doc.addWires([{ x1: 140, y1: 100, x2: 140, y2: 160 }], 'PHASE');
+    const base = useDocumentStore.getState().getActiveSheet();
+    const horizWire = base.wires.find((w) => w.y1 === 100 && w.y2 === 100)!;
+    expect(horizWire).toBeDefined();
+    expect(base.junctions).toHaveLength(1);
+
+    // Drag the horizontal wire down by +20
+    const moved = applyElasticMove(base, [horizWire.id], 0, 20, nextId, { cleanup: true });
+    assertAllWiresValid(moved);
+
+    // Horizontal wire moved to y=120
+    expect(hasWire(moved.wires, 80, 120, 200, 120)).toBe(true);
+    // Left and right vertical wires stretched down to y=120
+    expect(hasWire(moved.wires, 80, 40, 80, 120)).toBe(true);
+    expect(hasWire(moved.wires, 200, 40, 200, 120)).toBe(true);
+    // Interior junction rode along to (140, 120) and vertical T-branch shrunk to (140, 120)->(140, 160)
+    expect(moved.junctions[0]).toMatchObject({ x: 140, y: 120 });
+    expect(hasWire(moved.wires, 140, 120, 140, 160)).toBe(true);
+  });
+
+  it('keeps stationary component pins connected via orthogonal stubs when dragging a wire directly', () => {
+    const doc = useDocumentStore.getState();
+    const l1 = doc.addComponent('supply_l1', { x: 100, y: 40 })!;
+    const l1Pin = getComponentWorldPins(l1, getComponentSpec('supply_l1')!.pins)[0]!;
+    // Horizontal wire leaving l1Pin -> (180, l1Pin.y)
+    doc.addWires([{ x1: l1Pin.x, y1: l1Pin.y, x2: 180, y2: l1Pin.y }], 'PHASE');
+    const base = useDocumentStore.getState().getActiveSheet();
+    const wire = base.wires[0]!;
+
+    // Drag the wire down by +20 while supply_l1 stays stationary
+    const moved = applyElasticMove(base, [wire.id], 0, 20, nextId, { cleanup: true });
+    assertAllWiresValid(moved);
+    expect(hasWire(moved.wires, l1Pin.x, l1Pin.y + 20, 180, l1Pin.y + 20)).toBe(true);
+    expect(hasWire(moved.wires, l1Pin.x, l1Pin.y, l1Pin.x, l1Pin.y + 20)).toBe(true);
+  });
+
+  it('respects IEC 60617 crossings (does not connect or drag perpendicular non-junction wires)', () => {
+    const doc = useDocumentStore.getState();
+    const coil = doc.addComponent('coil_contactor', { x: 100, y: 140 })!;
+    const a1Pin = getComponentWorldPins(coil, getComponentSpec('coil_contactor')!.pins)
+      .find((p) => p.pinId === 'A1')!;
+
+    // Vertical wire from (100, 40) to a1Pin (100, 120)
+    // Crossing horizontal wire (40, 80) -> (160, 80) with NO JunctionNode
+    doc.addWires([{ x1: 100, y1: 40, x2: 100, y2: a1Pin.y }], 'PHASE');
+    doc.addWires([{ x1: 40, y1: 80, x2: 160, y2: 80 }], 'NEUTRAL');
+    const base = useDocumentStore.getState().getActiveSheet();
+    expect(base.junctions).toHaveLength(0);
+
+    const moved = applyElasticMove(base, [coil.id], 30, 0, nextId, { cleanup: true });
+    assertAllWiresValid(moved);
+    // Crossing neutral wire is completely untouched and no junction was created
+    expect(moved.junctions).toHaveLength(0);
+    expect(hasWire(moved.wires, 40, 80, 160, 80)).toBe(true);
+  });
+
+  it('removes zero-length collapsed segments and integrates cleanly with transactional Undo/Redo', () => {
+    const doc = useDocumentStore.getState();
+    const l1 = doc.addComponent('supply_l1', { x: 100, y: 40 })!;
+    const coil = doc.addComponent('coil_contactor', { x: 100, y: 120 })!;
+    const l1Pin = getComponentWorldPins(l1, getComponentSpec('supply_l1')!.pins)[0]!;
+    const a1Pin = getComponentWorldPins(coil, getComponentSpec('coil_contactor')!.pins)
+      .find((p) => p.pinId === 'A1')!;
+
+    doc.addWires([{ x1: l1Pin.x, y1: l1Pin.y, x2: a1Pin.x, y2: a1Pin.y }], 'PHASE');
+    const beforeSheet = useDocumentStore.getState().getActiveSheet();
+    const pastBefore = useDocumentStore.getState().past.length;
+
+    // Simulate multi-frame elastic drag: move right +40, then back to 0, then right +30 and down +20
+    useDocumentStore.getState().beginTransaction();
+    useDocumentStore.getState().moveElementsElastic([coil.id], 40, 0, { draft: true, cleanup: false });
+    // Returning to (0, 0) restores exact original wire geometry without leftover bends
+    useDocumentStore.getState().moveElementsElastic([coil.id], 0, 0, { draft: true, cleanup: false });
+    expect(useDocumentStore.getState().getActiveSheet().wires).toEqual(beforeSheet.wires);
+
+    // Final position (+30, +20) and commit with cleanup
+    useDocumentStore.getState().moveElementsElastic([coil.id], 30, 20, { draft: true, cleanup: true });
+    useDocumentStore.getState().commitTransaction();
+
+    // Exactly 1 Undo step recorded
+    expect(useDocumentStore.getState().past.length).toBe(pastBefore + 1);
+    const committed = useDocumentStore.getState().getActiveSheet();
+    assertAllWiresValid(committed);
+
+    // Single Undo reverts both component and wires cleanly
+    useDocumentStore.getState().undo();
+    const reverted = useDocumentStore.getState().getActiveSheet();
+    expect(reverted.components).toEqual(beforeSheet.components);
+    expect(reverted.wires).toEqual(beforeSheet.wires);
+
+    // Discrete Ctrl+Arrow nudge collapses a 50-unit wire to length 0 without producing invalid wires
+    useDocumentStore.getState().moveElementsElastic([coil.id], 0, -(a1Pin.y - l1Pin.y));
+    const collapsed = useDocumentStore.getState().getActiveSheet();
+    assertAllWiresValid(collapsed);
+    expect(collapsed.wires).toHaveLength(0);
+  });
+
+  it('preserves full electrical continuity in the simulation engine after elastic drag', () => {
+    const doc = useDocumentStore.getState();
+    const l1 = doc.addComponent('supply_l1', { x: 100, y: 40 })!;
+    const coil = doc.addComponent('coil_contactor', { x: 100, y: 120 })!;
+    const neutral = doc.addComponent('supply_n', { x: 100, y: 200 })!;
+
+    const l1Pin = getComponentWorldPins(l1, getComponentSpec('supply_l1')!.pins)[0]!;
+    const coilPins = getComponentWorldPins(coil, getComponentSpec('coil_contactor')!.pins);
+    const a1 = coilPins.find((p) => p.pinId === 'A1')!;
+    const a2 = coilPins.find((p) => p.pinId === 'A2')!;
+    const nPin = getComponentWorldPins(neutral, getComponentSpec('supply_n')!.pins)[0]!;
+
+    doc.addWires([{ x1: l1Pin.x, y1: l1Pin.y, x2: a1.x, y2: a1.y }], 'PHASE');
+    doc.addWires([{ x1: a2.x, y1: a2.y, x2: nPin.x, y2: nPin.y }], 'NEUTRAL');
+
+    // Drag coil diagonally (+60, +20) with Ctrl
+    useDocumentStore.getState().moveElementsElastic([coil.id], 60, 20);
+    const sheet = useDocumentStore.getState().getActiveSheet();
+    assertAllWiresValid(sheet);
+
+    const sim0 = createInitialRuntimeState(sheet);
+    const sim1 = stepSimulation(sheet, sim0);
+    expect(sim1.status).toBe('RUNNING');
+    expect(sim1.components.get(coil.id)?.energized).toBe(true);
+  });
+});

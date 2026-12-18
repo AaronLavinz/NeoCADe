@@ -36,6 +36,9 @@ interface PanSession {
 interface DragSession {
   readonly pointerId: number;
   readonly ids: readonly string[];
+  readonly elastic: boolean;
+  readonly startGridX: number;
+  readonly startGridY: number;
   lastGridX: number;
   lastGridY: number;
   startedTransaction: boolean;
@@ -56,6 +59,7 @@ export function SchematicCanvas() {
 
   const [spacePressed, setSpacePressed] = useState(false);
   const [isPanning, setIsPanning] = useState(false);
+  const [isElasticDragging, setIsElasticDragging] = useState(false);
   const [wireStart, setWireStart] = useState<GridPoint | null>(null);
   const [snappedPin, setSnappedPin] = useState<WorldPin | null>(null);
   const [marquee, setMarquee] = useState<MarqueePreview | null>(null);
@@ -193,6 +197,7 @@ export function SchematicCanvas() {
         // Cancel an in-progress drag transaction cleanly
         if (dragSessionRef.current) {
           dragSessionRef.current = null;
+          setIsElasticDragging(false);
           useDocumentStore.getState().cancelTransaction();
           return;
         }
@@ -220,6 +225,7 @@ export function SchematicCanvas() {
       panSessionRef.current = null;
       if (dragSessionRef.current) {
         dragSessionRef.current = null;
+        setIsElasticDragging(false);
         useDocumentStore.getState().cancelTransaction();
       }
       marqueeSessionRef.current = null;
@@ -360,14 +366,24 @@ export function SchematicCanvas() {
           ui.setSelectedIds(dragIds);
         }
 
+        const startGridX = snapToGrid(world.x, GRID_STEP);
+        const startGridY = snapToGrid(world.y, GRID_STEP);
+        const elastic = e.ctrlKey || e.metaKey;
+
         e.currentTarget.setPointerCapture(e.pointerId);
         dragSessionRef.current = {
           pointerId: e.pointerId,
           ids: dragIds,
-          lastGridX: snapToGrid(world.x, GRID_STEP),
-          lastGridY: snapToGrid(world.y, GRID_STEP),
+          elastic,
+          startGridX,
+          startGridY,
+          lastGridX: startGridX,
+          lastGridY: startGridY,
           startedTransaction: false,
         };
+        if (elastic) {
+          setIsElasticDragging(true);
+        }
         return;
       }
 
@@ -433,7 +449,16 @@ export function SchematicCanvas() {
           doc.beginTransaction();
           dragSession.startedTransaction = true;
         }
-        doc.moveElements(dragSession.ids, dx, dy, { draft: true });
+        if (dragSession.elastic) {
+          const totalDx = gx - dragSession.startGridX;
+          const totalDy = gy - dragSession.startGridY;
+          doc.moveElementsElastic(dragSession.ids, totalDx, totalDy, {
+            draft: true,
+            cleanup: false,
+          });
+        } else {
+          doc.moveElements(dragSession.ids, dx, dy, { draft: true });
+        }
         dragSession.lastGridX = gx;
         dragSession.lastGridY = gy;
       }
@@ -471,8 +496,18 @@ export function SchematicCanvas() {
         e.currentTarget.releasePointerCapture(e.pointerId);
       }
       dragSessionRef.current = null;
+      setIsElasticDragging(false);
       if (dragSession.startedTransaction) {
-        useDocumentStore.getState().commitTransaction();
+        const doc = useDocumentStore.getState();
+        if (dragSession.elastic) {
+          const totalDx = dragSession.lastGridX - dragSession.startGridX;
+          const totalDy = dragSession.lastGridY - dragSession.startGridY;
+          doc.moveElementsElastic(dragSession.ids, totalDx, totalDy, {
+            draft: true,
+            cleanup: true,
+          });
+        }
+        doc.commitTransaction();
       }
     }
 
@@ -539,11 +574,13 @@ export function SchematicCanvas() {
 
   const cursorClass = isPanning
     ? 'cursor-grabbing'
-    : spacePressed
-      ? 'cursor-grab'
-      : activeTool.kind === 'wire' || activeTool.kind === 'junction' || activeTool.kind === 'place_component'
-        ? 'cursor-crosshair'
-        : 'cursor-default';
+    : isElasticDragging
+      ? 'cursor-move'
+      : spacePressed
+        ? 'cursor-grab'
+        : activeTool.kind === 'wire' || activeTool.kind === 'junction' || activeTool.kind === 'place_component'
+          ? 'cursor-crosshair'
+          : 'cursor-default';
 
   return (
     <div

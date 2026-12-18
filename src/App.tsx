@@ -118,6 +118,21 @@ export function App() {
           selectAllElements();
           return;
         }
+        // Ctrl + Arrow keys: elastic move (keeps connected wires attached orthogonally)
+        if (
+          ui.selectedIds.length > 0 &&
+          (e.key === 'ArrowUp' ||
+            e.key === 'ArrowDown' ||
+            e.key === 'ArrowLeft' ||
+            e.key === 'ArrowRight')
+        ) {
+          e.preventDefault();
+          const step = e.shiftKey ? GRID_STEP * 5 : GRID_STEP;
+          const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
+          const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
+          doc.moveElementsElastic(ui.selectedIds, dx, dy);
+          return;
+        }
         return;
       }
 

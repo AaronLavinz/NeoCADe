@@ -21,6 +21,7 @@ import {
   toggleJunctionAt,
   type WireLine,
 } from '../canvas/wiring';
+import { applyElasticMove } from '../canvas/rubberBand';
 import { generateNextTag } from './tagGenerator';
 import { instantiateClipboardPayload } from './clipboard';
 
@@ -174,6 +175,12 @@ interface DocumentStoreState {
     dx: number,
     dy: number,
     options?: { readonly draft?: boolean }
+  ) => void;
+  moveElementsElastic: (
+    ids: readonly string[],
+    dx: number,
+    dy: number,
+    options?: { readonly draft?: boolean; readonly cleanup?: boolean }
   ) => void;
   rotateComponents: (ids: readonly string[], delta: 90 | -90) => void;
   mirrorComponents: (ids: readonly string[]) => void;
@@ -549,6 +556,56 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => {
       } else {
         commitMutation(applyMove);
       }
+    },
+
+    moveElementsElastic: (
+      ids: readonly string[],
+      dx: number,
+      dy: number,
+      options?: { readonly draft?: boolean; readonly cleanup?: boolean }
+    ) => {
+      if (ids.length === 0) {
+        return;
+      }
+      const sdx = snapToGrid(dx, GRID_STEP);
+      const sdy = snapToGrid(dy, GRID_STEP);
+
+      if (options?.draft) {
+        set((state) => {
+          const sourceDoc = state.draftSnapshot ?? state.document;
+          const baseSheet = getSheetAt(sourceDoc, state.activeSheetIndex);
+          const nextSheet =
+            sdx === 0 && sdy === 0
+              ? baseSheet
+              : applyElasticMove(
+                  baseSheet,
+                  ids,
+                  sdx,
+                  sdy,
+                  () => createUniqueId('w'),
+                  { cleanup: options.cleanup ?? false }
+                );
+          return {
+            document: mapActiveSheet(
+              state.document,
+              state.activeSheetIndex,
+              () => nextSheet,
+              false
+            ),
+          };
+        });
+        return;
+      }
+
+      if (sdx === 0 && sdy === 0) {
+        return;
+      }
+
+      commitMutation((sheet) =>
+        applyElasticMove(sheet, ids, sdx, sdy, () => createUniqueId('w'), {
+          cleanup: options?.cleanup ?? true,
+        })
+      );
     },
 
     rotateComponents: (ids: readonly string[], delta: 90 | -90) => {
