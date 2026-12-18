@@ -348,41 +348,119 @@ export function applyElasticMove(
 
   // 5. Compute vertex displacements for all vertices in the unselected wire graph
   const vertexDelta = new Map<string, { readonly dx: number; readonly dy: number }>();
+  // Track explicit JunctionNodes that relocate due to 3-way T-junction sliding along a bus
+  const slidJunctionTarget = new Map<string, GridPoint>();
 
   for (const key of directlyMovingKeys) {
     vertexDelta.set(key, { dx: sdx, dy: sdy });
   }
 
+  const parsePointKey = (key: string): GridPoint => {
+    const comma = key.indexOf(',');
+    return {
+      x: Number(key.slice(0, comma)),
+      y: Number(key.slice(comma + 1)),
+    };
+  };
+
+  const hasPerpendicularEdgeAt = (key: string, busIsHorizontal: boolean): boolean => {
+    const list = adjacency.get(key);
+    if (!list) {
+      return false;
+    }
+    return list.some((e) => e.horizontal !== busIsHorizontal);
+  };
+
   for (const [vKey, edges] of adjacency.entries()) {
-    if (directlyMovingKeys.has(vKey)) {
-      continue;
-    }
-    // Stationary anchors (unselected pins, unselected junctions, or T/cross intersections) do not slide
-    if (
-      stationaryPinKeys.has(vKey) ||
-      stationaryJunctionKeys.has(vKey) ||
-      edges.length !== 2
-    ) {
+    if (directlyMovingKeys.has(vKey) || stationaryPinKeys.has(vKey)) {
       continue;
     }
 
-    const e0 = edges[0]!;
-    const e1 = edges[1]!;
-    // Must be a perpendicular L-corner (one horizontal, one vertical)
-    if (e0.horizontal === e1.horizontal) {
+    // Case A: Free L-corner (degree 2, perpendicular, no explicit stationary junction)
+    if (edges.length === 2 && !stationaryJunctionKeys.has(vKey)) {
+      const e0 = edges[0]!;
+      const e1 = edges[1]!;
+      if (e0.horizontal === e1.horizontal) {
+        continue;
+      }
+
+      const horizEdge = e0.horizontal ? e0 : e1;
+      const vertEdge = e0.horizontal ? e1 : e0;
+
+      // Slide horizontally if the vertical wire's other end is directly moving;
+      // slide vertically if the horizontal wire's other end is directly moving.
+      const fdx = directlyMovingKeys.has(vertEdge.otherKey) ? sdx : 0;
+      const fdy = directlyMovingKeys.has(horizEdge.otherKey) ? sdy : 0;
+
+      if (fdx !== 0 || fdy !== 0) {
+        vertexDelta.set(vKey, { dx: fdx, dy: fdy });
+      }
       continue;
     }
 
-    const horizEdge = e0.horizontal ? e0 : e1;
-    const vertEdge = e0.horizontal ? e1 : e0;
+    // Case B: Clean 3-way T-junction (2 collinear bus segments + 1 perpendicular moving stem)
+    // Slide the T-junction along the collinear bus axis so the stem stays straight without a 90° dogleg.
+    if (edges.length === 3) {
+      const horizEdges = edges.filter((e) => e.horizontal);
+      const vertEdges = edges.filter((e) => !e.horizontal);
 
-    // Slide horizontally if the vertical wire's other end is directly moving;
-    // slide vertically if the horizontal wire's other end is directly moving.
-    const fdx = directlyMovingKeys.has(vertEdge.otherKey) ? sdx : 0;
-    const fdy = directlyMovingKeys.has(horizEdge.otherKey) ? sdy : 0;
-
-    if (fdx !== 0 || fdy !== 0) {
-      vertexDelta.set(vKey, { dx: fdx, dy: fdy });
+      if (horizEdges.length === 2 && vertEdges.length === 1 && sdx !== 0) {
+        const stem = vertEdges[0]!;
+        const busA = horizEdges[0]!;
+        const busB = horizEdges[1]!;
+        if (
+          directlyMovingKeys.has(stem.otherKey) &&
+          !directlyMovingKeys.has(busA.otherKey) &&
+          !directlyMovingKeys.has(busB.otherKey)
+        ) {
+          vertexDelta.set(vKey, { dx: sdx, dy: 0 });
+          if (stationaryJunctionKeys.has(vKey)) {
+            const pt = parsePointKey(vKey);
+            const ptA = parsePointKey(busA.otherKey);
+            const ptB = parsePointKey(busB.otherKey);
+            const minX = Math.min(ptA.x, ptB.x);
+            const maxX = Math.max(ptA.x, ptB.x);
+            const nx = pt.x + sdx;
+            if (nx > minX && nx < maxX) {
+              slidJunctionTarget.set(vKey, { x: nx, y: pt.y });
+            } else if (nx >= maxX && hasPerpendicularEdgeAt(pointKey(maxX, pt.y), true)) {
+              slidJunctionTarget.set(vKey, { x: maxX, y: pt.y });
+            } else if (nx <= minX && hasPerpendicularEdgeAt(pointKey(minX, pt.y), true)) {
+              slidJunctionTarget.set(vKey, { x: minX, y: pt.y });
+            } else {
+              slidJunctionTarget.set(vKey, { x: nx, y: pt.y });
+            }
+          }
+        }
+      } else if (vertEdges.length === 2 && horizEdges.length === 1 && sdy !== 0) {
+        const stem = horizEdges[0]!;
+        const busA = vertEdges[0]!;
+        const busB = vertEdges[1]!;
+        if (
+          directlyMovingKeys.has(stem.otherKey) &&
+          !directlyMovingKeys.has(busA.otherKey) &&
+          !directlyMovingKeys.has(busB.otherKey)
+        ) {
+          vertexDelta.set(vKey, { dx: 0, dy: sdy });
+          if (stationaryJunctionKeys.has(vKey)) {
+            const pt = parsePointKey(vKey);
+            const ptA = parsePointKey(busA.otherKey);
+            const ptB = parsePointKey(busB.otherKey);
+            const minY = Math.min(ptA.y, ptB.y);
+            const maxY = Math.max(ptA.y, ptB.y);
+            const ny = pt.y + sdy;
+            if (ny > minY && ny < maxY) {
+              slidJunctionTarget.set(vKey, { x: pt.x, y: ny });
+            } else if (ny >= maxY && hasPerpendicularEdgeAt(pointKey(pt.x, maxY), false)) {
+              slidJunctionTarget.set(vKey, { x: pt.x, y: maxY });
+            } else if (ny <= minY && hasPerpendicularEdgeAt(pointKey(pt.x, minY), false)) {
+              slidJunctionTarget.set(vKey, { x: pt.x, y: minY });
+            } else {
+              slidJunctionTarget.set(vKey, { x: pt.x, y: ny });
+            }
+          }
+        }
+      }
     }
   }
 
@@ -519,7 +597,26 @@ export function applyElasticMove(
 
   const finalWires = options?.cleanup ? mergeCollinearWires(nextWires) : nextWires;
 
-  // 7. Apply rigid translation to selected components, selected/riding junctions, and selected annotations
+  // 7. Apply rigid translation to selected components, selected/riding/slid junctions, and selected annotations
+  const seenJunctionKeys = new Set<string>();
+  const nextJunctions = baseSheet.junctions.flatMap((j) => {
+    let nextJ = j;
+    if (idSet.has(j.id) || ridingJunctionIds.has(j.id)) {
+      nextJ = { ...j, x: j.x + sdx, y: j.y + sdy };
+    } else {
+      const slid = slidJunctionTarget.get(pointKey(j.x, j.y));
+      if (slid) {
+        nextJ = { ...j, x: slid.x, y: slid.y };
+      }
+    }
+    const key = pointKey(nextJ.x, nextJ.y);
+    if (seenJunctionKeys.has(key)) {
+      return [];
+    }
+    seenJunctionKeys.add(key);
+    return [nextJ];
+  });
+
   return {
     ...baseSheet,
     components: baseSheet.components.map((c) =>
@@ -534,11 +631,7 @@ export function applyElasticMove(
         : c
     ),
     wires: finalWires,
-    junctions: baseSheet.junctions.map((j) =>
-      idSet.has(j.id) || ridingJunctionIds.has(j.id)
-        ? { ...j, x: j.x + sdx, y: j.y + sdy }
-        : j
-    ),
+    junctions: nextJunctions,
     annotations: baseSheet.annotations.map((a) => {
       if (!idSet.has(a.id)) {
         return a;

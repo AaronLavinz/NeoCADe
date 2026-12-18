@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { applyElasticMove } from '../../src/canvas/rubberBand';
 import { useDocumentStore } from '../../src/store/documentStore';
-import { WireSegmentSchema } from '../../src/model/schema';
+import { NeoCadeDocumentSchema, WireSegmentSchema } from '../../src/model/schema';
 import { getComponentSpec } from '../../src/model/componentSpecs';
 import { getComponentWorldPins } from '../../src/model/grid';
 import { extractTopology } from '../../src/engine/topology';
@@ -307,5 +309,90 @@ describe('Orthogonal rubber-banding (Ctrl+Drag / Ctrl+Arrow elastic move)', () =
     const sim1 = stepSimulation(sheet, sim0);
     expect(sim1.status).toBe('RUNNING');
     expect(sim1.components.get(coil.id)?.energized).toBe(true);
+  });
+
+  it('slides a 3-way T-junction along a horizontal bus without creating a 90° bend (-H1 green lamp scenario)', () => {
+    const raw = readFileSync(
+      resolve(process.cwd(), 'tests/circuits/fixtures/01-direct-start.neocade.json'),
+      'utf8'
+    );
+    const doc = NeoCadeDocumentSchema.parse(JSON.parse(raw));
+    const baseSheet = doc.sheets[0]!;
+
+    // -H1 is at (360, 340), X1=(360, 320), X2=(360, 360), meeting neutral bus y=380 (240..420)
+    // Move -H1 left by -30 -> X1=(330, 320), X2=(330, 360)
+    const movedLeft = applyElasticMove(baseSheet, ['h1'], -30, 0, nextId, { cleanup: true });
+    assertAllWiresValid(movedLeft);
+
+    // Blue wire from -H1 X2 goes STRAIGHT DOWN (330, 360) -> (330, 380) with NO 90° horizontal dogleg
+    expect(hasWire(movedLeft.wires, 330, 360, 330, 380)).toBe(true);
+    // Horizontal neutral bus remains clean (240, 380) -> (420, 380)
+    expect(hasWire(movedLeft.wires, 240, 380, 420, 380)).toBe(true);
+    // No horizontal neutral stub at y=360
+    expect(movedLeft.wires.some((w) => w.y1 === 360 && w.y2 === 360)).toBe(false);
+
+    // Circuit still simulates identically (-H1 energizes when -Q1/-Q2 closed and -S1 pressed)
+    let state = createInitialRuntimeState(movedLeft);
+    let res = stepSimulation(movedLeft, state, {
+      actions: [
+        { type: 'SET_BREAKER_CLOSED', tag: '-Q1', closed: true },
+        { type: 'SET_BREAKER_CLOSED', tag: '-Q2', closed: true },
+      ],
+    });
+    state = res.state;
+    res = stepSimulation(movedLeft, state, { pressedTags: ['-S1'] });
+    expect(res.components.get('h1')?.energized).toBe(true);
+    expect(res.components.get('km1-coil')?.energized).toBe(true);
+  });
+
+  it('extends a collinear bus cleanly in a straight line when a T-junction slides past the bus endpoint', () => {
+    const doc = useDocumentStore.getState();
+    const h1 = doc.addComponent('pilot_lamp', { x: 200, y: 100 })!;
+    // Horizontal bus (100, 140) -> (260, 140) with a right vertical branch at (260, 100)->(260, 140)
+    doc.addWires(
+      [
+        { x1: 100, y1: 140, x2: 260, y2: 140 },
+        { x1: 260, y1: 100, x2: 260, y2: 140 },
+      ],
+      'NEUTRAL'
+    );
+    // T-branch from h1 X2 (200, 120) down to (200, 140) -> creates explicit JunctionNode at (200, 140)
+    doc.addWires([{ x1: 200, y1: 120, x2: 200, y2: 140 }], 'NEUTRAL');
+    const base = useDocumentStore.getState().getActiveSheet();
+    expect(base.junctions).toHaveLength(1);
+    expect(base.junctions[0]).toMatchObject({ x: 200, y: 140 });
+
+    // Slide h1 right by +100 (to x=300, past the old right end x=260)
+    const extended = applyElasticMove(base, [h1.id], 100, 0, nextId, { cleanup: true });
+    assertAllWiresValid(extended);
+
+    // Stem drops straight down at x=300 without any 90° dogleg
+    expect(hasWire(extended.wires, 300, 120, 300, 140)).toBe(true);
+    // Horizontal bus extended cleanly to (100, 140) -> (300, 140)
+    expect(hasWire(extended.wires, 100, 140, 300, 140)).toBe(true);
+    // Explicit junction relocated onto the new interior T-junction at (260, 140)
+    expect(extended.junctions).toHaveLength(1);
+    expect(extended.junctions[0]).toMatchObject({ x: 260, y: 140 });
+  });
+
+  it('slides a 3-way T-junction vertically along a vertical bus when moving a component vertically', () => {
+    const doc = useDocumentStore.getState();
+    const pb = doc.addComponent('pushbutton_no', { x: 160, y: 120 })!;
+    const pbTop = getComponentWorldPins(pb, getComponentSpec('pushbutton_no')!.pins)
+      .find((p) => p.pinId === '3')!;
+
+    // Vertical bus at x=100 from y=40 to y=200
+    doc.addWires([{ x1: 100, y1: 40, x2: 100, y2: 200 }], 'PHASE');
+    // Horizontal stem from vertical bus (100, pbTop.y) to pbTop (160, pbTop.y) -> creates JunctionNode at (100, pbTop.y)
+    doc.addWires([{ x1: 100, y1: pbTop.y, x2: pbTop.x, y2: pbTop.y }], 'PHASE');
+    const base = useDocumentStore.getState().getActiveSheet();
+    expect(base.junctions).toHaveLength(1);
+
+    // Drag pb down by +30 -> horizontal stem slides straight down without 90° bend
+    const moved = applyElasticMove(base, [pb.id], 0, 30, nextId, { cleanup: true });
+    assertAllWiresValid(moved);
+    expect(hasWire(moved.wires, 100, pbTop.y + 30, pbTop.x, pbTop.y + 30)).toBe(true);
+    expect(hasWire(moved.wires, 100, 40, 100, 200)).toBe(true);
+    expect(moved.junctions[0]).toMatchObject({ x: 100, y: pbTop.y + 30 });
   });
 });
