@@ -2,12 +2,48 @@ import { memo, type PointerEvent as ReactPointerEvent } from 'react';
 import type { ComponentInstance, ComponentSpec } from '../model/types';
 import type { ComponentSnapshot, SimulationStepResult } from '../engine';
 import { getCatalogEntry } from '../catalog/registry';
-import { useSimulationStore } from '../store/simulationStore';
+import {
+  TAG_TRACK_PALETTE,
+  normalizeTrackTag,
+  useSimulationStore,
+  type TagTrackColor,
+} from '../store/simulationStore';
 import { getComponentBounds, getDefaultLabelOffset } from './geometry';
 
 function isInteractiveInSimulation(spec: ComponentSpec): boolean {
   const kind = spec.role.kind;
   return kind === 'manual_switch' || kind === 'protection' || kind === 'thermal_relay';
+}
+
+function isTagActiveInSimulation(
+  spec: ComponentSpec,
+  sim: ComponentSnapshot | undefined
+): boolean {
+  if (!sim) {
+    return false;
+  }
+  switch (spec.role.kind) {
+    case 'coil':
+      return (
+        sim.energized === true ||
+        sim.timer?.timedActive === true ||
+        sim.timer?.armed === true
+      );
+    case 'indicator':
+      return sim.energized === true;
+    case 'thermal_relay':
+      return sim.thermal?.tripped === true;
+    case 'protection':
+      return sim.tripped === true || (sim.blownPoles?.length ?? 0) > 0;
+    case 'manual_switch':
+      return sim.actuated === true;
+    case 'motor':
+      return sim.energized === true || (sim.motor !== undefined && sim.motor.state !== 'STOPPED');
+    case 'slave_contact':
+      return sim.energized === true;
+    default:
+      return false;
+  }
 }
 
 interface ComponentItemProps {
@@ -16,6 +52,8 @@ interface ComponentItemProps {
   readonly simActive: boolean;
   readonly sim?: ComponentSnapshot;
   readonly simTimeMs: number;
+  readonly trackColor?: TagTrackColor;
+  readonly hoverPreview: boolean;
 }
 
 const ComponentItem = memo(function ComponentItem({
@@ -24,6 +62,8 @@ const ComponentItem = memo(function ComponentItem({
   simActive,
   sim,
   simTimeMs,
+  trackColor,
+  hoverPreview,
 }: ComponentItemProps) {
   const entry = getCatalogEntry(component.type);
   if (!entry) {
@@ -165,6 +205,7 @@ const ComponentItem = memo(function ComponentItem({
           props: component.props,
           ...(sim !== undefined ? { sim } : {}),
           simTimeMs,
+          ...(trackColor !== undefined ? { trackColor } : {}),
         })}
 
         {/* Pin terminals */}
@@ -186,23 +227,81 @@ const ComponentItem = memo(function ComponentItem({
         ))}
 
         {/* IEC 81346 Reference Designator */}
-        {entry.spec.role.kind !== 'source' && component.tag && (
-          <text
-            x={labelDx}
-            y={labelDy}
-            textAnchor="end"
-            fontSize={8}
-            fontWeight={700}
-            fill="#0F172A"
-            stroke="#FFFFFF"
-            strokeWidth={2.5}
-            strokeLinejoin="round"
-            paintOrder="stroke"
-            fontFamily="monospace"
-          >
-            {component.tag}
-          </text>
-        )}
+        {entry.spec.role.kind !== 'source' && component.tag && (() => {
+          const tagActive = simActive && isTagActiveInSimulation(entry.spec, sim);
+          const showBadge = trackColor !== undefined || hoverPreview;
+          const badgeWidth = Math.max(14, component.tag.length * 4.9 + 5);
+          const badgeHeight = 11;
+          const badgeX = labelDx + 2.5 - badgeWidth;
+          const badgeY = labelDy - 8.2;
+          const isFilled = trackColor !== undefined && tagActive;
+
+          const handleTagPointerDown = (e: ReactPointerEvent<SVGGElement>) => {
+            if (e.button !== 0) {
+              return;
+            }
+            e.stopPropagation();
+            useSimulationStore.getState().toggleTagTrack(component.tag);
+          };
+
+          const handleTagPointerUp = (e: ReactPointerEvent<SVGGElement>) => {
+            e.stopPropagation();
+          };
+
+          const handleTagEnter = () => {
+            useSimulationStore.getState().setHoveredTag(component.tag);
+          };
+
+          const handleTagLeave = () => {
+            useSimulationStore.getState().setHoveredTag(null);
+          };
+
+          return (
+            <g
+              data-component-tag={component.tag}
+              onPointerDown={handleTagPointerDown}
+              onPointerUp={handleTagPointerUp}
+              onPointerEnter={handleTagEnter}
+              onPointerLeave={handleTagLeave}
+              style={{ cursor: 'pointer' }}
+            >
+              {showBadge && (
+                <rect
+                  x={badgeX}
+                  y={badgeY}
+                  width={badgeWidth}
+                  height={badgeHeight}
+                  rx={2.5}
+                  fill={
+                    trackColor !== undefined
+                      ? isFilled
+                        ? trackColor.stroke
+                        : trackColor.softBg
+                      : '#F1F5F9'
+                  }
+                  stroke={trackColor !== undefined ? trackColor.stroke : '#64748B'}
+                  strokeWidth={trackColor !== undefined ? 1.1 : 0.8}
+                  strokeDasharray={trackColor !== undefined ? undefined : '2 1.5'}
+                />
+              )}
+              <text
+                x={labelDx}
+                y={labelDy}
+                textAnchor="end"
+                fontSize={8}
+                fontWeight={700}
+                fill={isFilled ? '#FFFFFF' : '#0F172A'}
+                stroke={showBadge ? 'none' : '#FFFFFF'}
+                strokeWidth={showBadge ? 0 : 2.5}
+                strokeLinejoin="round"
+                paintOrder="stroke"
+                fontFamily="monospace"
+              >
+                {component.tag}
+              </text>
+            </g>
+          );
+        })()}
       </g>
     </g>
   );
@@ -223,11 +322,18 @@ export const ComponentLayer = memo(function ComponentLayer({
 }: ComponentLayerProps) {
   const selectedSet = new Set(selectedIds);
   const simTimeMs = simSnapshot?.timeMs ?? 0;
+  const trackedTags = useSimulationStore((s) => s.trackedTags);
+  const hoveredTag = useSimulationStore((s) => s.hoveredTag);
 
   return (
     <g className="neocade-component-layer">
       {components.map((component) => {
         const compSim = simActive ? simSnapshot?.components.get(component.id) : undefined;
+        const normTag = component.tag ? normalizeTrackTag(component.tag) : '';
+        const colorIdx = normTag ? trackedTags[normTag] : undefined;
+        const trackColor =
+          colorIdx !== undefined ? TAG_TRACK_PALETTE[colorIdx % TAG_TRACK_PALETTE.length] : undefined;
+        const hoverPreview = normTag !== '' && hoveredTag === normTag;
         return (
           <ComponentItem
             key={component.id}
@@ -236,6 +342,8 @@ export const ComponentLayer = memo(function ComponentLayer({
             simActive={simActive}
             {...(compSim !== undefined ? { sim: compSim } : {})}
             simTimeMs={simTimeMs}
+            {...(trackColor !== undefined ? { trackColor } : {})}
+            hoverPreview={hoverPreview}
           />
         );
       })}

@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import type { SymbolRenderer } from './power';
 
 const STROKE = '#111827';
-const CLOSED_STROKE = '#15803D';
 const TRIP_STROKE = '#DC2626';
 
 function breakerPole(
@@ -12,7 +11,7 @@ function breakerPole(
   closed?: boolean,
   tripped?: boolean
 ): ReactNode {
-  const bladeColor = tripped ? TRIP_STROKE : closed ? CLOSED_STROKE : stroke;
+  const bladeColor = tripped ? TRIP_STROKE : stroke;
   return (
     <g key={x} stroke={stroke} strokeWidth={1.5} fill="none">
       <line x1={x} y1={-20} x2={x} y2={-9} />

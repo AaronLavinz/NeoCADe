@@ -74,6 +74,8 @@ export function SimulationToolbar() {
   const stepOnce = useSimulationStore((s) => s.stepOnce);
   const reset = useSimulationStore((s) => s.reset);
   const setSpeed = useSimulationStore((s) => s.setSpeed);
+  const trackedCount = useSimulationStore((s) => Object.keys(s.trackedTags).length);
+  const clearTagTracks = useSimulationStore((s) => s.clearTagTracks);
 
   const zoomByFactor = useUiStore((s) => s.zoomByFactor);
   const requestFitToSheet = useUiStore((s) => s.requestFitToSheet);
@@ -173,6 +175,23 @@ export function SimulationToolbar() {
           ))}
         </select>
       </label>
+
+      {trackedCount > 0 && (
+        <>
+          <Divider paused={isPaused} />
+          <SimBtn
+            title={t('simBar.clearTracksTitle')}
+            paused={isPaused}
+            onClick={clearTagTracks}
+          >
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.5}>
+              <path d="M2.5 8a5.5 5.5 0 1 1 11 0 5.5 5.5 0 0 1-11 0Z" />
+              <path d="M6 6l4 4M10 6l-4 4" />
+            </svg>
+            <span>{t('simBar.clearTracks', { count: trackedCount })}</span>
+          </SimBtn>
+        </>
+      )}
 
       <Divider paused={isPaused} />
 

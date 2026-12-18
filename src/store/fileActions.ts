@@ -18,7 +18,9 @@ export function resetActiveFileHandle(): void {
 }
 
 export function createNewDocumentAction(): void {
-  useSimulationStore.getState().stop();
+  const sim = useSimulationStore.getState();
+  sim.stop();
+  sim.clearTagTracks();
   useDocumentStore.getState().newDocument();
   resetActiveFileHandle();
   const ui = useUiStore.getState();
@@ -46,7 +48,9 @@ export async function openDocumentAction(
     return false;
   }
 
-  useSimulationStore.getState().stop();
+  const sim = useSimulationStore.getState();
+  sim.stop();
+  sim.clearTagTracks();
   const loaded = useDocumentStore.getState().loadDocument(parsed.document);
   if (!loaded) {
     ui.showToast(
@@ -101,7 +105,9 @@ export function loadExampleAction(
   if (!example) {
     return false;
   }
-  useSimulationStore.getState().stop();
+  const sim = useSimulationStore.getState();
+  sim.stop();
+  sim.clearTagTracks();
   const loaded = useDocumentStore.getState().loadDocument(example.document);
   if (!loaded) {
     return false;

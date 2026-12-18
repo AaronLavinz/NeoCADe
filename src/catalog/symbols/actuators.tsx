@@ -2,12 +2,11 @@ import type { ReactNode } from 'react';
 import type { SymbolRenderer } from './power';
 
 const STROKE = '#111827';
-const ACTIVE_STROKE = '#15803D';
 
 function pushActuator(x: number, stroke: string, pressed?: boolean): ReactNode {
   const shift = pressed ? 3 : 0;
   return (
-    <g stroke={pressed ? ACTIVE_STROKE : stroke} strokeWidth={1.3} fill="none">
+    <g stroke={stroke} strokeWidth={1.3} fill="none">
       <line x1={x - 14 + shift} y1={0} x2={x - 4 + shift} y2={0} strokeDasharray="2 2" />
       <polyline
         points={`${x - 11 + shift},-5 ${x - 14 + shift},-5 ${x - 14 + shift},5 ${x - 11 + shift},5`}
@@ -40,7 +39,7 @@ function mushroomActuator(x: number, stroke: string, latched?: boolean): ReactNo
 
 function rotaryActuator(x: number, stroke: string, actuated?: boolean): ReactNode {
   return (
-    <g stroke={actuated ? ACTIVE_STROKE : stroke} strokeWidth={1.3} fill="none">
+    <g stroke={stroke} strokeWidth={1.3} fill="none">
       <line x1={x - 13} y1={0} x2={x - 4} y2={0} strokeDasharray="2 2" />
       {actuated ? (
         <line x1={x - 16} y1={5} x2={x - 10} y2={-5} strokeWidth={1.8} />
@@ -55,9 +54,9 @@ function rotaryActuator(x: number, stroke: string, actuated?: boolean): ReactNod
 function limitRollerActuator(x: number, stroke: string, actuated?: boolean): ReactNode {
   const shift = actuated ? 3 : 0;
   return (
-    <g stroke={actuated ? ACTIVE_STROKE : stroke} strokeWidth={1.3} fill="none">
+    <g stroke={stroke} strokeWidth={1.3} fill="none">
       <line x1={x - 12 + shift} y1={0} x2={x - 3 + shift} y2={0} strokeDasharray="2 2" />
-      <circle cx={x - 14 + shift} cy={0} r={3} fill={actuated ? '#DCFCE7' : '#ffffff'} />
+      <circle cx={x - 14 + shift} cy={0} r={3} fill={actuated ? '#E2E8F0' : '#ffffff'} />
     </g>
   );
 }
@@ -68,7 +67,7 @@ function baseNo(x: number, stroke: string, closed?: boolean): ReactNode {
       <line x1={x} y1={-20} x2={x} y2={-9} />
       <line x1={x} y1={9} x2={x} y2={20} />
       {closed ? (
-        <line x1={x} y1={9} x2={x} y2={-9} stroke={ACTIVE_STROKE} strokeWidth={2} />
+        <line x1={x} y1={9} x2={x} y2={-9} stroke={stroke} strokeWidth={2} />
       ) : (
         <line x1={x} y1={9} x2={x - 7} y2={-8} />
       )}
@@ -84,14 +83,14 @@ function baseNc(x: number, stroke: string, closed?: boolean): ReactNode {
       <line x1={x} y1={-9} x2={x + 5} y2={-9} />
       <line x1={x} y1={9} x2={x} y2={20} />
       {isOpen ? (
-        <line x1={x} y1={9} x2={x - 6} y2={-9} stroke="#DC2626" strokeWidth={1.6} />
+        <line x1={x} y1={9} x2={x - 6} y2={-9} stroke={stroke} strokeWidth={1.5} />
       ) : (
         <line
           x1={x}
           y1={9}
           x2={x + 4}
           y2={-11}
-          stroke={closed === true ? ACTIVE_STROKE : stroke}
+          stroke={stroke}
           strokeWidth={closed === true ? 1.8 : 1.5}
         />
       )}
@@ -141,7 +140,7 @@ export const ACTUATOR_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
         <line x1={-10} y1={8} x2={-5} y2={8} />
         <line x1={10} y1={20} x2={10} y2={8} />
         {switchedToNo ? (
-          <line x1={0} y1={-8} x2={10} y2={8} stroke={ACTIVE_STROKE} strokeWidth={2} />
+          <line x1={0} y1={-8} x2={10} y2={8} stroke={stroke} strokeWidth={2} />
         ) : (
           <line x1={0} y1={-8} x2={-6} y2={10} />
         )}
@@ -153,15 +152,15 @@ export const ACTUATOR_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
     const pos = sim?.position3 ?? 0;
     const bladeTargetX = pos === -1 ? -20 : pos === 1 ? 20 : 0;
     const bladeTargetY = pos === 0 ? 9 : 8;
-    const bladeStroke = pos !== 0 ? ACTIVE_STROKE : stroke;
+    const bladeStroke = stroke;
     return (
       <g stroke={stroke} strokeWidth={1.5} fill="none">
         {/* Common (0,-20), Left (-20,20), Right (20,20) */}
         <line x1={0} y1={-20} x2={0} y2={-8} />
         <line x1={-20} y1={20} x2={-20} y2={8} />
         <line x1={20} y1={20} x2={20} y2={8} />
-        <circle cx={-20} cy={8} r={2} fill={pos === -1 ? '#DCFCE7' : '#ffffff'} />
-        <circle cx={20} cy={8} r={2} fill={pos === 1 ? '#DCFCE7' : '#ffffff'} />
+        <circle cx={-20} cy={8} r={2} fill={pos === -1 ? '#E2E8F0' : '#ffffff'} />
+        <circle cx={20} cy={8} r={2} fill={pos === 1 ? '#E2E8F0' : '#ffffff'} />
         <line
           x1={0}
           y1={-8}

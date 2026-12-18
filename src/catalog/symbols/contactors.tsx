@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import type { SymbolRenderer } from './power';
 
 const STROKE = '#111827';
-const ACTIVE_STROKE = '#15803D';
 
 function contactorPole(x: number, stroke: string, closed?: boolean): ReactNode {
   return (
@@ -12,7 +11,7 @@ function contactorPole(x: number, stroke: string, closed?: boolean): ReactNode {
       {/* Contactor arc semicircle at top */}
       <path d={`M ${x - 2.5} -9 A 2.5 2.5 0 0 1 ${x + 2.5} -9`} strokeWidth={1.2} />
       {closed ? (
-        <line x1={x} y1={9} x2={x} y2={-9} stroke={ACTIVE_STROKE} strokeWidth={2} />
+        <line x1={x} y1={9} x2={x} y2={-9} stroke={stroke} strokeWidth={2} />
       ) : (
         <line x1={x} y1={9} x2={x - 6} y2={-8} />
       )}
@@ -28,7 +27,7 @@ function rotaryPole(x: number, stroke: string, closed?: boolean): ReactNode {
       <line x1={x} y1={9} x2={x} y2={20} />
       <circle cx={x} cy={9} r={1.8} fill="#ffffff" />
       {closed ? (
-        <line x1={x} y1={9} x2={x} y2={-9} stroke={ACTIVE_STROKE} strokeWidth={2} />
+        <line x1={x} y1={9} x2={x} y2={-9} stroke={stroke} strokeWidth={2} />
       ) : (
         <line x1={x} y1={9} x2={x - 6} y2={-8} />
       )}
@@ -85,8 +84,8 @@ export const CONTACTOR_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
         y1={-5}
         x2={-28}
         y2={5}
-        stroke={sim?.actuated ? ACTIVE_STROKE : stroke}
-        strokeWidth={1.8}
+        stroke={stroke}
+        strokeWidth={sim?.actuated ? 2 : 1.8}
       />
     </g>
   ),

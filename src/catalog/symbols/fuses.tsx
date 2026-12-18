@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import type { SymbolRenderer } from './power';
 
 const STROKE = '#111827';
-const CLOSED_STROKE = '#15803D';
 const BLOWN_STROKE = '#DC2626';
 
 function fusePole(
@@ -35,7 +34,7 @@ function fusePole(
       </g>
     );
   }
-  const bladeColor = blown ? BLOWN_STROKE : closed ? CLOSED_STROKE : stroke;
+  const bladeColor = blown ? BLOWN_STROKE : stroke;
   return (
     <g key={x} stroke={stroke} strokeWidth={1.5} fill="none">
       <line x1={x} y1={-20} x2={x} y2={-10} />
@@ -44,7 +43,7 @@ function fusePole(
       {closed && !blown ? (
         <g stroke={bladeColor}>
           <line x1={x} y1={10} x2={x} y2={-10} strokeWidth={2} />
-          <rect x={x - 3} y={-6} width={6} height={12} fill="#DCFCE7" />
+          <rect x={x - 3} y={-6} width={6} height={12} fill="#ffffff" />
         </g>
       ) : (
         <g stroke={bladeColor}>

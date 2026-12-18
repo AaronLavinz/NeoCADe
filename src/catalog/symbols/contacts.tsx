@@ -2,16 +2,14 @@ import type { ReactNode } from 'react';
 import type { SymbolRenderer } from './power';
 
 const STROKE = '#111827';
-const ACTIVE_STROKE = '#15803D';
 
 function noContact(x: number, stroke: string, closed?: boolean): ReactNode {
-  const bladeStroke = closed ? ACTIVE_STROKE : stroke;
   return (
     <g key={`no-${x}`} stroke={stroke} strokeWidth={1.5} fill="none">
       <line x1={x} y1={-20} x2={x} y2={-9} />
       <line x1={x} y1={9} x2={x} y2={20} />
       {closed ? (
-        <line x1={x} y1={9} x2={x} y2={-9} stroke={bladeStroke} strokeWidth={2} />
+        <line x1={x} y1={9} x2={x} y2={-9} stroke={stroke} strokeWidth={2} />
       ) : (
         <line x1={x} y1={9} x2={x - 7} y2={-8} />
       )}
@@ -28,14 +26,14 @@ function ncContact(x: number, stroke: string, closed?: boolean): ReactNode {
       <line x1={x} y1={-9} x2={x + 5} y2={-9} />
       <line x1={x} y1={9} x2={x} y2={20} />
       {isOpen ? (
-        <line x1={x} y1={9} x2={x - 6} y2={-9} stroke="#DC2626" strokeWidth={1.6} />
+        <line x1={x} y1={9} x2={x - 6} y2={-9} stroke={stroke} strokeWidth={1.5} />
       ) : (
         <line
           x1={x}
           y1={9}
           x2={x + 4}
           y2={-11}
-          stroke={closed === true ? ACTIVE_STROKE : stroke}
+          stroke={stroke}
           strokeWidth={closed === true ? 1.8 : 1.5}
         />
       )}
@@ -53,14 +51,14 @@ function changeoverContact(stroke: string, noClosed?: boolean): ReactNode {
       <line x1={-10} y1={8} x2={-5} y2={8} />
       <line x1={10} y1={20} x2={10} y2={8} />
       {switchedToNo ? (
-        <line x1={0} y1={-8} x2={10} y2={8} stroke={ACTIVE_STROKE} strokeWidth={2} />
+        <line x1={0} y1={-8} x2={10} y2={8} stroke={stroke} strokeWidth={2} />
       ) : (
         <line
           x1={0}
           y1={-8}
           x2={-6}
           y2={10}
-          stroke={noClosed === false ? ACTIVE_STROKE : stroke}
+          stroke={stroke}
         />
       )}
     </g>

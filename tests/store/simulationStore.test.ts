@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useDocumentStore } from '../../src/store/documentStore';
-import { useSimulationStore } from '../../src/store/simulationStore';
+import { TAG_TRACK_PALETTE, useSimulationStore } from '../../src/store/simulationStore';
 import { loadExampleAction } from '../../src/store/fileActions';
 
 function findIdByTag(tag: string, typePrefix?: string): string {
@@ -178,5 +178,45 @@ describe('useSimulationStore live interactive integration', () => {
 
     // Restore default speed for subsequent tests
     useSimulationStore.getState().setSpeed(1);
+  });
+
+  it('tracks tags with recyclable palette colors, preserves across stop, and clears on project switch', () => {
+    const store = useSimulationStore.getState();
+    store.clearTagTracks();
+
+    // Assigns first two colors and normalizes case/whitespace
+    store.toggleTagTrack(' -km1 ');
+    store.toggleTagTrack('-KM2');
+    expect(useSimulationStore.getState().trackedTags).toEqual({
+      '-KM1': 0,
+      '-KM2': 1,
+    });
+
+    // Toggling off frees index 0 for reuse
+    store.toggleTagTrack('-km1');
+    expect(useSimulationStore.getState().trackedTags).toEqual({
+      '-KM2': 1,
+    });
+    store.toggleTagTrack('-KT1');
+    expect(useSimulationStore.getState().trackedTags['-KT1']).toBe(0);
+
+    // Cycles cleanly after exhausting all 8 palette slots
+    for (let i = 0; i < TAG_TRACK_PALETTE.length; i += 1) {
+      useSimulationStore.getState().toggleTagTrack(`-K${i}`);
+    }
+    expect(Object.keys(useSimulationStore.getState().trackedTags).length).toBe(
+      TAG_TRACK_PALETTE.length + 2
+    );
+
+    // Hover preview normalizes and clears on stop; trackedTags stay across stop
+    store.setHoveredTag(' -s1 ');
+    expect(useSimulationStore.getState().hoveredTag).toBe('-S1');
+    useSimulationStore.getState().stop();
+    expect(useSimulationStore.getState().hoveredTag).toBeNull();
+    expect(useSimulationStore.getState().trackedTags['-KM2']).toBe(1);
+
+    // Loading a new example clears tracked tags
+    loadExampleAction('direct-start');
+    expect(useSimulationStore.getState().trackedTags).toEqual({});
   });
 });

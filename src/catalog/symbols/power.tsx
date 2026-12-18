@@ -1,11 +1,17 @@
 import type { ReactNode } from 'react';
 import type { ComponentSnapshot } from '../../engine';
 
+export interface SymbolTrackColor {
+  readonly stroke: string;
+  readonly softBg: string;
+}
+
 export interface SymbolRenderProps {
   readonly props?: Readonly<Record<string, string | number | boolean>>;
   readonly stroke?: string;
   readonly sim?: ComponentSnapshot;
   readonly simTimeMs?: number;
+  readonly trackColor?: SymbolTrackColor;
 }
 
 export type SymbolRenderer = (args: SymbolRenderProps) => ReactNode;

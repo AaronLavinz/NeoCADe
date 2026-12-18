@@ -100,7 +100,9 @@
     "resume": "Resume",
     "step": "Step",
     "reset": "Reset",
-    "speed": "Speed"
+    "speed": "Speed",
+    "clearTracks": "Clear tracks ({count})",
+    "clearTracksTitle": "Remove all tag tracking colors"
   },
   "categories": {
     "power": "Power Supply",

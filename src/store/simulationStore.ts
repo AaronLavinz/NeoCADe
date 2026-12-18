@@ -16,6 +16,26 @@ export type SimulationSpeed = (typeof SIMULATION_SPEEDS)[number];
 const MAX_FRAME_DT_MS = 100;
 export const SINGLE_STEP_DT_MS = 50;
 
+export interface TagTrackColor {
+  readonly stroke: string;
+  readonly softBg: string;
+}
+
+export const TAG_TRACK_PALETTE: readonly TagTrackColor[] = [
+  { stroke: '#2563EB', softBg: '#DBEAFE' }, // Blue
+  { stroke: '#D97706', softBg: '#FEF3C7' }, // Amber
+  { stroke: '#9333EA', softBg: '#F3E8FF' }, // Purple
+  { stroke: '#0D9488', softBg: '#CCFBF1' }, // Teal
+  { stroke: '#E11D48', softBg: '#FFE4E6' }, // Rose
+  { stroke: '#4F46E5', softBg: '#E0E7FF' }, // Indigo
+  { stroke: '#0284C7', softBg: '#E0F2FE' }, // Sky
+  { stroke: '#65A30D', softBg: '#ECFCCB' }, // Lime
+];
+
+export function normalizeTrackTag(tag: string): string {
+  return tag.trim().toUpperCase();
+}
+
 let rafId: number | null = null;
 let lastFrameTimeMs: number | null = null;
 
@@ -34,6 +54,8 @@ interface SimulationStoreState {
   snapshot: SimulationStepResult | null;
   pressedComponentIds: ReadonlySet<string>;
   lastDiagnostic: DiagnosticEvent | null;
+  trackedTags: Readonly<Record<string, number>>;
+  hoveredTag: string | null;
 
   start: () => void;
   pause: () => void;
@@ -47,6 +69,9 @@ interface SimulationStoreState {
   releaseComponent: (componentId: string) => void;
   releaseAllPressed: () => void;
   dispatchAction: (action: SimulationAction) => void;
+  toggleTagTrack: (tag: string) => void;
+  clearTagTracks: () => void;
+  setHoveredTag: (tag: string | null) => void;
 }
 
 export const useSimulationStore = create<SimulationStoreState>((set, get) => {
@@ -114,6 +139,8 @@ export const useSimulationStore = create<SimulationStoreState>((set, get) => {
     snapshot: null,
     pressedComponentIds: new Set<string>(),
     lastDiagnostic: null,
+    trackedTags: {},
+    hoveredTag: null,
 
     start: () => {
       const current = get();
@@ -182,6 +209,7 @@ export const useSimulationStore = create<SimulationStoreState>((set, get) => {
         snapshot: null,
         pressedComponentIds: new Set<string>(),
         lastDiagnostic: null,
+        hoveredTag: null,
       });
     },
 
@@ -295,6 +323,46 @@ export const useSimulationStore = create<SimulationStoreState>((set, get) => {
         return;
       }
       runStep(0, [action]);
+    },
+
+    toggleTagTrack: (tag: string) => {
+      const key = normalizeTrackTag(tag);
+      if (!key) {
+        return;
+      }
+      const current = get().trackedTags;
+      const next: Record<string, number> = { ...current };
+      if (key in next) {
+        delete next[key];
+      } else {
+        const used = new Set(Object.values(next));
+        let chosen = -1;
+        for (let i = 0; i < TAG_TRACK_PALETTE.length; i += 1) {
+          if (!used.has(i)) {
+            chosen = i;
+            break;
+          }
+        }
+        if (chosen === -1) {
+          chosen = Object.keys(next).length % TAG_TRACK_PALETTE.length;
+        }
+        next[key] = chosen;
+      }
+      set({ trackedTags: next });
+    },
+
+    clearTagTracks: () => {
+      if (Object.keys(get().trackedTags).length === 0 && get().hoveredTag === null) {
+        return;
+      }
+      set({ trackedTags: {}, hoveredTag: null });
+    },
+
+    setHoveredTag: (tag: string | null) => {
+      const next = tag === null ? null : normalizeTrackTag(tag) || null;
+      if (get().hoveredTag !== next) {
+        set({ hoveredTag: next });
+      }
     },
   };
 });

@@ -100,7 +100,9 @@
     "resume": "Reanudar",
     "step": "Paso",
     "reset": "Reiniciar",
-    "speed": "Velocidad"
+    "speed": "Velocidad",
+    "clearTracks": "Limpiar rastreo ({count})",
+    "clearTracksTitle": "Quitar todos los colores de rastreo de etiquetas"
   },
   "categories": {
     "power": "Alimentación",

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { TimerRuntimeState } from '../../engine';
-import type { SymbolRenderer } from './power';
+import type { SymbolRenderer, SymbolTrackColor } from './power';
 
 const STROKE = '#111827';
 
@@ -13,7 +13,10 @@ const LAMP_COLORS: Readonly<Record<string, string>> = {
   white: '#F8FAFC',
 };
 
-function renderTimerOverlay(timer: TimerRuntimeState): ReactNode {
+function renderTimerOverlay(
+  timer: TimerRuntimeState,
+  trackColor?: SymbolTrackColor
+): ReactNode {
   const preset = Math.max(1, timer.presetMs);
   const ratio = Math.max(0, Math.min(1, timer.elapsedMs / preset));
   const remainingSec = Math.max(0, (preset - timer.elapsedMs) / 1000);
@@ -25,6 +28,13 @@ function renderTimerOverlay(timer: TimerRuntimeState): ReactNode {
     return null;
   }
 
+  const barFill = timer.timedActive
+    ? (trackColor?.stroke ?? '#16A34A')
+    : (trackColor?.stroke ?? '#2563EB');
+  const textFill = timer.timedActive
+    ? (trackColor?.stroke ?? '#15803D')
+    : (trackColor?.stroke ?? '#1D4ED8');
+
   return (
     <g stroke="none">
       {/* Progress bar right below the coil box */}
@@ -35,7 +45,7 @@ function renderTimerOverlay(timer: TimerRuntimeState): ReactNode {
         width={30 * ratio}
         height={3.5}
         rx={1.5}
-        fill={timer.timedActive ? '#16A34A' : '#2563EB'}
+        fill={barFill}
       />
       {/* Countdown readout to the right */}
       <text
@@ -43,7 +53,7 @@ function renderTimerOverlay(timer: TimerRuntimeState): ReactNode {
         y={3}
         fontSize={7}
         fontWeight={700}
-        fill={timer.timedActive ? '#15803D' : '#1D4ED8'}
+        fill={textFill}
         stroke="#FFFFFF"
         strokeWidth={2}
         paintOrder="stroke"
@@ -58,10 +68,12 @@ function renderTimerOverlay(timer: TimerRuntimeState): ReactNode {
 }
 
 export const COIL_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
-  coil_contactor: ({ stroke = STROKE, sim }) => {
+  coil_contactor: ({ stroke = STROKE, sim, trackColor }) => {
     const active = sim?.energized === true;
+    const activeStroke = trackColor?.stroke ?? '#15803D';
+    const activeFill = trackColor?.softBg ?? '#BBF7D0';
     return (
-      <g stroke={active ? '#15803D' : stroke} strokeWidth={1.5} fill="none">
+      <g stroke={active ? activeStroke : stroke} strokeWidth={1.5} fill="none">
         <line x1={0} y1={-20} x2={0} y2={-9} />
         <line x1={0} y1={9} x2={0} y2={20} />
         <rect
@@ -69,17 +81,27 @@ export const COIL_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
           y={-9}
           width={26}
           height={18}
-          fill={active ? '#BBF7D0' : '#ffffff'}
+          fill={active ? activeFill : '#ffffff'}
         />
       </g>
     );
   },
 
-  coil_ton: ({ stroke = STROKE, sim }) => {
+  coil_ton: ({ stroke = STROKE, sim, trackColor }) => {
     const active = sim?.energized === true;
     const timed = sim?.timer?.timedActive === true;
+    const activeStroke = timed
+      ? (trackColor?.stroke ?? '#15803D')
+      : active
+        ? (trackColor?.stroke ?? '#2563EB')
+        : stroke;
+    const activeFill = timed
+      ? (trackColor?.softBg ?? '#BBF7D0')
+      : active
+        ? (trackColor?.softBg ?? '#DBEAFE')
+        : '#ffffff';
     return (
-      <g stroke={timed ? '#15803D' : active ? '#2563EB' : stroke} strokeWidth={1.5} fill="none">
+      <g stroke={activeStroke} strokeWidth={1.5} fill="none">
         <line x1={0} y1={-20} x2={0} y2={-9} />
         <line x1={0} y1={9} x2={0} y2={20} />
         <rect
@@ -87,22 +109,28 @@ export const COIL_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
           y={-9}
           width={30}
           height={18}
-          fill={timed ? '#BBF7D0' : active ? '#DBEAFE' : '#ffffff'}
+          fill={activeFill}
         />
         {/* Left compartment with X (IEC on-delay) */}
         <line x1={-7} y1={-9} x2={-7} y2={9} />
         <line x1={-15} y1={-9} x2={-7} y2={9} strokeWidth={1.1} />
         <line x1={-7} y1={-9} x2={-15} y2={9} strokeWidth={1.1} />
-        {sim?.timer && renderTimerOverlay(sim.timer)}
+        {sim?.timer && renderTimerOverlay(sim.timer, trackColor)}
       </g>
     );
   },
 
-  coil_tof: ({ stroke = STROKE, sim }) => {
+  coil_tof: ({ stroke = STROKE, sim, trackColor }) => {
     const active = sim?.energized === true;
     const timed = sim?.timer?.timedActive === true;
+    const activeStroke = timed || active ? (trackColor?.stroke ?? (timed ? '#15803D' : stroke)) : stroke;
+    const activeFill = active
+      ? (trackColor?.softBg ?? '#BBF7D0')
+      : timed
+        ? (trackColor?.softBg ?? '#FEF3C7')
+        : '#ffffff';
     return (
-      <g stroke={timed ? '#15803D' : stroke} strokeWidth={1.5} fill="none">
+      <g stroke={activeStroke} strokeWidth={1.5} fill="none">
         <line x1={0} y1={-20} x2={0} y2={-9} />
         <line x1={0} y1={9} x2={0} y2={20} />
         <rect
@@ -110,11 +138,11 @@ export const COIL_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
           y={-9}
           width={30}
           height={18}
-          fill={active ? '#BBF7D0' : timed ? '#FEF3C7' : '#ffffff'}
+          fill={activeFill}
         />
         {/* Left compartment solid black (IEC off-delay) */}
         <rect x={-15} y={-9} width={8} height={18} fill={stroke} />
-        {sim?.timer && renderTimerOverlay(sim.timer)}
+        {sim?.timer && renderTimerOverlay(sim.timer, trackColor)}
       </g>
     );
   },
