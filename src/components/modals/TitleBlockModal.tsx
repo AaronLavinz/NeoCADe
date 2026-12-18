@@ -46,7 +46,7 @@ export function TitleBlockModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) {
           setOpen(false);
@@ -55,14 +55,14 @@ export function TitleBlockModal() {
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-lg rounded-md border border-slate-300 bg-white shadow-xl"
+        className="w-full max-w-lg overflow-hidden rounded-md border border-zinc-300 bg-white shadow-xl"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 bg-emerald-800 px-4 py-2.5 text-white">
+        <div className="flex items-center justify-between border-b-2 border-amber-600/80 bg-zinc-900 px-4 py-2.5 text-zinc-100">
           <h2 className="text-sm font-semibold">{t('modals.titleBlock.heading')}</h2>
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="rounded px-1.5 text-sm hover:bg-emerald-700"
+            className="rounded px-1.5 text-sm text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white"
           >
             ✕
           </button>
@@ -70,99 +70,99 @@ export function TitleBlockModal() {
 
         <div className="grid grid-cols-2 gap-3 p-4 text-xs">
           <label className="col-span-2 flex flex-col gap-1">
-            <span className="font-medium text-slate-700">{t('modals.titleBlock.title')}</span>
+            <span className="font-medium text-zinc-700">{t('modals.titleBlock.title')}</span>
             <input
               type="text"
               maxLength={160}
               value={form.title}
               onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-              className="rounded border border-slate-300 px-2 py-1.5 focus:border-emerald-600 focus:outline-none"
+              className="rounded border border-zinc-300 px-2 py-1.5 focus:border-amber-600 focus:outline-none"
             />
           </label>
 
           <label className="col-span-2 flex flex-col gap-1">
-            <span className="font-medium text-slate-700">{t('modals.titleBlock.entity')}</span>
+            <span className="font-medium text-zinc-700">{t('modals.titleBlock.entity')}</span>
             <input
               type="text"
               maxLength={120}
               value={form.entity}
               onChange={(e) => setForm((f) => ({ ...f, entity: e.target.value }))}
-              className="rounded border border-slate-300 px-2 py-1.5 focus:border-emerald-600 focus:outline-none"
+              className="rounded border border-zinc-300 px-2 py-1.5 focus:border-amber-600 focus:outline-none"
             />
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="font-medium text-slate-700">{t('modals.titleBlock.drawnBy')}</span>
+            <span className="font-medium text-zinc-700">{t('modals.titleBlock.drawnBy')}</span>
             <input
               type="text"
               maxLength={80}
               value={form.drawnBy}
               onChange={(e) => setForm((f) => ({ ...f, drawnBy: e.target.value }))}
-              className="rounded border border-slate-300 px-2 py-1.5 focus:border-emerald-600 focus:outline-none"
+              className="rounded border border-zinc-300 px-2 py-1.5 focus:border-amber-600 focus:outline-none"
             />
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="font-medium text-slate-700">{t('modals.titleBlock.checkedBy')}</span>
+            <span className="font-medium text-zinc-700">{t('modals.titleBlock.checkedBy')}</span>
             <input
               type="text"
               maxLength={80}
               value={form.checkedBy}
               onChange={(e) => setForm((f) => ({ ...f, checkedBy: e.target.value }))}
-              className="rounded border border-slate-300 px-2 py-1.5 focus:border-emerald-600 focus:outline-none"
+              className="rounded border border-zinc-300 px-2 py-1.5 focus:border-amber-600 focus:outline-none"
             />
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="font-medium text-slate-700">{t('modals.titleBlock.date')}</span>
+            <span className="font-medium text-zinc-700">{t('modals.titleBlock.date')}</span>
             <input
               type="text"
               maxLength={32}
               value={form.date}
               onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
-              className="rounded border border-slate-300 px-2 py-1.5 font-mono focus:border-emerald-600 focus:outline-none"
+              className="rounded border border-zinc-300 px-2 py-1.5 font-mono focus:border-amber-600 focus:outline-none"
             />
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="font-medium text-slate-700">{t('modals.titleBlock.firm')}</span>
+            <span className="font-medium text-zinc-700">{t('modals.titleBlock.firm')}</span>
             <input
               type="text"
               maxLength={80}
               value={form.firm}
               onChange={(e) => setForm((f) => ({ ...f, firm: e.target.value }))}
-              className="rounded border border-slate-300 px-2 py-1.5 focus:border-emerald-600 focus:outline-none"
+              className="rounded border border-zinc-300 px-2 py-1.5 focus:border-amber-600 focus:outline-none"
             />
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="font-medium text-slate-700">{t('modals.titleBlock.fileName')}</span>
+            <span className="font-medium text-zinc-700">{t('modals.titleBlock.fileName')}</span>
             <input
               type="text"
               maxLength={120}
               value={form.fileName}
               onChange={(e) => setForm((f) => ({ ...f, fileName: e.target.value }))}
-              className="rounded border border-slate-300 px-2 py-1.5 font-mono focus:border-emerald-600 focus:outline-none"
+              className="rounded border border-zinc-300 px-2 py-1.5 font-mono focus:border-amber-600 focus:outline-none"
             />
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="font-medium text-slate-700">{t('modals.titleBlock.sheetNumber')}</span>
+            <span className="font-medium text-zinc-700">{t('modals.titleBlock.sheetNumber')}</span>
             <input
               type="text"
               maxLength={24}
               value={form.sheetNumber}
               onChange={(e) => setForm((f) => ({ ...f, sheetNumber: e.target.value }))}
-              className="rounded border border-slate-300 px-2 py-1.5 focus:border-emerald-600 focus:outline-none"
+              className="rounded border border-zinc-300 px-2 py-1.5 focus:border-amber-600 focus:outline-none"
             />
           </label>
 
           <label className="col-span-2 flex flex-col gap-1">
-            <span className="font-medium text-slate-700">{t('modals.titleBlock.sheetFormat')}</span>
+            <span className="font-medium text-zinc-700">{t('modals.titleBlock.sheetFormat')}</span>
             <select
               value={format}
               onChange={(e) => setFormat(e.target.value as SheetFormat)}
-              className="rounded border border-slate-300 bg-white px-2 py-1.5 focus:border-emerald-600 focus:outline-none"
+              className="rounded border border-zinc-300 bg-white px-2 py-1.5 focus:border-amber-600 focus:outline-none"
             >
               <option value="A4_LANDSCAPE">{t('sheet.formats.A4_LANDSCAPE')}</option>
               <option value="A4_PORTRAIT">{t('sheet.formats.A4_PORTRAIT')}</option>
@@ -171,17 +171,17 @@ export function TitleBlockModal() {
           </label>
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-xs">
+        <div className="flex justify-end gap-2 border-t border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs">
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="rounded border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100"
+            className="rounded border border-zinc-300 bg-white px-3 py-1.5 font-medium text-zinc-700 transition-colors hover:bg-zinc-100"
           >
             {t('modals.titleBlock.cancel')}
           </button>
           <button
             type="submit"
-            className="rounded bg-emerald-700 px-3 py-1.5 font-medium text-white hover:bg-emerald-800"
+            className="rounded bg-zinc-900 px-3 py-1.5 font-medium text-white transition-colors hover:bg-zinc-800"
           >
             {t('modals.titleBlock.save')}
           </button>

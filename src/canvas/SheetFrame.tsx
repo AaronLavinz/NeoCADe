@@ -11,7 +11,7 @@ interface SheetFrameProps {
   readonly onEditTitleBlock: () => void;
 }
 
-const FRAME_GREEN = '#15803D';
+const FRAME_COLOR = '#52525B';
 
 export const SheetFrame = memo(function SheetFrame({
   format,
@@ -57,7 +57,7 @@ export const SheetFrame = memo(function SheetFrame({
         y={4}
         width={width}
         height={height}
-        fill="#0F172A"
+        fill="#18181B"
         fillOpacity={0.14}
         className="neocade-no-print"
       />
@@ -67,7 +67,7 @@ export const SheetFrame = memo(function SheetFrame({
         width={width}
         height={height}
         fill="#FFFFFF"
-        stroke={FRAME_GREEN}
+        stroke={FRAME_COLOR}
         strokeWidth={1.6}
       />
 
@@ -81,7 +81,7 @@ export const SheetFrame = memo(function SheetFrame({
               height={GRID_STEP}
               patternUnits="userSpaceOnUse"
             >
-              <circle cx={0} cy={0} r={0.75} fill="#94A3B8" fillOpacity={0.55} />
+              <circle cx={0} cy={0} r={0.75} fill="#A1A1AA" fillOpacity={0.55} />
             </pattern>
           </defs>
           <rect
@@ -102,7 +102,7 @@ export const SheetFrame = memo(function SheetFrame({
         width={innerW}
         height={innerH}
         fill="none"
-        stroke={FRAME_GREEN}
+        stroke={FRAME_COLOR}
         strokeWidth={1.4}
       />
 
@@ -114,13 +114,13 @@ export const SheetFrame = memo(function SheetFrame({
           <g key={`col-${col}`}>
             {idx > 0 && (
               <>
-                <line x1={x} y1={0} x2={x} y2={innerY} stroke={FRAME_GREEN} strokeWidth={0.8} />
+                <line x1={x} y1={0} x2={x} y2={innerY} stroke={FRAME_COLOR} strokeWidth={0.8} />
                 <line
                   x1={x}
                   y1={innerY + innerH}
                   x2={x}
                   y2={height}
-                  stroke={FRAME_GREEN}
+                  stroke={FRAME_COLOR}
                   strokeWidth={0.8}
                 />
               </>
@@ -131,7 +131,7 @@ export const SheetFrame = memo(function SheetFrame({
               textAnchor="middle"
               fontSize={9}
               fontWeight={600}
-              fill={FRAME_GREEN}
+              fill={FRAME_COLOR}
               fontFamily="sans-serif"
             >
               {col}
@@ -142,7 +142,7 @@ export const SheetFrame = memo(function SheetFrame({
               textAnchor="middle"
               fontSize={9}
               fontWeight={600}
-              fill={FRAME_GREEN}
+              fill={FRAME_COLOR}
               fontFamily="sans-serif"
             >
               {col}
@@ -159,13 +159,13 @@ export const SheetFrame = memo(function SheetFrame({
           <g key={`row-${row}`}>
             {idx > 0 && (
               <>
-                <line x1={0} y1={y} x2={innerX} y2={y} stroke={FRAME_GREEN} strokeWidth={0.8} />
+                <line x1={0} y1={y} x2={innerX} y2={y} stroke={FRAME_COLOR} strokeWidth={0.8} />
                 <line
                   x1={innerX + innerW}
                   y1={y}
                   x2={width}
                   y2={y}
-                  stroke={FRAME_GREEN}
+                  stroke={FRAME_COLOR}
                   strokeWidth={0.8}
                 />
               </>
@@ -176,7 +176,7 @@ export const SheetFrame = memo(function SheetFrame({
               textAnchor="middle"
               fontSize={9}
               fontWeight={600}
-              fill={FRAME_GREEN}
+              fill={FRAME_COLOR}
               fontFamily="sans-serif"
             >
               {row}
@@ -187,7 +187,7 @@ export const SheetFrame = memo(function SheetFrame({
               textAnchor="middle"
               fontSize={9}
               fontWeight={600}
-              fill={FRAME_GREEN}
+              fill={FRAME_COLOR}
               fontFamily="sans-serif"
             >
               {row}
@@ -197,7 +197,7 @@ export const SheetFrame = memo(function SheetFrame({
       })}
 
       {/* IEC centering marks */}
-      <g stroke={FRAME_GREEN} strokeWidth={1.6}>
+      <g stroke={FRAME_COLOR} strokeWidth={1.6}>
         <line x1={width / 2} y1={0} x2={width / 2} y2={innerY + 4} />
         <line x1={width / 2} y1={height} x2={width / 2} y2={height - margin - 4} />
         <line x1={0} y1={height / 2} x2={innerX + 4} y2={height / 2} />
@@ -222,14 +222,14 @@ export const SheetFrame = memo(function SheetFrame({
           y={tbY}
           width={tbW}
           height={tbH}
-          fill="#F8FAFC"
-          stroke={FRAME_GREEN}
+          fill="#FAFAFA"
+          stroke={FRAME_COLOR}
           strokeWidth={1.3}
         />
 
         {/* Horizontal divider */}
-        <line x1={tbX} y1={midY} x2={c4} y2={midY} stroke={FRAME_GREEN} strokeWidth={0.9} />
-        <line x1={c5} y1={midY} x2={c6} y2={midY} stroke={FRAME_GREEN} strokeWidth={0.9} />
+        <line x1={tbX} y1={midY} x2={c4} y2={midY} stroke={FRAME_COLOR} strokeWidth={0.9} />
+        <line x1={c5} y1={midY} x2={c6} y2={midY} stroke={FRAME_COLOR} strokeWidth={0.9} />
 
         {/* Vertical dividers */}
         {[c1, c2, c3, c4, c5, c6].map((x, i) => (
@@ -239,45 +239,45 @@ export const SheetFrame = memo(function SheetFrame({
             y1={tbY}
             x2={x}
             y2={tbY + tbH}
-            stroke={FRAME_GREEN}
+            stroke={FRAME_COLOR}
             strokeWidth={0.9}
           />
         ))}
 
         {/* Row 1 & 2 left labels */}
-        <text x={tbX + 5} y={tbY + 17} fontSize={7.5} fontWeight={600} fill={FRAME_GREEN} fontFamily="sans-serif">
+        <text x={tbX + 5} y={tbY + 17} fontSize={7.5} fontWeight={600} fill={FRAME_COLOR} fontFamily="sans-serif">
           {t('sheet.titleBlock.drawnBy')}
         </text>
-        <text x={tbX + 5} y={midY + 17} fontSize={7.5} fontWeight={600} fill={FRAME_GREEN} fontFamily="sans-serif">
+        <text x={tbX + 5} y={midY + 17} fontSize={7.5} fontWeight={600} fill={FRAME_COLOR} fontFamily="sans-serif">
           {t('sheet.titleBlock.checkedBy')}
         </text>
 
         {/* Date */}
-        <text x={c1 + 4} y={tbY + 9} fontSize={6.5} fill="#475569" fontFamily="sans-serif">
+        <text x={c1 + 4} y={tbY + 9} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
           {t('sheet.titleBlock.date')}
         </text>
-        <text x={c1 + 4} y={tbY + 21} fontSize={8} fill="#0F172A" fontFamily="monospace">
+        <text x={c1 + 4} y={tbY + 21} fontSize={8} fill="#18181B" fontFamily="monospace">
           {titleBlock.date}
         </text>
 
         {/* Drawn by / Checked by values */}
-        <text x={c2 + 5} y={tbY + 17} fontSize={8.5} fill="#0F172A" fontFamily="sans-serif">
+        <text x={c2 + 5} y={tbY + 17} fontSize={8.5} fill="#18181B" fontFamily="sans-serif">
           {titleBlock.drawnBy}
         </text>
-        <text x={c2 + 5} y={midY + 17} fontSize={8.5} fill="#0F172A" fontFamily="sans-serif">
+        <text x={c2 + 5} y={midY + 17} fontSize={8.5} fill="#18181B" fontFamily="sans-serif">
           {titleBlock.checkedBy}
         </text>
 
         {/* Signatures */}
-        <text x={c3 + 4} y={tbY + 9} fontSize={6.5} fill="#475569" fontFamily="sans-serif">
+        <text x={c3 + 4} y={tbY + 9} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
           {t('sheet.titleBlock.firm')}
         </text>
-        <text x={c3 + 4} y={tbY + 21} fontSize={8} fill="#0F172A" fontFamily="sans-serif">
+        <text x={c3 + 4} y={tbY + 21} fontSize={8} fill="#18181B" fontFamily="sans-serif">
           {titleBlock.firm}
         </text>
 
         {/* Entity */}
-        <text x={c4 + 5} y={tbY + 10} fontSize={6.5} fill="#475569" fontFamily="sans-serif">
+        <text x={c4 + 5} y={tbY + 10} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
           {t('sheet.titleBlock.entity')}
         </text>
         <text
@@ -286,28 +286,28 @@ export const SheetFrame = memo(function SheetFrame({
           textAnchor="middle"
           fontSize={10.5}
           fontWeight={700}
-          fill="#0F172A"
+          fill="#18181B"
           fontFamily="sans-serif"
         >
           {titleBlock.entity}
         </text>
 
         {/* Title (top) & File (bottom) */}
-        <text x={c5 + 5} y={tbY + 9} fontSize={6.5} fill="#475569" fontFamily="sans-serif">
+        <text x={c5 + 5} y={tbY + 9} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
           {t('sheet.titleBlock.title')}
         </text>
-        <text x={c5 + 5} y={tbY + 21} fontSize={8.5} fontWeight={700} fill="#0F172A" fontFamily="sans-serif">
+        <text x={c5 + 5} y={tbY + 21} fontSize={8.5} fontWeight={700} fill="#18181B" fontFamily="sans-serif">
           {titleBlock.title}
         </text>
-        <text x={c5 + 5} y={midY + 9} fontSize={6.5} fill="#475569" fontFamily="sans-serif">
+        <text x={c5 + 5} y={midY + 9} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
           {t('sheet.titleBlock.fileName')}
         </text>
-        <text x={c5 + 5} y={midY + 21} fontSize={7.5} fill="#334155" fontFamily="monospace">
+        <text x={c5 + 5} y={midY + 21} fontSize={7.5} fill="#3F3F46" fontFamily="monospace">
           {titleBlock.fileName}
         </text>
 
         {/* Sheet number */}
-        <text x={c6 + 5} y={tbY + 10} fontSize={6.5} fill="#475569" fontFamily="sans-serif">
+        <text x={c6 + 5} y={tbY + 10} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
           {t('sheet.titleBlock.sheetNumber')}
         </text>
         <text
@@ -316,7 +316,7 @@ export const SheetFrame = memo(function SheetFrame({
           textAnchor="middle"
           fontSize={9.5}
           fontWeight={700}
-          fill="#0F172A"
+          fill="#18181B"
           fontFamily="sans-serif"
         >
           {titleBlock.sheetNumber}

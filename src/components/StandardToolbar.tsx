@@ -30,11 +30,11 @@ function ToolBtn({
   onClick,
   children,
 }: ToolBtnProps) {
-  let colorClass = 'text-slate-700 hover:bg-slate-200 border-transparent';
+  let colorClass = 'text-zinc-700 hover:bg-zinc-200 border-transparent';
   if (disabled) {
-    colorClass = 'text-slate-400 cursor-not-allowed border-transparent';
+    colorClass = 'text-zinc-400 cursor-not-allowed border-transparent';
   } else if (active) {
-    colorClass = 'bg-emerald-100 text-emerald-900 border-emerald-500';
+    colorClass = 'bg-amber-50 text-amber-950 border-amber-600/75';
   }
 
   return (
@@ -51,7 +51,7 @@ function ToolBtn({
 }
 
 function Divider() {
-  return <div className="mx-1 h-4 w-px bg-slate-300" />;
+  return <div className="mx-1 h-4 w-px bg-zinc-300" />;
 }
 
 export function StandardToolbar() {
@@ -77,7 +77,7 @@ export function StandardToolbar() {
   const planned = (phase: number) => ` (${t('app.plannedForPhase', { phase })})`;
 
   return (
-    <div className="flex h-8 items-center gap-0.5 overflow-x-auto border-b border-slate-300 bg-slate-50 px-1.5 select-none">
+    <div className="flex h-8 items-center gap-0.5 overflow-x-auto border-b border-zinc-300 bg-zinc-50 px-1.5 select-none">
       {/* File group */}
       <ToolBtn
         title={t('toolbar.new')}

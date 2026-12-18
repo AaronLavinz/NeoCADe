@@ -24,7 +24,7 @@ export function ToastBanner() {
       ? 'border-rose-300 bg-rose-50 text-rose-900'
       : toast.kind === 'success'
         ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-        : 'border-slate-300 bg-white text-slate-800';
+        : 'border-zinc-300 bg-white text-zinc-800';
 
   return (
     <div className="pointer-events-none fixed bottom-9 right-4 z-50">

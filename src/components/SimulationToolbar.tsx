@@ -30,12 +30,12 @@ function SimBtn({
 }: SimBtnProps) {
   let colorClass = paused
     ? 'text-amber-900 hover:bg-amber-200/70 border-transparent'
-    : 'text-slate-700 hover:bg-emerald-100/80 border-transparent';
+    : 'text-zinc-700 hover:bg-emerald-100/80 border-transparent';
 
   if (disabled) {
     colorClass = paused
       ? 'text-amber-900/40 cursor-not-allowed border-transparent'
-      : 'text-slate-400 cursor-not-allowed border-transparent';
+      : 'text-zinc-400 cursor-not-allowed border-transparent';
   } else if (variant === 'pause') {
     colorClass = 'bg-amber-100 text-amber-900 border-amber-400 hover:bg-amber-200/80';
   } else if (variant === 'resume') {
@@ -148,7 +148,7 @@ export function SimulationToolbar() {
       {/* Speed selector */}
       <label
         className={`flex items-center gap-1 px-1 text-[11px] font-medium ${
-          isPaused ? 'text-amber-900' : 'text-slate-700'
+          isPaused ? 'text-amber-900' : 'text-zinc-700'
         }`}
       >
         <span>{t('simBar.speed')}</span>
@@ -162,7 +162,7 @@ export function SimulationToolbar() {
               setSpeed(parsed);
             }
           }}
-          className={`h-6 rounded border bg-white px-1.5 font-mono text-[11px] font-semibold text-slate-800 focus:outline-none ${
+          className={`h-6 rounded border bg-white px-1.5 font-mono text-[11px] font-semibold text-zinc-800 focus:outline-none ${
             isPaused
               ? 'border-amber-400 focus:border-amber-600'
               : 'border-emerald-300 focus:border-emerald-600'

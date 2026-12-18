@@ -24,7 +24,7 @@ export function RightColorPalette() {
   return (
     <aside
       title={t('palette.title')}
-      className="flex w-9 flex-col items-center gap-1 border-l border-slate-300 bg-slate-100 py-1.5 select-none"
+      className="flex w-9 flex-col items-center gap-1 border-l border-zinc-300 bg-zinc-100 py-1.5 select-none"
     >
       {PALETTE_COLORS.map((hex) => {
         const selected = activeColor === hex;
@@ -36,15 +36,15 @@ export function RightColorPalette() {
             onClick={() => setActiveColor(hex)}
             className={`h-5 w-5 rounded-xs border transition-transform ${
               selected
-                ? 'scale-110 border-slate-900 ring-1 ring-emerald-500'
-                : 'border-slate-400 hover:scale-105'
+                ? 'scale-110 border-zinc-900 ring-1 ring-amber-600'
+                : 'border-zinc-400 hover:scale-105'
             }`}
             style={{ backgroundColor: hex }}
           />
         );
       })}
 
-      <div className="my-1 h-px w-6 bg-slate-300" />
+      <div className="my-1 h-px w-6 bg-zinc-300" />
 
       {([1, 2, 3] as const).map((w) => {
         const key =
@@ -61,8 +61,8 @@ export function RightColorPalette() {
             onClick={() => setStrokeWidth(w)}
             className={`flex h-6 w-7 items-center justify-center rounded border ${
               strokeWidth === w
-                ? 'border-emerald-600 bg-emerald-100'
-                : 'border-transparent hover:border-slate-300 hover:bg-white'
+                ? 'border-amber-600/80 bg-amber-50'
+                : 'border-transparent hover:border-zinc-300 hover:bg-white'
             }`}
           >
             <svg viewBox="0 0 20 8" className="h-2 w-5">
@@ -78,8 +78,8 @@ export function RightColorPalette() {
         onClick={toggleDashedStroke}
         className={`flex h-6 w-7 items-center justify-center rounded border ${
           dashedStroke
-            ? 'border-emerald-600 bg-emerald-100'
-            : 'border-transparent hover:border-slate-300 hover:bg-white'
+            ? 'border-amber-600/80 bg-amber-50'
+            : 'border-transparent hover:border-zinc-300 hover:bg-white'
         }`}
       >
         <svg viewBox="0 0 20 8" className="h-2 w-5">

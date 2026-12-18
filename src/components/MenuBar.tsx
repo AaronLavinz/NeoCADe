@@ -17,6 +17,7 @@ import {
   openDocumentAction,
   saveDocumentAction,
 } from '../store/fileActions';
+import logoIconUrl from '../assets/logo.svg';
 
 type MenuId = 'file' | 'edit' | 'draw' | 'mode' | 'view' | 'bars' | 'window' | 'help';
 
@@ -185,17 +186,28 @@ export function MenuBar() {
   return (
     <header
       ref={barRef}
-      className="flex h-7 items-center justify-between border-b border-slate-300 bg-slate-100 px-1.5 text-xs select-none"
+      className="flex h-7 items-center justify-between border-b border-zinc-300 bg-zinc-100 px-1.5 text-xs select-none"
     >
       <div className="flex items-center gap-0.5">
-        {/* Compact NeoCADe IEC icon */}
-        <div className="mr-1.5 flex items-center gap-1 font-bold text-emerald-800">
-          <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true">
-            <rect x={1} y={1} width={18} height={18} rx={3} fill="#15803D" />
-            <path d="M5 14 L5 6 L10 12 L15 6 L15 14" stroke="#FFFFFF" strokeWidth={1.8} fill="none" />
-          </svg>
-          <span className="hidden sm:inline">{t('app.name')}</span>
-        </div>
+        {/* NeoCADe brand mark */}
+        <button
+          type="button"
+          onClick={() => setAboutModalOpen(true)}
+          title={t('menuItems.about')}
+          className="mr-1.5 flex items-center gap-1.5 rounded px-1 py-0.5 transition-colors hover:bg-zinc-200/80"
+        >
+          <img
+            src={logoIconUrl}
+            alt=""
+            aria-hidden="true"
+            className="h-[18px] w-[18px] shrink-0"
+          />
+          <span className="hidden text-xs font-extrabold tracking-tight sm:inline">
+            <span className="text-zinc-800">Neo</span>
+            <span className="text-amber-600">CAD</span>
+            <span className="text-zinc-500">e</span>
+          </span>
+        </button>
 
         {menuOrder.map((menuId) => {
           const isOpen = openMenu === menuId;
@@ -209,18 +221,20 @@ export function MenuBar() {
                     setOpenMenu(menuId);
                   }
                 }}
-                className={`rounded px-2 py-0.5 text-slate-800 transition-colors ${
-                  isOpen ? 'bg-emerald-700 text-white' : 'hover:bg-slate-200'
+                className={`rounded px-2 py-0.5 transition-colors ${
+                  isOpen
+                    ? 'bg-zinc-800 text-white'
+                    : 'text-zinc-800 hover:bg-zinc-200'
                 }`}
               >
                 {t(`menu.${menuId}`)}
               </button>
 
               {isOpen && (
-                <div className="absolute left-0 top-full z-50 mt-0.5 min-w-56 rounded border border-slate-300 bg-white py-1 shadow-lg">
+                <div className="absolute left-0 top-full z-50 mt-0.5 min-w-56 rounded border border-zinc-300 bg-white py-1 shadow-lg">
                   {menus[menuId].map((entry, idx) => {
                     if (entry.kind === 'separator') {
-                      return <div key={`sep-${idx}`} className="my-1 border-t border-slate-200" />;
+                      return <div key={`sep-${idx}`} className="my-1 border-t border-zinc-200" />;
                     }
                     return (
                       <button
@@ -231,18 +245,18 @@ export function MenuBar() {
                         onClick={entry.onClick}
                         className={`flex w-full items-center justify-between px-3 py-1 text-left text-xs ${
                           entry.disabled
-                            ? 'cursor-not-allowed text-slate-400'
-                            : 'text-slate-800 hover:bg-emerald-50 hover:text-emerald-900'
+                            ? 'cursor-not-allowed text-zinc-400'
+                            : 'text-zinc-800 hover:bg-amber-50 hover:text-zinc-950'
                         }`}
                       >
                         <span className="flex items-center gap-2">
-                          <span className="inline-block w-3 text-center text-emerald-700">
+                          <span className="inline-block w-3 text-center text-amber-700">
                             {entry.checked ? '✓' : ''}
                           </span>
                           <span>{entry.label}</span>
                         </span>
                         {entry.shortcut && (
-                          <span className="ml-4 font-mono text-[10px] text-slate-400">
+                          <span className="ml-4 font-mono text-[10px] text-zinc-400">
                             {entry.shortcut}
                           </span>
                         )}
@@ -262,7 +276,7 @@ export function MenuBar() {
           type="button"
           onClick={() => setLocale(locale === 'es' ? 'en' : 'es')}
           title={t('menuItems.language')}
-          className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 hover:bg-slate-50"
+          className="rounded border border-zinc-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-700 hover:border-amber-600/60 hover:bg-amber-50/60 hover:text-zinc-900"
         >
           {locale.toUpperCase()}
         </button>

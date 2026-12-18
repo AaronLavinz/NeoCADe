@@ -110,7 +110,7 @@ export function CategoryToolbar() {
   const setActiveCategory = useUiStore((s) => s.setActiveCategory);
 
   return (
-    <div className="flex h-10 items-center gap-0.5 overflow-x-auto border-b border-slate-300 bg-slate-100 px-1.5 select-none">
+    <div className="flex h-10 items-center gap-0.5 overflow-x-auto border-b border-zinc-300 bg-zinc-100 px-1.5 select-none">
       {CATALOG_CATEGORIES.map((cat) => {
         const isActive = activeCategory === cat.id;
         const label = t(cat.labelKey);
@@ -122,7 +122,7 @@ export function CategoryToolbar() {
         return (
           <div key={cat.id} className="flex items-center">
             {cat.groupDividerBefore && (
-              <div className="mx-1 h-6 w-px bg-slate-300" />
+              <div className="mx-1 h-6 w-px bg-zinc-300" />
             )}
             <button
               type="button"
@@ -136,10 +136,10 @@ export function CategoryToolbar() {
               }}
               className={`flex h-8 min-w-11 flex-col items-center justify-center rounded border px-1.5 transition-colors ${
                 !cat.enabled
-                  ? 'cursor-not-allowed border-transparent text-slate-400 opacity-55'
+                  ? 'cursor-not-allowed border-transparent text-zinc-400 opacity-55'
                   : isActive
-                    ? 'border-emerald-600 bg-emerald-50 text-emerald-900 shadow-2xs'
-                    : 'border-transparent text-slate-700 hover:border-slate-300 hover:bg-white'
+                    ? 'border-amber-600/80 bg-amber-50 text-amber-950 shadow-2xs'
+                    : 'border-transparent text-zinc-700 hover:border-zinc-300 hover:bg-white'
               }`}
             >
               {renderCategoryIcon(cat.id)}

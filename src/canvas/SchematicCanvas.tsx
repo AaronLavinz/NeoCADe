@@ -713,7 +713,7 @@ export function SchematicCanvas() {
           fitToSheet(metrics.width, metrics.height);
         }
       }}
-      className={`relative flex-1 overflow-hidden bg-slate-300/80 select-none ${cursorClass}`}
+      className={`relative flex-1 overflow-hidden bg-zinc-300/75 select-none ${cursorClass}`}
     >
       <svg
         className="h-full w-full block"

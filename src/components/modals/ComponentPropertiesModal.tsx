@@ -87,7 +87,7 @@ export function ComponentPropertiesModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) {
           setEditingId(null);
@@ -96,31 +96,31 @@ export function ComponentPropertiesModal() {
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md rounded-md border border-slate-300 bg-white shadow-xl"
+        className="w-full max-w-md overflow-hidden rounded-md border border-zinc-300 bg-white shadow-xl"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 bg-emerald-800 px-4 py-2.5 text-white">
+        <div className="flex items-center justify-between border-b-2 border-amber-600/80 bg-zinc-900 px-4 py-2.5 text-zinc-100">
           <h2 className="text-sm font-semibold">
             {t('modals.componentProps.heading')}
           </h2>
           <button
             type="button"
             onClick={() => setEditingId(null)}
-            className="rounded px-1.5 text-sm hover:bg-emerald-700"
+            className="rounded px-1.5 text-sm text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white"
           >
             ✕
           </button>
         </div>
 
         <div className="flex flex-col gap-3 p-4 text-xs">
-          <div className="flex items-center justify-between rounded bg-slate-100 px-2.5 py-1.5 text-slate-700">
+          <div className="flex items-center justify-between rounded bg-zinc-100 px-2.5 py-1.5 text-zinc-700">
             <span className="font-medium">{t('modals.componentProps.type')}</span>
-            <span className="font-mono font-semibold text-slate-900">
+            <span className="font-mono font-semibold text-zinc-900">
               {catalogEntry ? t(catalogEntry.labelKey) : component.type}
             </span>
           </div>
 
           <label className="flex flex-col gap-1">
-            <span className="font-medium text-slate-700">
+            <span className="font-medium text-zinc-700">
               {t('modals.componentProps.tag')}
             </span>
             <input
@@ -130,13 +130,13 @@ export function ComponentPropertiesModal() {
               value={tag}
               placeholder={t('modals.componentProps.tagPlaceholder')}
               onChange={(e) => setTag(e.target.value)}
-              className="rounded border border-slate-300 px-2 py-1.5 font-mono text-sm font-semibold focus:border-emerald-600 focus:outline-none"
+              className="rounded border border-zinc-300 px-2 py-1.5 font-mono text-sm font-semibold focus:border-amber-600 focus:outline-none"
             />
           </label>
 
           <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1">
-              <span className="font-medium text-slate-700">
+              <span className="font-medium text-zinc-700">
                 {t('modals.componentProps.rotation')}
               </span>
               <select
@@ -144,7 +144,7 @@ export function ComponentPropertiesModal() {
                 onChange={(e) =>
                   setRotation(Number.parseInt(e.target.value, 10) as Rotation)
                 }
-                className="rounded border border-slate-300 bg-white px-2 py-1.5 focus:border-emerald-600 focus:outline-none"
+                className="rounded border border-zinc-300 bg-white px-2 py-1.5 focus:border-amber-600 focus:outline-none"
               >
                 {ROTATION_OPTIONS.map((rot) => (
                   <option key={rot} value={rot}>
@@ -159,9 +159,9 @@ export function ComponentPropertiesModal() {
                 type="checkbox"
                 checked={mirrorX}
                 onChange={(e) => setMirrorX(e.target.checked)}
-                className="h-3.5 w-3.5 accent-emerald-700"
+                className="h-3.5 w-3.5 accent-amber-700"
               />
-              <span className="font-medium text-slate-700">
+              <span className="font-medium text-zinc-700">
                 {t('modals.componentProps.mirrorX')}
               </span>
             </label>
@@ -169,7 +169,7 @@ export function ComponentPropertiesModal() {
 
           {isTimer && (
             <label className="flex flex-col gap-1">
-              <span className="font-medium text-slate-700">
+              <span className="font-medium text-zinc-700">
                 {t('modals.componentProps.delaySec')}
               </span>
               <input
@@ -179,20 +179,20 @@ export function ComponentPropertiesModal() {
                 step={0.5}
                 value={delaySec}
                 onChange={(e) => setDelaySec(e.target.value)}
-                className="rounded border border-slate-300 px-2 py-1.5 font-mono focus:border-emerald-600 focus:outline-none"
+                className="rounded border border-zinc-300 px-2 py-1.5 font-mono focus:border-amber-600 focus:outline-none"
               />
             </label>
           )}
 
           {isLamp && (
             <label className="flex flex-col gap-1">
-              <span className="font-medium text-slate-700">
+              <span className="font-medium text-zinc-700">
                 {t('modals.componentProps.lampColor')}
               </span>
               <select
                 value={lampColor}
                 onChange={(e) => setLampColor(e.target.value)}
-                className="rounded border border-slate-300 bg-white px-2 py-1.5 focus:border-emerald-600 focus:outline-none"
+                className="rounded border border-zinc-300 bg-white px-2 py-1.5 focus:border-amber-600 focus:outline-none"
               >
                 {LAMP_COLOR_OPTIONS.map((c) => (
                   <option key={c} value={c}>
@@ -204,17 +204,17 @@ export function ComponentPropertiesModal() {
           )}
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-xs">
+        <div className="flex justify-end gap-2 border-t border-zinc-200 bg-zinc-50 px-4 py-2.5 text-xs">
           <button
             type="button"
             onClick={() => setEditingId(null)}
-            className="rounded border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100"
+            className="rounded border border-zinc-300 bg-white px-3 py-1.5 font-medium text-zinc-700 transition-colors hover:bg-zinc-100"
           >
             {t('modals.componentProps.cancel')}
           </button>
           <button
             type="submit"
-            className="rounded bg-emerald-700 px-3 py-1.5 font-medium text-white hover:bg-emerald-800"
+            className="rounded bg-zinc-900 px-3 py-1.5 font-medium text-white transition-colors hover:bg-zinc-800"
           >
             {t('modals.componentProps.save')}
           </button>

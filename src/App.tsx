@@ -583,7 +583,7 @@ export function App() {
   }, []);
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-200 text-slate-900">
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-zinc-200 text-zinc-900">
       <MenuBar />
       {simActive ? (
         <SimulationToolbar />

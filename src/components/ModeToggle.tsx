@@ -13,7 +13,7 @@ export function ModeToggle() {
         type="button"
         title={`${t('menuItems.modeEdit')} (F6)`}
         onClick={simStop}
-        className="inline-flex h-6 items-center gap-1 rounded border border-slate-300 bg-white px-2 text-[11px] font-medium text-slate-900 shadow-xs transition-colors select-none hover:bg-slate-50"
+        className="inline-flex h-6 items-center gap-1 rounded border border-zinc-300 bg-white px-2 text-[11px] font-medium text-zinc-900 shadow-xs transition-colors select-none hover:bg-zinc-50"
       >
         <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={1.5}>
           <path d="M11.5 2.5l2 2L5.5 12.5l-2.8.8.8-2.8 8-8z" />

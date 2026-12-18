@@ -133,7 +133,7 @@ export function LeftDrawingToolbar() {
   const setActiveTool = useUiStore((s) => s.setActiveTool);
 
   return (
-    <aside className="flex w-9 flex-col items-center gap-1 border-r border-slate-300 bg-slate-100 py-1.5 select-none">
+    <aside className="flex w-9 flex-col items-center gap-1 border-r border-zinc-300 bg-zinc-100 py-1.5 select-none">
       {LEFT_TOOLS.map((item) => {
         const active = isSameTool(activeTool, item.tool);
         return (
@@ -144,8 +144,8 @@ export function LeftDrawingToolbar() {
             onClick={() => setActiveTool(item.tool)}
             className={`flex h-7 w-7 items-center justify-center rounded border transition-colors ${
               active
-                ? 'border-emerald-600 bg-emerald-100 text-emerald-900'
-                : 'border-transparent text-slate-700 hover:border-slate-300 hover:bg-white'
+                ? 'border-amber-600/80 bg-amber-50 text-amber-950'
+                : 'border-transparent text-zinc-700 hover:border-zinc-300 hover:bg-white'
             }`}
           >
             {item.icon}

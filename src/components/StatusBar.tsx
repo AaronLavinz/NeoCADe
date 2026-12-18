@@ -38,7 +38,7 @@ export function StatusBar() {
   }
 
   let simBadgeLabel = t('statusBar.simStop');
-  let simBadgeClass = 'bg-slate-200 text-slate-700';
+  let simBadgeClass = 'bg-zinc-200 text-zinc-700';
   if (isFaultStop) {
     simBadgeLabel = t('statusBar.simFault');
     simBadgeClass = 'bg-rose-600 text-white';
@@ -51,30 +51,30 @@ export function StatusBar() {
   }
 
   return (
-    <footer className="flex h-6 items-center justify-between border-t border-slate-300 bg-slate-100 px-2 text-[11px] text-slate-700 select-none">
+    <footer className="flex h-6 items-center justify-between border-t border-zinc-300 bg-zinc-100 px-2 text-[11px] text-zinc-700 select-none">
       <div className="flex items-center gap-3 overflow-hidden font-mono">
         <span className="min-w-24 shrink-0">
           {t('statusBar.coords', { x: cursorGrid.x, y: cursorGrid.y })}
         </span>
-        <span className="h-3.5 w-px bg-slate-300" />
+        <span className="h-3.5 w-px bg-zinc-300" />
         <span className="min-w-20 shrink-0">
           {t('statusBar.zoom', { zoom: zoomPercent })}
         </span>
-        <span className="h-3.5 w-px bg-slate-300" />
+        <span className="h-3.5 w-px bg-zinc-300" />
         <span className="shrink-0">{t('statusBar.selection', { count: selectedCount })}</span>
-        <span className="h-3.5 w-px bg-slate-300" />
+        <span className="h-3.5 w-px bg-zinc-300" />
         <button
           type="button"
           onClick={toggleNavigationMode}
           title={t('statusBar.navModeTooltip')}
-          className="shrink-0 rounded border border-slate-300 bg-white px-1.5 py-0 font-sans text-[10px] font-medium text-slate-700 transition-colors hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-900"
+          className="shrink-0 rounded border border-zinc-300 bg-white px-1.5 py-0 font-sans text-[10px] font-medium text-zinc-700 transition-colors hover:border-amber-600/70 hover:bg-amber-50 hover:text-zinc-900"
         >
           {navigationMode === 'modern'
             ? t('statusBar.navModeModern')
             : t('statusBar.navModeClassic')}
         </button>
-        <span className="hidden h-3.5 w-px bg-slate-300 md:inline-block" />
-        <span className="hidden truncate text-slate-500 md:inline">
+        <span className="hidden h-3.5 w-px bg-zinc-300 md:inline-block" />
+        <span className="hidden truncate text-zinc-500 md:inline">
           {simActive
             ? t('statusBar.simInteractHint')
             : navigationMode === 'modern'
@@ -86,24 +86,24 @@ export function StatusBar() {
       <div className="flex shrink-0 items-center gap-2">
         {simActive && (
           <>
-            <span className="font-mono text-[10px] font-semibold text-slate-700">
+            <span className="font-mono text-[10px] font-semibold text-zinc-700">
               {t('statusBar.simTime', { sec: simSec })}
             </span>
-            <span className="h-3.5 w-px bg-slate-300" />
+            <span className="h-3.5 w-px bg-zinc-300" />
           </>
         )}
-        <span className="hidden rounded bg-slate-200 px-1.5 py-0.2 text-[10px] font-medium text-slate-700 sm:inline">
+        <span className="hidden rounded bg-zinc-200 px-1.5 py-0.2 text-[10px] font-medium text-zinc-700 sm:inline">
           {formatLabel}
         </span>
-        <span className="h-3.5 w-px bg-slate-300" />
+        <span className="h-3.5 w-px bg-zinc-300" />
         <span className={`max-w-72 truncate font-medium ${diagnosticClass}`} title={diagnosticText}>
           {diagnosticText}
         </span>
-        <span className="h-3.5 w-px bg-slate-300" />
-        <span className="font-medium text-slate-800">
+        <span className="h-3.5 w-px bg-zinc-300" />
+        <span className="font-medium text-zinc-800">
           {simActive ? t('statusBar.modeSimulate') : t('statusBar.modeEdit')}
         </span>
-        <span className="h-3.5 w-px bg-slate-300" />
+        <span className="h-3.5 w-px bg-zinc-300" />
         <span className={`rounded px-1.5 font-mono text-[10px] font-semibold ${simBadgeClass}`}>
           {simBadgeLabel}
         </span>

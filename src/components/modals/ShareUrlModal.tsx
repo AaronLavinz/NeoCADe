@@ -77,32 +77,32 @@ export function ShareUrlModal() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) {
           setOpen(false);
         }
       }}
     >
-      <div className="w-full max-w-xl rounded-md border border-slate-300 bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2.5">
-          <h2 className="text-sm font-semibold text-slate-900">
+      <div className="w-full max-w-xl overflow-hidden rounded-md border border-zinc-300 bg-white shadow-xl">
+        <div className="flex items-center justify-between border-b-2 border-amber-600/80 bg-zinc-900 px-4 py-2.5 text-zinc-100">
+          <h2 className="text-sm font-semibold text-white">
             {t('modals.shareUrl.heading')}
           </h2>
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="rounded px-1.5 py-0.5 text-slate-500 hover:bg-slate-200 hover:text-slate-900"
+            className="rounded px-1.5 py-0.5 text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white"
           >
             ✕
           </button>
         </div>
 
-        <div className="space-y-3 p-4 text-xs text-slate-700">
-          <p className="text-slate-600">{t('modals.shareUrl.description')}</p>
+        <div className="space-y-3 p-4 text-xs text-zinc-700">
+          <p className="text-zinc-600">{t('modals.shareUrl.description')}</p>
 
           <div>
-            <label className="mb-1 block font-medium text-slate-800">
+            <label className="mb-1 block font-medium text-zinc-800">
               {t('modals.shareUrl.urlLabel')}
             </label>
             <textarea
@@ -111,24 +111,24 @@ export function ShareUrlModal() {
               value={url}
               rows={4}
               onFocus={(e) => e.currentTarget.select()}
-              className="w-full rounded border border-slate-300 bg-slate-50 p-2 font-mono text-[11px] text-slate-800 focus:border-emerald-600 focus:outline-none"
+              className="w-full rounded border border-zinc-300 bg-zinc-50 p-2 font-mono text-[11px] text-zinc-800 focus:border-amber-600 focus:outline-none"
             />
             {error ? (
               <div className="mt-1 text-[11px] font-medium text-rose-700">{error}</div>
             ) : (
-              <div className="mt-1 text-[11px] text-slate-500">
+              <div className="mt-1 text-[11px] text-zinc-500">
                 {t('modals.shareUrl.sizeInfo', { chars: url.length })}
               </div>
             )}
           </div>
         </div>
 
-        <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-2.5">
+        <div className="flex items-center justify-between border-t border-zinc-200 bg-zinc-50 px-4 py-2.5">
           <a
             href={url || '#'}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            className="rounded border border-zinc-300 bg-white px-3 py-1 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100"
           >
             {t('modals.shareUrl.openTab')}
           </a>
@@ -140,14 +140,14 @@ export function ShareUrlModal() {
               onClick={() => {
                 void handleCopy();
               }}
-              className="rounded bg-emerald-700 px-3 py-1 text-xs font-medium text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded bg-zinc-900 px-3 py-1 text-xs font-medium text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {copied ? t('modals.shareUrl.copied') : t('modals.shareUrl.copy')}
             </button>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+              className="rounded border border-zinc-300 bg-white px-3 py-1 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100"
             >
               {t('modals.shareUrl.close')}
             </button>
