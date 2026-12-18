@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import type { ComponentInstance } from '../model/types';
 import { getCatalogEntry } from '../catalog/registry';
-import { getComponentBounds } from './geometry';
+import { getComponentBounds, getDefaultLabelOffset } from './geometry';
 
 interface ComponentItemProps {
   readonly component: ComponentInstance;
@@ -23,8 +23,9 @@ const ComponentItem = memo(function ComponentItem({
     component.mirrorX ? 'scale(-1 1)' : '',
   ].filter(Boolean);
 
-  const labelDx = component.labelOffset?.dx ?? -16;
-  const labelDy = component.labelOffset?.dy ?? 3;
+  const defaultLabel = getDefaultLabelOffset(entry.spec);
+  const labelDx = component.labelOffset?.dx ?? defaultLabel.dx;
+  const labelDy = component.labelOffset?.dy ?? defaultLabel.dy;
   const bounds = selected ? getComponentBounds(component) : null;
 
   return (
@@ -74,6 +75,10 @@ const ComponentItem = memo(function ComponentItem({
             fontSize={8}
             fontWeight={700}
             fill="#0F172A"
+            stroke="#FFFFFF"
+            strokeWidth={2.5}
+            strokeLinejoin="round"
+            paintOrder="stroke"
             fontFamily="monospace"
           >
             {component.tag}

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   findNearestPin,
+  getDefaultLabelOffset,
   hitTestSheet,
   normalizeRect,
   selectByMarquee,
 } from '../../src/canvas/geometry';
+import { getComponentSpec } from '../../src/model/componentSpecs';
 import type { SheetDocument } from '../../src/model/types';
 
 function makeTestSheet(): SheetDocument {
@@ -99,5 +101,24 @@ describe('Canvas geometry, hit-testing, marquee selection, and pin magnet', () =
 
     const tooFar = findNearestPin(sheet.components, { x: 120, y: 80 });
     expect(tooFar).toBeNull();
+  });
+
+  it('places default IEC labels cleanly to the left of multi-pole symbols and motors without overlap', () => {
+    const q1 = getDefaultLabelOffset(getComponentSpec('fuse_disconnector_3p')!);
+    const km1 = getDefaultLabelOffset(getComponentSpec('contactor_3p')!);
+    const f1 = getDefaultLabelOffset(getComponentSpec('thermal_relay_3p')!);
+    const qm1 = getDefaultLabelOffset(getComponentSpec('motor_breaker_3p')!);
+    const m1 = getDefaultLabelOffset(getComponentSpec('motor_3ph_3t')!);
+    const h1 = getDefaultLabelOffset(getComponentSpec('pilot_lamp')!);
+
+    // 3P poles extend to x = -20 (blades to -27, thermal box to -28, motor breaker trip to -34)
+    expect(q1.dx).toBeLessThanOrEqual(-30);
+    expect(km1.dx).toBeLessThanOrEqual(-30);
+    expect(f1.dx).toBeLessThanOrEqual(-32);
+    expect(qm1.dx).toBeLessThanOrEqual(-36);
+    // Motor circle has radius 18 (left edge at x = -18)
+    expect(m1.dx).toBeLessThanOrEqual(-22);
+    // 1P pilot lamp stays compact
+    expect(h1.dx).toBe(-16);
   });
 });

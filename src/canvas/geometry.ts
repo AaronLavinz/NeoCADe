@@ -3,6 +3,7 @@ import { getComponentWorldPins } from '../model/grid';
 import {
   GRID_STEP,
   type ComponentInstance,
+  type ComponentSpec,
   type GraphicAnnotation,
   type GridPoint,
   type JunctionNode,
@@ -56,6 +57,48 @@ export function rectsIntersect(a: WorldRect, b: WorldRect): boolean {
     a.minY <= b.maxY &&
     a.maxY >= b.minY
   );
+}
+
+export function getDefaultLabelOffset(spec: ComponentSpec): {
+  readonly dx: number;
+  readonly dy: number;
+} {
+  if (spec.role.kind === 'motor') {
+    return { dx: -24, dy: 3 };
+  }
+  if (spec.type === 'motor_breaker_3p') {
+    return { dx: -39, dy: 3 };
+  }
+  if (spec.type === 'thermal_relay_3p' || spec.type === 'switch_rotary_3p') {
+    return { dx: -33, dy: 3 };
+  }
+  if (spec.type === 'pushbutton_no_nc') {
+    return { dx: -27, dy: 3 };
+  }
+  if (spec.type === 'emergency_stop_nc') {
+    return { dx: -23, dy: 3 };
+  }
+  if (spec.type === 'coil_ton' || spec.type === 'coil_tof') {
+    return { dx: -19, dy: 3 };
+  }
+
+  let minPinX = 0;
+  for (const pin of spec.pins) {
+    if (pin.dx < minPinX) {
+      minPinX = pin.dx;
+    }
+  }
+
+  if (minPinX <= -20) {
+    return { dx: minPinX - 12, dy: 3 };
+  }
+  if (minPinX < 0) {
+    return { dx: minPinX - 16, dy: 3 };
+  }
+  if (spec.role.kind === 'manual_switch' || spec.role.kind === 'slave_contact') {
+    return { dx: -19, dy: 3 };
+  }
+  return { dx: -16, dy: 3 };
 }
 
 export function getComponentBounds(component: ComponentInstance): WorldRect {
