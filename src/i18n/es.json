@@ -81,6 +81,8 @@
     "flipH": "Voltear horizontal",
     "flipV": "Voltear vertical",
     "modeToggle": "Cambiar entre modo Edición y Simulación",
+    "editAction": "Editar",
+    "simulateAction": "Simular",
     "simPause": "Pausar simulación (F7)",
     "simResume": "Reanudar simulación (F7)",
     "simStep": "Avanzar 1 paso +50 ms (F8)",
@@ -214,7 +216,6 @@
     "filledRect": "Rectángulo relleno",
     "filledEllipse": "Elipse rellena",
     "fill": "Color de relleno",
-    "wire": "Cable ortogonal (W)",
     "text": "Texto (T)"
   },
   "palette": {

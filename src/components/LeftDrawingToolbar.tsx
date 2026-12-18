@@ -12,7 +12,6 @@ interface LeftToolDef {
     | 'drawTools.filledRect'
     | 'drawTools.filledEllipse'
     | 'drawTools.fill'
-    | 'drawTools.wire'
     | 'drawTools.text';
   readonly tool: ActiveTool;
   readonly icon: ReactNode;
@@ -91,16 +90,6 @@ const LEFT_TOOLS: readonly LeftToolDef[] = [
     ),
   },
   {
-    id: 'wire',
-    labelKey: 'drawTools.wire',
-    tool: { kind: 'wire', style: 'PHASE' },
-    icon: (
-      <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.5}>
-        <polyline points="2,13 8,13 8,3 14,3" />
-      </svg>
-    ),
-  },
-  {
     id: 'text',
     labelKey: 'drawTools.text',
     tool: { kind: 'draw', drawTool: 'text' },
@@ -120,9 +109,6 @@ function isSameTool(a: ActiveTool, b: ActiveTool): boolean {
   }
   if (a.kind === 'draw' && b.kind === 'draw') {
     return a.drawTool === b.drawTool;
-  }
-  if (a.kind === 'wire' && b.kind === 'wire') {
-    return a.style === b.style && Boolean(a.bus3f) === Boolean(b.bus3f);
   }
   return a.kind === 'select' && b.kind === 'select';
 }

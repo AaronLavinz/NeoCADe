@@ -29,6 +29,10 @@ export function SymbolSubToolbar() {
   const activeTool = useUiStore((s) => s.activeTool);
   const setActiveTool = useUiStore((s) => s.setActiveTool);
 
+  if (activeCategory === null) {
+    return null;
+  }
+
   const entries = getCatalogEntriesByCategory(activeCategory);
 
   return (

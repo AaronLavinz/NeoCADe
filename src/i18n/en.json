@@ -81,6 +81,8 @@
     "flipH": "Flip horizontal",
     "flipV": "Flip vertical",
     "modeToggle": "Switch between Edit and Simulation mode",
+    "editAction": "Edit",
+    "simulateAction": "Simulate",
     "simPause": "Pause simulation (F7)",
     "simResume": "Resume simulation (F7)",
     "simStep": "Step forward +50 ms (F8)",
@@ -214,7 +216,6 @@
     "filledRect": "Filled rectangle",
     "filledEllipse": "Filled ellipse",
     "fill": "Fill color",
-    "wire": "Orthogonal wire (W)",
     "text": "Text (T)"
   },
   "palette": {

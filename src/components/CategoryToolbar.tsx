@@ -127,10 +127,11 @@ export function CategoryToolbar() {
             <button
               type="button"
               disabled={!cat.enabled}
+              aria-pressed={isActive}
               title={tooltip}
               onClick={() => {
                 if (cat.enabled) {
-                  setActiveCategory(cat.id);
+                  setActiveCategory(isActive ? null : cat.id);
                 }
               }}
               className={`flex h-8 min-w-11 flex-col items-center justify-center rounded border px-1.5 transition-colors ${

@@ -49,7 +49,7 @@ interface UiStoreState {
   camera: CameraState;
   viewportSize: { width: number; height: number };
   cursorGrid: { x: number; y: number };
-  activeCategory: CategoryId;
+  activeCategory: CategoryId | null;
   activeTool: ActiveTool;
   placementRotation: Rotation;
   wireBendMode: WireBendMode;
@@ -78,7 +78,7 @@ interface UiStoreState {
   fitToSheet: (sheetWidth: number, sheetHeight: number) => void;
   requestFitToSheet: () => void;
   setCursorGrid: (x: number, y: number) => void;
-  setActiveCategory: (category: CategoryId) => void;
+  setActiveCategory: (category: CategoryId | null) => void;
   setActiveTool: (tool: ActiveTool) => void;
   rotatePlacement: (delta: 90 | -90) => void;
   toggleWireBendMode: () => void;
@@ -105,7 +105,7 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   camera: { panX: 32, panY: 24, zoom: 1 },
   viewportSize: { width: 1000, height: 680 },
   cursorGrid: { x: 0, y: 0 },
-  activeCategory: 'power',
+  activeCategory: null,
   activeTool: { kind: 'select' },
   placementRotation: 0,
   wireBendMode: 'hv',
