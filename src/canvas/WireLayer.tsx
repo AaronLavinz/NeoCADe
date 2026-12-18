@@ -1,11 +1,14 @@
 import { memo } from 'react';
 import type { JunctionNode, Potential, WireSegment, WireStyle } from '../model/types';
 import type { SimulationStepResult } from '../engine';
+import type { LooseWireEndpoint } from './wiring';
 
 interface WireLayerProps {
   readonly wires: readonly WireSegment[];
   readonly junctions: readonly JunctionNode[];
   readonly selectedIds: readonly string[];
+  readonly looseEndpoints?: readonly LooseWireEndpoint[];
+  readonly onExtendEndpoint?: (endpoint: LooseWireEndpoint) => void;
   readonly simActive?: boolean;
   readonly simSnapshot?: SimulationStepResult | null;
 }
@@ -78,6 +81,8 @@ export const WireLayer = memo(function WireLayer({
   wires,
   junctions,
   selectedIds,
+  looseEndpoints = [],
+  onExtendEndpoint,
   simActive = false,
   simSnapshot = null,
 }: WireLayerProps) {
@@ -170,6 +175,58 @@ export const WireLayer = memo(function WireLayer({
           </g>
         );
       })}
+
+      {!simActive &&
+        onExtendEndpoint &&
+        looseEndpoints.map((ep) => {
+          const handleColor =
+            ep.style === 'CUSTOM' && ep.customColor
+              ? ep.customColor
+              : getEditWireStroke({
+                  id: ep.wireId,
+                  x1: 0,
+                  y1: 0,
+                  x2: 10,
+                  y2: 0,
+                  style: ep.style,
+                }).color;
+          return (
+            <g
+              key={`loose-${ep.wireId}-${ep.x}-${ep.y}`}
+              data-loose-endpoint={`${ep.wireId}:${ep.x},${ep.y}`}
+              className="group cursor-crosshair"
+              onPointerDown={(e) => {
+                if (e.button !== 0) {
+                  return;
+                }
+                e.stopPropagation();
+                e.preventDefault();
+                onExtendEndpoint(ep);
+              }}
+            >
+              {/* Larger invisible hit target for easy clicking */}
+              <circle cx={ep.x} cy={ep.y} r={7.5} fill="transparent" />
+              <circle
+                cx={ep.x}
+                cy={ep.y}
+                r={5.2}
+                fill="#3B82F6"
+                fillOpacity={0.18}
+                className="transition-all group-hover:fill-opacity-35"
+              />
+              <circle
+                cx={ep.x}
+                cy={ep.y}
+                r={3.2}
+                fill="#FFFFFF"
+                stroke={handleColor}
+                strokeWidth={1.6}
+                className="transition-transform group-hover:scale-110"
+                style={{ transformOrigin: `${ep.x}px ${ep.y}px` }}
+              />
+            </g>
+          );
+        })}
     </g>
   );
 });

@@ -44,7 +44,7 @@ export function StatusBar() {
     simBadgeClass = 'bg-rose-600 text-white';
   } else if (simMode === 'running') {
     simBadgeLabel = t('statusBar.simRunning');
-    simBadgeClass = 'bg-emerald-600 text-white';
+    simBadgeClass = 'bg-emerald-600 text-white neocade-status-sim-pulse';
   } else if (simMode === 'paused') {
     simBadgeLabel = t('statusBar.simPaused');
     simBadgeClass = 'bg-amber-500 text-white';

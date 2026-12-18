@@ -1,12 +1,15 @@
 import {
   GRID_STEP,
   THREE_PHASE_PITCH,
+  type ComponentInstance,
   type GridPoint,
   type JunctionNode,
+  type SheetDocument,
   type WireSegment,
   type WireStyle,
 } from '../model/types';
-import { pointKey, snapToGrid } from '../model/grid';
+import { getComponentSpec } from '../model/componentSpecs';
+import { getComponentWorldPins, pointKey, snapToGrid } from '../model/grid';
 
 export type WireBendMode = 'hv' | 'vh';
 
@@ -387,4 +390,437 @@ export function toggleJunctionAt(
     return junctions.filter((j) => !(j.x === gx && j.y === gy));
   }
   return [...junctions, { id: createId(), x: gx, y: gy }];
+}
+
+export interface LooseWireEndpoint {
+  readonly wireId: string;
+  readonly x: number;
+  readonly y: number;
+  readonly style: WireStyle;
+  readonly customColor?: string;
+}
+
+export interface WireTrimPlan {
+  readonly wireId: string;
+  readonly start: GridPoint;
+  readonly anchor: GridPoint;
+  readonly stopLimit: GridPoint;
+  readonly newEnd: GridPoint;
+  readonly removedEntireSegment: boolean;
+  readonly remainingWire: WireLine | null;
+}
+
+function collectPinCoordinateKeys(
+  components: readonly ComponentInstance[]
+): Set<string> {
+  const keys = new Set<string>();
+  for (const comp of components) {
+    const spec = getComponentSpec(comp.type);
+    if (!spec) {
+      continue;
+    }
+    const pins = getComponentWorldPins(comp, spec.pins);
+    for (const pin of pins) {
+      keys.add(pointKey(pin.x, pin.y));
+    }
+  }
+  return keys;
+}
+
+function isPointOnWireSegment(pt: GridPoint, wire: WireLine): boolean {
+  if (wire.y1 === wire.y2) {
+    const minX = Math.min(wire.x1, wire.x2);
+    const maxX = Math.max(wire.x1, wire.x2);
+    return pt.y === wire.y1 && pt.x >= minX && pt.x <= maxX;
+  }
+  if (wire.x1 === wire.x2) {
+    const minY = Math.min(wire.y1, wire.y2);
+    const maxY = Math.max(wire.y1, wire.y2);
+    return pt.x === wire.x1 && pt.y >= minY && pt.y <= maxY;
+  }
+  return false;
+}
+
+/**
+ * Count how many distinct cardinal directions leave `pt` along any wire segment.
+ * - Loose endpoint: 1
+ * - Straight interior or L-corner: 2
+ * - T-junction: 3
+ * - 4-way cross: 4
+ */
+export function countWireDirectionsAtPoint(
+  pt: GridPoint,
+  wires: readonly WireLine[]
+): number {
+  let left = false;
+  let right = false;
+  let up = false;
+  let down = false;
+
+  for (const w of wires) {
+    if (w.y1 === w.y2 && pt.y === w.y1) {
+      const minX = Math.min(w.x1, w.x2);
+      const maxX = Math.max(w.x1, w.x2);
+      if (pt.x > minX && pt.x <= maxX) {
+        left = true;
+      }
+      if (pt.x >= minX && pt.x < maxX) {
+        right = true;
+      }
+    } else if (w.x1 === w.x2 && pt.x === w.x1) {
+      const minY = Math.min(w.y1, w.y2);
+      const maxY = Math.max(w.y1, w.y2);
+      if (pt.y > minY && pt.y <= maxY) {
+        up = true;
+      }
+      if (pt.y >= minY && pt.y < maxY) {
+        down = true;
+      }
+    }
+  }
+
+  return (left ? 1 : 0) + (right ? 1 : 0) + (up ? 1 : 0) + (down ? 1 : 0);
+}
+
+/**
+ * Remove any JunctionNode that no longer has at least 3 distinct wire directions
+ * meeting at its coordinate (so no orphaned dot remains after shortening/deleting a branch).
+ */
+export function pruneOrphanedJunctions(
+  wires: readonly WireSegment[],
+  junctions: readonly JunctionNode[]
+): JunctionNode[] {
+  return junctions.filter((j) => countWireDirectionsAtPoint(j, wires) >= 3);
+}
+
+/**
+ * Return the loose (unconnected) endpoint(s) of a single wire segment.
+ * An endpoint is loose iff it does not touch another wire segment, a JunctionNode,
+ * or a component pin.
+ */
+export function getWireLooseEndpoints(
+  wire: WireSegment,
+  sheet: Pick<SheetDocument, 'components' | 'wires' | 'junctions'>,
+  pinKeys?: ReadonlySet<string>,
+  junctionKeys?: ReadonlySet<string>
+): LooseWireEndpoint[] {
+  const pins = pinKeys ?? collectPinCoordinateKeys(sheet.components);
+  const junctions =
+    junctionKeys ?? new Set(sheet.junctions.map((j) => pointKey(j.x, j.y)));
+
+  const endpoints: readonly GridPoint[] = [
+    { x: wire.x1, y: wire.y1 },
+    { x: wire.x2, y: wire.y2 },
+  ];
+
+  const loose: LooseWireEndpoint[] = [];
+  for (const ep of endpoints) {
+    const key = pointKey(ep.x, ep.y);
+    if (pins.has(key) || junctions.has(key)) {
+      continue;
+    }
+    const touchesOtherWire = sheet.wires.some(
+      (other) => other.id !== wire.id && isPointOnWireSegment(ep, other)
+    );
+    if (!touchesOtherWire) {
+      loose.push(
+        wire.customColor !== undefined
+          ? {
+              wireId: wire.id,
+              x: ep.x,
+              y: ep.y,
+              style: wire.style,
+              customColor: wire.customColor,
+            }
+          : {
+              wireId: wire.id,
+              x: ep.x,
+              y: ep.y,
+              style: wire.style,
+            }
+      );
+    }
+  }
+  return loose;
+}
+
+/**
+ * Compute all loose endpoints across a given set of selected wire IDs.
+ */
+export function getSelectedWiresLooseEndpoints(
+  sheet: Pick<SheetDocument, 'components' | 'wires' | 'junctions'>,
+  selectedIds: readonly string[]
+): LooseWireEndpoint[] {
+  if (selectedIds.length === 0) {
+    return [];
+  }
+  const selectedSet = new Set(selectedIds);
+  const pinKeys = collectPinCoordinateKeys(sheet.components);
+  const junctionKeys = new Set(sheet.junctions.map((j) => pointKey(j.x, j.y)));
+
+  const result: LooseWireEndpoint[] = [];
+  for (const wire of sheet.wires) {
+    if (!selectedSet.has(wire.id)) {
+      continue;
+    }
+    result.push(...getWireLooseEndpoints(wire, sheet, pinKeys, junctionKeys));
+  }
+  return result;
+}
+
+/**
+ * If `start` is a loose endpoint of a wire and `target` retreats backward along
+ * that wire's axis toward its other endpoint, return a trim plan clamped to the
+ * nearest junction, pin, T-tap, or corner (`anchor`). Returns `null` otherwise.
+ */
+export function findBacktrackTrimPlan(
+  sheet: Pick<SheetDocument, 'components' | 'wires' | 'junctions'>,
+  start: GridPoint,
+  target: GridPoint
+): WireTrimPlan | null {
+  const sx = snapToGrid(start.x, GRID_STEP);
+  const sy = snapToGrid(start.y, GRID_STEP);
+  const tx = snapToGrid(target.x, GRID_STEP);
+  const ty = snapToGrid(target.y, GRID_STEP);
+
+  if (sx === tx && sy === ty) {
+    return null;
+  }
+
+  const startPt: GridPoint = { x: sx, y: sy };
+  const startKey = pointKey(sx, sy);
+  const pinKeys = collectPinCoordinateKeys(sheet.components);
+  const junctionKeys = new Set(sheet.junctions.map((j) => pointKey(j.x, j.y)));
+
+  if (pinKeys.has(startKey) || junctionKeys.has(startKey)) {
+    return null;
+  }
+
+  // Find wires that contain `startPt`
+  const touchingWires = sheet.wires.filter((w) => isPointOnWireSegment(startPt, w));
+  if (touchingWires.length !== 1) {
+    return null;
+  }
+
+  const wire = touchingWires[0]!;
+  const isAtStart1 = wire.x1 === sx && wire.y1 === sy;
+  const isAtStart2 = wire.x2 === sx && wire.y2 === sy;
+  if (!isAtStart1 && !isAtStart2) {
+    return null;
+  }
+
+  const anchor: GridPoint = isAtStart1
+    ? { x: wire.x2, y: wire.y2 }
+    : { x: wire.x1, y: wire.y1 };
+
+  const horiz = wire.y1 === wire.y2;
+  if (horiz) {
+    if (ty !== sy) {
+      return null;
+    }
+    const dir = anchor.x < sx ? -1 : 1;
+    if ((tx - sx) * dir <= 0) {
+      return null;
+    }
+
+    // Closest obstacle strictly between `sx` and `anchor.x` (inclusive of `anchor.x`)
+    let stopX = anchor.x;
+    const isBetween = (x: number) =>
+      dir === -1 ? x < sx && x >= stopX : x > sx && x <= stopX;
+
+    for (const j of sheet.junctions) {
+      if (j.y === sy && isBetween(j.x)) {
+        stopX = j.x;
+      }
+    }
+    for (const comp of sheet.components) {
+      const spec = getComponentSpec(comp.type);
+      if (!spec) {
+        continue;
+      }
+      for (const pin of getComponentWorldPins(comp, spec.pins)) {
+        if (pin.y === sy && isBetween(pin.x)) {
+          stopX = pin.x;
+        }
+      }
+    }
+    for (const other of sheet.wires) {
+      if (other.id === wire.id) {
+        continue;
+      }
+      const endpoints: readonly GridPoint[] = [
+        { x: other.x1, y: other.y1 },
+        { x: other.x2, y: other.y2 },
+      ];
+      for (const ep of endpoints) {
+        if (ep.y === sy && isBetween(ep.x)) {
+          stopX = ep.x;
+        }
+      }
+    }
+
+    const clampedX = dir === -1 ? Math.max(tx, stopX) : Math.min(tx, stopX);
+    if (clampedX === sx) {
+      return null;
+    }
+
+    const newEnd: GridPoint = { x: clampedX, y: sy };
+    const removedEntireSegment = clampedX === anchor.x;
+    const remainingWire = removedEntireSegment
+      ? null
+      : normalizeWireLine({ x1: anchor.x, y1: sy, x2: clampedX, y2: sy });
+
+    return {
+      wireId: wire.id,
+      start: startPt,
+      anchor,
+      stopLimit: { x: stopX, y: sy },
+      newEnd,
+      removedEntireSegment,
+      remainingWire,
+    };
+  }
+
+  // Vertical segment
+  if (tx !== sx) {
+    return null;
+  }
+  const dir = anchor.y < sy ? -1 : 1;
+  if ((ty - sy) * dir <= 0) {
+    return null;
+  }
+
+  let stopY = anchor.y;
+  const isBetween = (y: number) =>
+    dir === -1 ? y < sy && y >= stopY : y > sy && y <= stopY;
+
+  for (const j of sheet.junctions) {
+    if (j.x === sx && isBetween(j.y)) {
+      stopY = j.y;
+    }
+  }
+  for (const comp of sheet.components) {
+    const spec = getComponentSpec(comp.type);
+    if (!spec) {
+      continue;
+    }
+    for (const pin of getComponentWorldPins(comp, spec.pins)) {
+      if (pin.x === sx && isBetween(pin.y)) {
+        stopY = pin.y;
+      }
+    }
+  }
+  for (const other of sheet.wires) {
+    if (other.id === wire.id) {
+      continue;
+    }
+    const endpoints: readonly GridPoint[] = [
+      { x: other.x1, y: other.y1 },
+      { x: other.x2, y: other.y2 },
+    ];
+    for (const ep of endpoints) {
+      if (ep.x === sx && isBetween(ep.y)) {
+        stopY = ep.y;
+      }
+    }
+  }
+
+  const clampedY = dir === -1 ? Math.max(ty, stopY) : Math.min(ty, stopY);
+  if (clampedY === sy) {
+    return null;
+  }
+
+  const newEnd: GridPoint = { x: sx, y: clampedY };
+  const removedEntireSegment = clampedY === anchor.y;
+  const remainingWire = removedEntireSegment
+    ? null
+    : normalizeWireLine({ x1: sx, y1: anchor.y, x2: sx, y2: clampedY });
+
+  return {
+    wireId: wire.id,
+    start: startPt,
+    anchor,
+    stopLimit: { x: sx, y: stopY },
+    newEnd,
+    removedEntireSegment,
+    remainingWire,
+  };
+}
+
+/**
+ * Select all wire segments connected to `startWireId` along degree-2 chains
+ * (including L-bends of different axes and regardless of style/color), stopping
+ * at component pins, T-junctions (JunctionNode or 3+ wire directions), or loose ends.
+ */
+export function selectConnectedWireChain(
+  sheet: Pick<SheetDocument, 'components' | 'wires' | 'junctions'>,
+  startWireId: string
+): string[] {
+  const wireById = new Map<string, WireSegment>();
+  const wiresByEndpoint = new Map<string, WireSegment[]>();
+
+  for (const w of sheet.wires) {
+    wireById.set(w.id, w);
+    const k1 = pointKey(w.x1, w.y1);
+    const k2 = pointKey(w.x2, w.y2);
+    const list1 = wiresByEndpoint.get(k1);
+    if (list1) {
+      list1.push(w);
+    } else {
+      wiresByEndpoint.set(k1, [w]);
+    }
+    if (k2 !== k1) {
+      const list2 = wiresByEndpoint.get(k2);
+      if (list2) {
+        list2.push(w);
+      } else {
+        wiresByEndpoint.set(k2, [w]);
+      }
+    }
+  }
+
+  const startWire = wireById.get(startWireId);
+  if (!startWire) {
+    return [];
+  }
+
+  const pinKeys = collectPinCoordinateKeys(sheet.components);
+  const junctionKeys = new Set(sheet.junctions.map((j) => pointKey(j.x, j.y)));
+
+  const isStopPoint = (pt: GridPoint): boolean => {
+    const key = pointKey(pt.x, pt.y);
+    if (pinKeys.has(key) || junctionKeys.has(key)) {
+      return true;
+    }
+    return countWireDirectionsAtPoint(pt, sheet.wires) >= 3;
+  };
+
+  const visited = new Set<string>([startWire.id]);
+  const queue: WireSegment[] = [startWire];
+
+  while (queue.length > 0) {
+    const current = queue.shift()!;
+    const endpoints: readonly GridPoint[] = [
+      { x: current.x1, y: current.y1 },
+      { x: current.x2, y: current.y2 },
+    ];
+
+    for (const ep of endpoints) {
+      if (isStopPoint(ep)) {
+        continue;
+      }
+      const neighbors = wiresByEndpoint.get(pointKey(ep.x, ep.y));
+      if (!neighbors) {
+        continue;
+      }
+      for (const next of neighbors) {
+        if (!visited.has(next.id)) {
+          visited.add(next.id);
+          queue.push(next);
+        }
+      }
+    }
+  }
+
+  return Array.from(visited);
 }

@@ -5,6 +5,7 @@ import {
   routeBus3F,
   routeOrthogonalL,
   type WireBendMode,
+  type WireTrimPlan,
 } from './wiring';
 import { normalizeRect, type MarqueeMode } from './geometry';
 
@@ -22,6 +23,7 @@ interface WirePreviewRouterProps {
   readonly wireBus3f?: boolean;
   readonly wireStart: GridPoint | null;
   readonly wireBendMode: WireBendMode;
+  readonly trimPlan?: WireTrimPlan | null;
   readonly cursorPoint: GridPoint;
   readonly snappedPin: WorldPin | null;
   readonly marquee: MarqueePreview | null;
@@ -46,6 +48,7 @@ export const WirePreviewRouter = memo(function WirePreviewRouter({
   wireBus3f = false,
   wireStart,
   wireBendMode,
+  trimPlan = null,
   cursorPoint,
   snappedPin,
   marquee,
@@ -80,36 +83,60 @@ export const WirePreviewRouter = memo(function WirePreviewRouter({
         </g>
       )}
 
-      {/* Orthogonal L or 3-Phase Bus live wire preview */}
+      {/* Orthogonal L or 3-Phase Bus live wire preview (or backtrack trim preview) */}
       {activeToolKind === 'wire' && wireStart && (
         <g>
           <circle
             cx={wireStart.x}
             cy={wireStart.y}
             r={2.8}
-            fill="#15803D"
+            fill={trimPlan ? '#DC2626' : '#15803D'}
             stroke="#FFFFFF"
             strokeWidth={0.8}
           />
-          {previewLines.map((line, idx) => {
-            const strokeColor = wireBus3f
-              ? (BUS_3F_COLORS[Math.floor(idx / (previewLines.length / 3 || 1)) % 3] ?? '#7C2D12')
-              : PREVIEW_COLORS[wireStyle];
-            return (
+          {trimPlan ? (
+            <g>
               <line
-                key={`${line.x1},${line.y1}-${line.x2},${line.y2}-${idx}`}
-                x1={line.x1}
-                y1={line.y1}
-                x2={line.x2}
-                y2={line.y2}
-                stroke={strokeColor}
-                strokeWidth={1.8}
-                strokeDasharray={wireStyle === 'PE' ? '4 2' : '5 3'}
-                strokeOpacity={0.85}
-                strokeLinecap="square"
+                x1={trimPlan.start.x}
+                y1={trimPlan.start.y}
+                x2={trimPlan.newEnd.x}
+                y2={trimPlan.newEnd.y}
+                stroke="#EF4444"
+                strokeWidth={3.2}
+                strokeDasharray="3 2"
+                strokeOpacity={0.9}
+                strokeLinecap="round"
               />
-            );
-          })}
+              <circle
+                cx={trimPlan.newEnd.x}
+                cy={trimPlan.newEnd.y}
+                r={3.2}
+                fill="#FFFFFF"
+                stroke="#DC2626"
+                strokeWidth={1.6}
+              />
+            </g>
+          ) : (
+            previewLines.map((line, idx) => {
+              const strokeColor = wireBus3f
+                ? (BUS_3F_COLORS[Math.floor(idx / (previewLines.length / 3 || 1)) % 3] ?? '#7C2D12')
+                : PREVIEW_COLORS[wireStyle];
+              return (
+                <line
+                  key={`${line.x1},${line.y1}-${line.x2},${line.y2}-${idx}`}
+                  x1={line.x1}
+                  y1={line.y1}
+                  x2={line.x2}
+                  y2={line.y2}
+                  stroke={strokeColor}
+                  strokeWidth={1.8}
+                  strokeDasharray={wireStyle === 'PE' ? '4 2' : '5 3'}
+                  strokeOpacity={0.85}
+                  strokeLinecap="square"
+                />
+              );
+            })
+          )}
         </g>
       )}
 

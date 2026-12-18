@@ -255,7 +255,7 @@
     "modeEdit": "Edit",
     "modeSimulate": "Simulate",
     "simStop": "Stop",
-    "simRunning": "Running",
+    "simRunning": "Simulating",
     "simPaused": "Paused",
     "simFault": "SHORT CIRCUIT",
     "simTime": "t = {sec} s",

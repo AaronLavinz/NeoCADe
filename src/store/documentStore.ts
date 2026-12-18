@@ -18,8 +18,10 @@ import {
   detectAutoTJunctions,
   mergeCollinearWires,
   normalizeWireLine,
+  pruneOrphanedJunctions,
   toggleJunctionAt,
   type WireLine,
+  type WireTrimPlan,
 } from '../canvas/wiring';
 import { applyElasticMove, applyElasticRotate } from '../canvas/rubberBand';
 import { generateNextTag } from './tagGenerator';
@@ -169,6 +171,7 @@ interface DocumentStoreState {
     style: WireStyle,
     customColor?: string
   ) => void;
+  trimWireFromEndpoint: (plan: WireTrimPlan) => void;
   toggleJunction: (point: GridPoint) => void;
   deleteElements: (ids: readonly string[]) => void;
   moveElements: (
@@ -482,6 +485,36 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => {
         return {
           ...sheet,
           wires: mergedWires,
+          junctions: nextJunctions,
+        };
+      });
+    },
+
+    trimWireFromEndpoint: (plan: WireTrimPlan) => {
+      commitMutation((sheet) => {
+        const nextWires: WireSegment[] = plan.removedEntireSegment
+          ? sheet.wires.filter((w) => w.id !== plan.wireId)
+          : sheet.wires.map((w) => {
+              if (w.id !== plan.wireId || !plan.remainingWire) {
+                return w;
+              }
+              return {
+                ...w,
+                x1: plan.remainingWire.x1,
+                y1: plan.remainingWire.y1,
+                x2: plan.remainingWire.x2,
+                y2: plan.remainingWire.y2,
+              };
+            });
+
+        const nextJunctions = pruneOrphanedJunctions(
+          nextWires,
+          sheet.junctions
+        );
+
+        return {
+          ...sheet,
+          wires: nextWires,
           junctions: nextJunctions,
         };
       });

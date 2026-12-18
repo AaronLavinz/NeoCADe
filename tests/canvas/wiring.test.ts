@@ -1,13 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import {
   detectAutoTJunctions,
+  findBacktrackTrimPlan,
+  getSelectedWiresLooseEndpoints,
   mergeCollinearWires,
+  pruneOrphanedJunctions,
   routeBus3F,
   routeOrthogonalL,
+  selectConnectedWireChain,
   toggleJunctionAt,
 } from '../../src/canvas/wiring';
 import { isOnGrid } from '../../src/model/grid';
-import { GRID_STEP, THREE_PHASE_PITCH, type JunctionNode, type WireSegment } from '../../src/model/types';
+import {
+  GRID_STEP,
+  THREE_PHASE_PITCH,
+  type ComponentInstance,
+  type JunctionNode,
+  type WireSegment,
+} from '../../src/model/types';
+import { useDocumentStore } from '../../src/store/documentStore';
 
 let seq = 1;
 const nextId = () => `id-${seq++}`;
@@ -120,5 +131,128 @@ describe('Orthogonal wire routing and IEC 60617 junctions', () => {
 
     const removed = toggleJunctionAt(added, { x: 150, y: 120 }, nextId);
     expect(removed).toHaveLength(0);
+  });
+
+  it('detects only truly loose endpoints on selected wires', () => {
+    const comp: ComponentInstance = {
+      id: 'c1',
+      type: 'pilot_lamp',
+      tag: 'H1',
+      position: { x: 100, y: 100 },
+      rotation: 0,
+      mirrorX: false,
+      props: {},
+    };
+    const wires: WireSegment[] = [
+      // Connects pilot_lamp pin (100, 80) or (100, 120) — let's use exact free wire + L-corner
+      { id: 'w1', x1: 100, y1: 100, x2: 160, y2: 100, style: 'PHASE' },
+      { id: 'w2', x1: 160, y1: 100, x2: 160, y2: 180, style: 'PHASE' },
+      { id: 'w3', x1: 160, y1: 140, x2: 220, y2: 140, style: 'NEUTRAL' },
+    ];
+    const junctions: JunctionNode[] = [{ id: 'j1', x: 160, y: 140 }];
+
+    // Only w1 selected: (160,100) touches w2 so NOT loose; (100,100) is loose
+    const looseW1 = getSelectedWiresLooseEndpoints(
+      { components: [], wires, junctions },
+      ['w1']
+    );
+    expect(looseW1).toEqual([
+      { wireId: 'w1', x: 100, y: 100, style: 'PHASE' },
+    ]);
+
+    // w3 selected: (160,140) has junction j1, (220,140) is loose
+    const looseW3 = getSelectedWiresLooseEndpoints(
+      { components: [comp], wires, junctions },
+      ['w3']
+    );
+    expect(looseW3).toEqual([
+      { wireId: 'w3', x: 220, y: 140, style: 'NEUTRAL' },
+    ]);
+  });
+
+  it('plans backtrack trimming and clamps at junctions or anchor', () => {
+    const wires: WireSegment[] = [
+      { id: 'h1', x1: 100, y1: 100, x2: 260, y2: 100, style: 'PHASE' },
+      { id: 'v1', x1: 160, y1: 100, x2: 160, y2: 180, style: 'PHASE' },
+    ];
+    const junctions: JunctionNode[] = [{ id: 'j1', x: 160, y: 100 }];
+    const sheet = { components: [], wires, junctions };
+
+    // Partial backtrack on h1 from right loose end (260,100) to (200,100)
+    const partial = findBacktrackTrimPlan(sheet, { x: 260, y: 100 }, { x: 200, y: 100 });
+    expect(partial).not.toBeNull();
+    expect(partial?.removedEntireSegment).toBe(false);
+    expect(partial?.remainingWire).toEqual({ x1: 100, y1: 100, x2: 200, y2: 100 });
+
+    // Overshoot past T-junction (160,100) clamps to (160,100)
+    const clamped = findBacktrackTrimPlan(sheet, { x: 260, y: 100 }, { x: 120, y: 100 });
+    expect(clamped?.newEnd).toEqual({ x: 160, y: 100 });
+    expect(clamped?.removedEntireSegment).toBe(false);
+
+    // Full removal of vertical branch v1 back to T-junction (160,100)
+    const full = findBacktrackTrimPlan(sheet, { x: 160, y: 180 }, { x: 160, y: 80 });
+    expect(full?.newEnd).toEqual({ x: 160, y: 100 });
+    expect(full?.removedEntireSegment).toBe(true);
+
+    // Extending forward returns null (not a trim)
+    expect(findBacktrackTrimPlan(sheet, { x: 260, y: 100 }, { x: 300, y: 100 })).toBeNull();
+
+    // Moving perpendicularly returns null
+    expect(findBacktrackTrimPlan(sheet, { x: 260, y: 100 }, { x: 260, y: 140 })).toBeNull();
+  });
+
+  it('prunes orphaned junctions when fewer than 3 wire directions remain', () => {
+    const remaining: WireSegment[] = [
+      { id: 'h1', x1: 100, y1: 100, x2: 260, y2: 100, style: 'PHASE' },
+    ];
+    const junctions: JunctionNode[] = [{ id: 'j1', x: 160, y: 100 }];
+    expect(pruneOrphanedJunctions(remaining, junctions)).toEqual([]);
+
+    // 3 directions remaining keeps junction
+    const tShape: WireSegment[] = [
+      ...remaining,
+      { id: 'v1', x1: 160, y1: 100, x2: 160, y2: 180, style: 'PHASE' },
+    ];
+    expect(pruneOrphanedJunctions(tShape, junctions)).toHaveLength(1);
+  });
+
+  it('trimWireFromEndpoint removes orphaned junction in documentStore and supports undo', () => {
+    const store = useDocumentStore.getState();
+    store.newDocument();
+    store.addWires([{ x1: 100, y1: 100, x2: 260, y2: 100 }], 'PHASE');
+    store.addWires([{ x1: 160, y1: 100, x2: 160, y2: 180 }], 'PHASE');
+
+    const before = useDocumentStore.getState().getActiveSheet();
+    expect(before.junctions).toHaveLength(1);
+
+    const plan = findBacktrackTrimPlan(before, { x: 160, y: 180 }, { x: 160, y: 100 });
+    expect(plan).not.toBeNull();
+    useDocumentStore.getState().trimWireFromEndpoint(plan!);
+
+    const after = useDocumentStore.getState().getActiveSheet();
+    expect(after.wires).toHaveLength(1);
+    expect(after.junctions).toHaveLength(0);
+
+    // Undo restores both wire and junction
+    useDocumentStore.getState().undo();
+    const undone = useDocumentStore.getState().getActiveSheet();
+    expect(undone.wires).toHaveLength(2);
+    expect(undone.junctions).toHaveLength(1);
+  });
+
+  it('selects connected degree-2 wire chains across bends and styles, stopping at T-junctions', () => {
+    const wires: WireSegment[] = [
+      { id: 'a1', x1: 100, y1: 100, x2: 160, y2: 100, style: 'PHASE' },
+      { id: 'a2', x1: 160, y1: 100, x2: 160, y2: 160, style: 'NEUTRAL' },
+      { id: 'a3', x1: 160, y1: 160, x2: 240, y2: 160, style: 'PHASE' },
+      // T-junction at (240, 160) splits into two branches
+      { id: 'b1', x1: 240, y1: 160, x2: 240, y2: 220, style: 'PHASE' },
+      { id: 'b2', x1: 240, y1: 160, x2: 300, y2: 160, style: 'PHASE' },
+    ];
+    const junctions: JunctionNode[] = [{ id: 'j1', x: 240, y: 160 }];
+    const sheet = { components: [], wires, junctions };
+
+    const chain = selectConnectedWireChain(sheet, 'a2').sort();
+    expect(chain).toEqual(['a1', 'a2', 'a3']);
   });
 });

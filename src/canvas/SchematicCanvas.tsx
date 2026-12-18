@@ -1,5 +1,7 @@
 import {
+  useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type MouseEvent as ReactMouseEvent,
@@ -26,7 +28,14 @@ import {
   normalizeRect,
   selectByMarquee,
 } from './geometry';
-import { routeBus3F, routeOrthogonalL } from './wiring';
+import {
+  findBacktrackTrimPlan,
+  getSelectedWiresLooseEndpoints,
+  routeBus3F,
+  routeOrthogonalL,
+  selectConnectedWireChain,
+  type LooseWireEndpoint,
+} from './wiring';
 
 interface PanSession {
   readonly pointerId: number;
@@ -100,6 +109,40 @@ export function SchematicCanvas() {
       setSnappedPin(null);
     }
   }, [activeTool]);
+
+  const looseEndpoints = useMemo(() => {
+    if (
+      isReadOnly ||
+      !sheet ||
+      (activeTool.kind !== 'pan' && activeTool.kind !== 'select')
+    ) {
+      return [];
+    }
+    return getSelectedWiresLooseEndpoints(sheet, selectedIds);
+  }, [activeTool.kind, isReadOnly, selectedIds, sheet]);
+
+  const trimPlan = useMemo(() => {
+    if (
+      isReadOnly ||
+      !sheet ||
+      activeTool.kind !== 'wire' ||
+      activeTool.bus3f ||
+      !wireStart
+    ) {
+      return null;
+    }
+    return findBacktrackTrimPlan(sheet, wireStart, cursorGrid);
+  }, [activeTool, cursorGrid, isReadOnly, sheet, wireStart]);
+
+  const handleExtendEndpoint = useCallback((endpoint: LooseWireEndpoint) => {
+    const ui = useUiStore.getState();
+    if (endpoint.style === 'CUSTOM' && endpoint.customColor) {
+      ui.setActiveColor(endpoint.customColor);
+    }
+    ui.setActiveTool({ kind: 'wire', style: endpoint.style });
+    setWireStart({ x: endpoint.x, y: endpoint.y });
+    setCursorGrid(endpoint.x, endpoint.y);
+  }, [setCursorGrid]);
 
   // Observe container dimensions and fit sheet on initial mount
   useEffect(() => {
@@ -347,6 +390,15 @@ export function SchematicCanvas() {
       if (snapped.x === wireStart.x && snapped.y === wireStart.y) {
         setWireStart(null);
         return;
+      }
+
+      if (!ui.activeTool.bus3f) {
+        const activeTrim = findBacktrackTrimPlan(sheet, wireStart, snapped);
+        if (activeTrim) {
+          doc.trimWireFromEndpoint(activeTrim);
+          setWireStart(null);
+          return;
+        }
       }
 
       const lines = ui.activeTool.bus3f
@@ -621,6 +673,12 @@ export function SchematicCanvas() {
       e.stopPropagation();
       useUiStore.getState().setSelectedIds([hit.id]);
       useUiStore.getState().setEditingComponentId(hit.id);
+      return;
+    }
+    if (hit && hit.kind === 'wire') {
+      e.stopPropagation();
+      const chainIds = selectConnectedWireChain(sheet, hit.id);
+      useUiStore.getState().setSelectedIds(chainIds);
     }
   };
 
@@ -677,6 +735,8 @@ export function SchematicCanvas() {
             wires={sheet.wires}
             junctions={sheet.junctions}
             selectedIds={selectedIds}
+            looseEndpoints={looseEndpoints}
+            onExtendEndpoint={handleExtendEndpoint}
             simActive={simActive}
             simSnapshot={simSnapshot}
           />
@@ -701,6 +761,7 @@ export function SchematicCanvas() {
                 : {})}
               wireStart={wireStart}
               wireBendMode={wireBendMode}
+              trimPlan={trimPlan}
               cursorPoint={cursorGrid}
               snappedPin={snappedPin}
               marquee={marquee}
