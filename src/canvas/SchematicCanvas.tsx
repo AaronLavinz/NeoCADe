@@ -30,8 +30,11 @@ import { routeBus3F, routeOrthogonalL } from './wiring';
 
 interface PanSession {
   readonly pointerId: number;
+  readonly startX: number;
+  readonly startY: number;
   readonly lastX: number;
   readonly lastY: number;
+  readonly clearOnClick: boolean;
 }
 
 interface DragSession {
@@ -136,7 +139,7 @@ export function SchematicCanvas() {
     }
   }, [fitRequestNonce, fitToSheet, metrics.height, metrics.width, setViewportSize]);
 
-  // Non-passive wheel listener for Figma-style Ctrl+Wheel zoom at cursor & smooth scroll pan
+  // Non-passive wheel listener supporting Modern (wheel=zoom) and Classic (wheel=pan, Ctrl+wheel=zoom) modes
   useEffect(() => {
     const el = containerRef.current;
     if (!el) {
@@ -148,17 +151,23 @@ export function SchematicCanvas() {
       const rect = el.getBoundingClientRect();
       const localX = e.clientX - rect.left;
       const localY = e.clientY - rect.top;
+      const { navigationMode, camera: currentCamera } = useUiStore.getState();
 
       if (e.ctrlKey || e.metaKey) {
-        const currentZoom = useUiStore.getState().camera.zoom;
         const zoomFactor = Math.exp(-e.deltaY * 0.0022);
-        zoomAt(localX, localY, currentZoom * zoomFactor);
+        zoomAt(localX, localY, currentCamera.zoom * zoomFactor);
         return;
       }
 
       if (e.shiftKey) {
         const delta = e.deltaY !== 0 ? e.deltaY : e.deltaX;
         panCamera(-delta, 0);
+        return;
+      }
+
+      if (navigationMode === 'modern') {
+        const zoomFactor = Math.exp(-e.deltaY * 0.0022);
+        zoomAt(localX, localY, currentCamera.zoom * zoomFactor);
         return;
       }
 
@@ -269,25 +278,29 @@ export function SchematicCanvas() {
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     const isMiddleButton = e.button === 1;
     const isSpaceDrag = spacePressed && e.button === 0;
-    if (isMiddleButton || isSpaceDrag) {
+    const isSimPanDrag = isReadOnly && e.button === 0;
+    if (isMiddleButton || isSpaceDrag || isSimPanDrag) {
       e.preventDefault();
       e.currentTarget.setPointerCapture(e.pointerId);
       panSessionRef.current = {
         pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
         lastX: e.clientX,
         lastY: e.clientY,
+        clearOnClick: false,
       };
       setIsPanning(true);
       return;
     }
 
-    // Right-click cancels active wire chain or returns to Select tool
+    // Right-click cancels active wire chain or returns to Hand (pan) tool
     if (e.button === 2 && !isReadOnly) {
       e.preventDefault();
       if (wireStart !== null) {
         setWireStart(null);
-      } else if (activeTool.kind !== 'select') {
-        useUiStore.getState().setActiveTool({ kind: 'select' });
+      } else if (activeTool.kind !== 'pan') {
+        useUiStore.getState().setActiveTool({ kind: 'pan' });
       }
       return;
     }
@@ -363,12 +376,15 @@ export function SchematicCanvas() {
       return;
     }
 
-    // 4. Select tool: hit test or start marquee
-    if (ui.activeTool.kind === 'select') {
+    // 4. Smart Hand (pan) & Select tools: hit test elements directly; empty canvas pans or starts marquee
+    if (ui.activeTool.kind === 'pan' || ui.activeTool.kind === 'select') {
       const hit = hitTestSheet(sheet, world);
       if (hit) {
         if (e.shiftKey) {
           ui.toggleSelectionId(hit.id);
+          if (ui.activeTool.kind === 'select') {
+            ui.setActiveTool({ kind: 'pan' });
+          }
           return;
         }
 
@@ -399,7 +415,21 @@ export function SchematicCanvas() {
         return;
       }
 
-      // Empty canvas click: start marquee selection
+      if (ui.activeTool.kind === 'pan') {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        panSessionRef.current = {
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          lastX: e.clientX,
+          lastY: e.clientY,
+          clearOnClick: !e.shiftKey,
+        };
+        setIsPanning(true);
+        return;
+      }
+
+      // Empty canvas click in Select mode: start marquee selection
       e.currentTarget.setPointerCapture(e.pointerId);
       marqueeSessionRef.current = {
         pointerId: e.pointerId,
@@ -440,7 +470,7 @@ export function SchematicCanvas() {
       const dx = e.clientX - panSession.lastX;
       const dy = e.clientY - panSession.lastY;
       panSessionRef.current = {
-        pointerId: panSession.pointerId,
+        ...panSession,
         lastX: e.clientX,
         lastY: e.clientY,
       };
@@ -499,6 +529,15 @@ export function SchematicCanvas() {
       }
       panSessionRef.current = null;
       setIsPanning(false);
+      if (panSession.clearOnClick) {
+        const dist = Math.hypot(
+          e.clientX - panSession.startX,
+          e.clientY - panSession.startY
+        );
+        if (dist < 4) {
+          useUiStore.getState().clearSelection();
+        }
+      }
     }
 
     // End drag transaction (commits exactly 1 Undo step)
@@ -520,6 +559,10 @@ export function SchematicCanvas() {
           });
         }
         doc.commitTransaction();
+      }
+      const ui = useUiStore.getState();
+      if (ui.activeTool.kind === 'select') {
+        ui.setActiveTool({ kind: 'pan' });
       }
     }
 
@@ -561,11 +604,12 @@ export function SchematicCanvas() {
           }
         }
       }
+      useUiStore.getState().setActiveTool({ kind: 'pan' });
     }
   };
 
   const handleDoubleClick = (e: ReactMouseEvent<HTMLDivElement>) => {
-    if (isReadOnly || !sheet || activeTool.kind !== 'select') {
+    if (isReadOnly || !sheet || (activeTool.kind !== 'pan' && activeTool.kind !== 'select')) {
       return;
     }
     const world = getWorldFromClient(e.clientX, e.clientY);
@@ -588,7 +632,7 @@ export function SchematicCanvas() {
     ? 'cursor-grabbing'
     : isElasticDragging
       ? 'cursor-move'
-      : spacePressed
+      : spacePressed || simActive || activeTool.kind === 'pan'
         ? 'cursor-grab'
         : activeTool.kind === 'wire' || activeTool.kind === 'junction' || activeTool.kind === 'place_component'
           ? 'cursor-crosshair'

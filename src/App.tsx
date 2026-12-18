@@ -485,8 +485,12 @@ export function App() {
         return;
       }
 
-      if (key === 'escape' || key === 'v') {
-        ui.setActiveTool({ kind: 'select' });
+      if (key === 'escape') {
+        ui.setActiveTool({ kind: 'pan' });
+        return;
+      }
+      if (key === 's') {
+        ui.toggleSelectTool();
         return;
       }
       if (key === 'w') {

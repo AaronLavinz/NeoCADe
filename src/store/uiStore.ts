@@ -29,7 +29,37 @@ export type CategoryId =
   | 'pictorial'
   | 'wires';
 
+export type NavigationMode = 'modern' | 'classic';
+
+const NAVIGATION_MODE_STORAGE_KEY = 'neocade.navigationMode';
+
+function loadInitialNavigationMode(): NavigationMode {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return 'modern';
+    }
+    const stored = window.localStorage.getItem(NAVIGATION_MODE_STORAGE_KEY);
+    if (stored === 'modern' || stored === 'classic') {
+      return stored;
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return 'modern';
+}
+
+function persistNavigationMode(mode: NavigationMode): void {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(NAVIGATION_MODE_STORAGE_KEY, mode);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
 export type ActiveTool =
+  | { readonly kind: 'pan' }
   | { readonly kind: 'select' }
   | { readonly kind: 'place_component'; readonly componentType: string }
   | { readonly kind: 'wire'; readonly style: WireStyle; readonly bus3f?: boolean }
@@ -51,6 +81,7 @@ interface UiStoreState {
   cursorGrid: { x: number; y: number };
   activeCategory: CategoryId | null;
   activeTool: ActiveTool;
+  navigationMode: NavigationMode;
   placementRotation: Rotation;
   wireBendMode: WireBendMode;
   selectedIds: readonly string[];
@@ -80,6 +111,9 @@ interface UiStoreState {
   setCursorGrid: (x: number, y: number) => void;
   setActiveCategory: (category: CategoryId | null) => void;
   setActiveTool: (tool: ActiveTool) => void;
+  toggleSelectTool: () => void;
+  setNavigationMode: (mode: NavigationMode) => void;
+  toggleNavigationMode: () => void;
   rotatePlacement: (delta: 90 | -90) => void;
   toggleWireBendMode: () => void;
   setSelectedIds: (ids: readonly string[]) => void;
@@ -106,7 +140,8 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   viewportSize: { width: 1000, height: 680 },
   cursorGrid: { x: 0, y: 0 },
   activeCategory: null,
-  activeTool: { kind: 'select' },
+  activeTool: { kind: 'pan' },
+  navigationMode: loadInitialNavigationMode(),
   placementRotation: 0,
   wireBendMode: 'hv',
   selectedIds: [],
@@ -180,6 +215,22 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   setActiveCategory: (activeCategory) => set({ activeCategory }),
 
   setActiveTool: (activeTool) => set({ activeTool }),
+
+  toggleSelectTool: () =>
+    set((state) => ({
+      activeTool: state.activeTool.kind === 'select' ? { kind: 'pan' } : { kind: 'select' },
+    })),
+
+  setNavigationMode: (navigationMode) => {
+    persistNavigationMode(navigationMode);
+    set({ navigationMode });
+  },
+
+  toggleNavigationMode: () => {
+    const next: NavigationMode = get().navigationMode === 'modern' ? 'classic' : 'modern';
+    persistNavigationMode(next);
+    set({ navigationMode: next });
+  },
 
   rotatePlacement: (delta) =>
     set((state) => {

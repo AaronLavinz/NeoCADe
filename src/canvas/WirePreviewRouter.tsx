@@ -15,7 +15,7 @@ export interface MarqueePreview {
 }
 
 interface WirePreviewRouterProps {
-  readonly activeToolKind: 'select' | 'place_component' | 'wire' | 'junction' | 'draw';
+  readonly activeToolKind: 'pan' | 'select' | 'place_component' | 'wire' | 'junction' | 'draw';
   readonly componentType?: string;
   readonly placementRotation: Rotation;
   readonly wireStyle?: WireStyle;

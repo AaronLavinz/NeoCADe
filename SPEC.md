@@ -151,13 +151,18 @@ La pantalla principal en modo editor reproduce fielmente las **7 regiones clási
 
 ### 4.1 Navegación de Cámara (60 FPS)
 
-La cámara se modela mediante `{ panX: number, panY: number, zoom: number }` con `zoom ∈ [0.15, 5.0]`:
+La cámara se modela mediante `{ panX: number, panY: number, zoom: number }` con `zoom ∈ [0.15, 5.0]` y dos herramientas principales de interacción (`pan` por defecto y `select`):
 
-- **`Ctrl + Rueda` (o gesto *pinch* en trackpad):** Zoom anclado matemáticamente al punto exacto bajo el cursor:
+- **Mano inteligente (`pan`, activa por defecto):**
+  - Arrastrar con clic izquierdo sobre **espacio en blanco** desplaza el lienzo; un clic simple en vacío limpia la selección.
+  - Hacer clic o arrastrar sobre un **componente o cable** lo selecciona y mueve directamente (incluyendo `Shift + clic` y `Ctrl + arrastrar` elástico) **sin abandonar** la herramienta Mano.
+- **Seleccionar / Recuadro (`select`, atajo `S`):**
+  - Pulsar `S` (o su icono) activa el modo de selección de **un solo uso (*bouncy*)**: tras completar el recuadro o clic de selección, vuelve automáticamente a `pan`. Pulsar `S` de nuevo, `Esc` o clic derecho también devuelven a `pan`.
+- **Dos modos de rueda de ratón** (persistidos en `localStorage`, seleccionables en el menú `Ver` y en el botón rápido de la `StatusBar`):
+  - **Moderna (por defecto):** `Rueda` hace zoom anclado bajo el cursor (también compatible con `Ctrl + Rueda` / gesto *pinch*); `Shift + Rueda` desplaza horizontalmente.
+  - **Clásica:** `Rueda` desplaza verticalmente (o 2D en trackpad); `Shift + Rueda` desplaza horizontalmente; `Ctrl + Rueda` hace zoom anclado bajo el cursor.
   $$x_{\text{world}} = \frac{x_{\text{screen}} - \text{panX}}{\text{zoom}}, \quad \text{panX}' = x_{\text{screen}} - x_{\text{world}} \cdot \text{zoom}'$$
-- **`Rueda`:** Desplazamiento vertical suave (`panY -= deltaY`).
-- **`Shift + Rueda`:** Desplazamiento horizontal suave (`panX -= deltaY || deltaX`).
-- **`Espacio + Arrastrar` o `Botón central del ratón`:** Paneo libre en cualquier momento, incluso con una herramienta de cable o símbolo activa, sin cancelar la herramienta en curso.
+- **`Espacio + Arrastrar` o `Botón central del ratón`:** Paneo libre en cualquier momento, incluso con una herramienta de cable o símbolo activa, sin cancelar la herramienta en curso. En modo **Simulación**, arrastrar con clic izquierdo en cualquier zona no interactiva también desplaza el lienzo.
 - **`Ctrl + 0` / Doble clic en botón central:** Encuadrar toda la hoja normalizada en pantalla (*Fit to Sheet*).
 
 ### 4.2 Selección Múltiple y Operaciones en Bloque
@@ -204,7 +209,8 @@ La cámara se modela mediante `{ panX: number, panY: number, zoom: number }` con
 
 | Atajo | Acción |
 | :--- | :--- |
-| `V` o `Esc` | Volver a herramienta `Selección` / Cancelar acción en curso |
+| `S` | Alternar entre `Seleccionar / Recuadro` y `Mano` (por defecto) |
+| `Esc` | Volver a herramienta `Mano` / Cancelar acción en curso |
 | `W` | Activar herramienta `Cable de Fase` |
 | `Shift + W` | Activar herramienta `Manguera / Bus Trifásico (3F)` |
 | `N` | Activar herramienta `Cable Neutro` |

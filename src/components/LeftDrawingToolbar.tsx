@@ -5,6 +5,7 @@ import { useUiStore, type ActiveTool } from '../store/uiStore';
 interface LeftToolDef {
   readonly id: string;
   readonly labelKey:
+    | 'drawTools.pan'
     | 'drawTools.select'
     | 'drawTools.line'
     | 'drawTools.rect'
@@ -18,6 +19,19 @@ interface LeftToolDef {
 }
 
 const LEFT_TOOLS: readonly LeftToolDef[] = [
+  {
+    id: 'pan',
+    labelKey: 'drawTools.pan',
+    tool: { kind: 'pan' },
+    icon: (
+      <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.35} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M5.5 8V3.8a1 1 0 0 1 2 0V7" />
+        <path d="M7.5 7V2.8a1 1 0 0 1 2 0V7" />
+        <path d="M9.5 7V3.8a1 1 0 0 1 2 0V7.5" />
+        <path d="M11.5 7.5V5.5a1 1 0 0 1 2 0V9.5a4.5 4.5 0 0 1-4.5 4.5H7.2a3.5 3.5 0 0 1-2.8-1.4L2.5 9.8a1.05 1.05 0 0 1 1.6-1.3L5.5 10" />
+      </svg>
+    ),
+  },
   {
     id: 'select',
     labelKey: 'drawTools.select',
@@ -110,7 +124,7 @@ function isSameTool(a: ActiveTool, b: ActiveTool): boolean {
   if (a.kind === 'draw' && b.kind === 'draw') {
     return a.drawTool === b.drawTool;
   }
-  return a.kind === 'select' && b.kind === 'select';
+  return a.kind === 'pan' || a.kind === 'select';
 }
 
 export function LeftDrawingToolbar() {

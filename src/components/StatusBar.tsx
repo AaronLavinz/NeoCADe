@@ -8,6 +8,8 @@ export function StatusBar() {
   const cursorGrid = useUiStore((s) => s.cursorGrid);
   const zoom = useUiStore((s) => s.camera.zoom);
   const selectedCount = useUiStore((s) => s.selectedIds.length);
+  const navigationMode = useUiStore((s) => s.navigationMode);
+  const toggleNavigationMode = useUiStore((s) => s.toggleNavigationMode);
   const sheet = useDocumentStore((s) => s.document.sheets[s.activeSheetIndex] ?? s.document.sheets[0]);
 
   const simMode = useSimulationStore((s) => s.mode);
@@ -60,9 +62,24 @@ export function StatusBar() {
         </span>
         <span className="h-3.5 w-px bg-slate-300" />
         <span className="shrink-0">{t('statusBar.selection', { count: selectedCount })}</span>
+        <span className="h-3.5 w-px bg-slate-300" />
+        <button
+          type="button"
+          onClick={toggleNavigationMode}
+          title={t('statusBar.navModeTooltip')}
+          className="shrink-0 rounded border border-slate-300 bg-white px-1.5 py-0 font-sans text-[10px] font-medium text-slate-700 transition-colors hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-900"
+        >
+          {navigationMode === 'modern'
+            ? t('statusBar.navModeModern')
+            : t('statusBar.navModeClassic')}
+        </button>
         <span className="hidden h-3.5 w-px bg-slate-300 md:inline-block" />
         <span className="hidden truncate text-slate-500 md:inline">
-          {simActive ? t('statusBar.simInteractHint') : t('statusBar.panHint')}
+          {simActive
+            ? t('statusBar.simInteractHint')
+            : navigationMode === 'modern'
+              ? t('statusBar.panHintModern')
+              : t('statusBar.panHintClassic')}
         </span>
       </div>
 

@@ -34,7 +34,8 @@
     "delete": "Delete selection",
     "selectAll": "Select all",
     "properties": "Component properties...",
-    "toolSelect": "Select (V)",
+    "toolPan": "Hand / Pan",
+    "toolSelect": "Select (S)",
     "toolWirePhase": "Phase wire (W)",
     "toolWireNeutral": "Neutral wire (N)",
     "toolWirePe": "Protective earth PE (P)",
@@ -47,6 +48,8 @@
     "zoomOut": "Zoom Out (Ctrl+-)",
     "zoomFit": "Fit to Sheet (Ctrl+0)",
     "toggleGrid": "Toggle grid (G)",
+    "navModern": "Modern navigation (wheel = zoom)",
+    "navClassic": "Classic navigation (wheel = pan)",
     "sheetA4Landscape": "A4 Landscape",
     "sheetA4Portrait": "A4 Portrait",
     "sheetA3Landscape": "A3 Landscape",
@@ -209,7 +212,8 @@
     "junction_node": "Junction"
   },
   "drawTools": {
-    "select": "Select (V)",
+    "pan": "Hand / Pan (Esc)",
+    "select": "Select / Marquee (S)",
     "line": "Line",
     "rect": "Rectangle",
     "ellipse": "Ellipse / Circle",
@@ -256,8 +260,12 @@
     "simFault": "SHORT CIRCUIT",
     "simTime": "t = {sec} s",
     "simWarnings": "{count} warning(s)",
-    "simInteractHint": "Click MCB / S1 / S0 / F1 to operate · F6 to return to Edit",
-    "panHint": "Space+Drag: Pan · Ctrl+Wheel: Zoom · Ctrl+Drag / Ctrl+R: Stretch wires"
+    "simInteractHint": "Click MCB / S1 / S0 / F1 to operate · Drag empty space: Pan · F6 for Edit",
+    "navModeModern": "Nav: Modern",
+    "navModeClassic": "Nav: Classic",
+    "navModeTooltip": "Toggle mouse wheel mode (Modern: wheel=zoom · Classic: wheel=pan, Ctrl+wheel=zoom)",
+    "panHintModern": "Hand: drag empty = Pan · S: Marquee · Wheel: Zoom · Ctrl+Drag: Stretch",
+    "panHintClassic": "Hand: drag empty = Pan · S: Marquee · Wheel/Shift: Pan · Ctrl+Wheel: Zoom"
   },
   "notifications": {
     "openedFile": "Schematic loaded: {fileName}",
@@ -304,9 +312,9 @@
       "heading": "About NeoCADe",
       "description": "Modern, fast, cross-platform open-source clone of CADe_SIMU for IEC 60617 electrotechnical design and simulation.",
       "shortcutsTitle": "Camera & view shortcuts",
-      "shortcutZoom": "Ctrl + Wheel: Zoom anchored at cursor",
-      "shortcutPan": "Space + Drag or Middle mouse button: Free pan",
-      "shortcutScroll": "Wheel / Shift + Wheel: Vertical / horizontal scroll",
+      "shortcutZoom": "Wheel (Modern) / Ctrl + Wheel (Classic): Zoom anchored at cursor",
+      "shortcutPan": "Hand (drag empty), Space + Drag or Middle button: Free pan",
+      "shortcutScroll": "S: Toggle Select marquee / Hand · Shift + Wheel: Horizontal scroll",
       "shortcutFit": "Ctrl + 0: Fit sheet to window",
       "shortcutGrid": "G: Show / hide grid",
       "close": "Close"

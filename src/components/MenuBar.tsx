@@ -57,10 +57,12 @@ export function MenuBar() {
   const visibleBars = useUiStore((s) => s.visibleBars);
   const selectedIds = useUiStore((s) => s.selectedIds);
   const hasClipboard = useUiStore((s) => s.clipboard !== null);
+  const navigationMode = useUiStore((s) => s.navigationMode);
   const toggleBar = useUiStore((s) => s.toggleBar);
   const zoomByFactor = useUiStore((s) => s.zoomByFactor);
   const requestFitToSheet = useUiStore((s) => s.requestFitToSheet);
   const setActiveTool = useUiStore((s) => s.setActiveTool);
+  const setNavigationMode = useUiStore((s) => s.setNavigationMode);
   const setTitleBlockModalOpen = useUiStore((s) => s.setTitleBlockModalOpen);
   const setAboutModalOpen = useUiStore((s) => s.setAboutModalOpen);
   const setShareModalOpen = useUiStore((s) => s.setShareModalOpen);
@@ -122,7 +124,8 @@ export function MenuBar() {
       { kind: 'item', label: t('menuItems.properties'), shortcut: 'Enter', disabled: !singleSelectedComponent, onClick: () => runAndClose(() => { if (singleSelectedComponent) setEditingComponentId(singleSelectedComponent.id); }) },
     ],
     draw: [
-      { kind: 'item', label: t('menuItems.toolSelect'), disabled: simActive, onClick: () => runAndClose(() => setActiveTool({ kind: 'select' })) },
+      { kind: 'item', label: t('menuItems.toolPan'), disabled: simActive, onClick: () => runAndClose(() => setActiveTool({ kind: 'pan' })) },
+      { kind: 'item', label: t('menuItems.toolSelect'), shortcut: 'S', disabled: simActive, onClick: () => runAndClose(() => setActiveTool({ kind: 'select' })) },
       { kind: 'separator' },
       { kind: 'item', label: t('menuItems.toolWirePhase'), disabled: simActive, onClick: () => runAndClose(() => setActiveTool({ kind: 'wire', style: 'PHASE' })) },
       { kind: 'item', label: t('menuItems.toolWireNeutral'), disabled: simActive, onClick: () => runAndClose(() => setActiveTool({ kind: 'wire', style: 'NEUTRAL' })) },
@@ -142,6 +145,9 @@ export function MenuBar() {
       { kind: 'item', label: t('menuItems.zoomFit'), onClick: () => runAndClose(() => requestFitToSheet()) },
       { kind: 'separator' },
       { kind: 'item', label: t('menuItems.toggleGrid'), checked: sheet?.showGrid ?? true, onClick: () => runAndClose(() => toggleGrid()) },
+      { kind: 'separator' },
+      { kind: 'item', label: t('menuItems.navModern'), checked: navigationMode === 'modern', onClick: () => runAndClose(() => setNavigationMode('modern')) },
+      { kind: 'item', label: t('menuItems.navClassic'), checked: navigationMode === 'classic', onClick: () => runAndClose(() => setNavigationMode('classic')) },
       { kind: 'separator' },
       { kind: 'item', label: t('menuItems.sheetA4Landscape'), disabled: simActive, checked: sheet?.sheetFormat === 'A4_LANDSCAPE', onClick: () => runAndClose(() => setSheetFormat('A4_LANDSCAPE')) },
       { kind: 'item', label: t('menuItems.sheetA4Portrait'), disabled: simActive, checked: sheet?.sheetFormat === 'A4_PORTRAIT', onClick: () => runAndClose(() => setSheetFormat('A4_PORTRAIT')) },

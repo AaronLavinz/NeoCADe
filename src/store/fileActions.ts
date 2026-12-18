@@ -23,7 +23,7 @@ export function createNewDocumentAction(): void {
   resetActiveFileHandle();
   const ui = useUiStore.getState();
   ui.clearSelection();
-  ui.setActiveTool({ kind: 'select' });
+  ui.setActiveTool({ kind: 'pan' });
   ui.requestFitToSheet();
   void clearAutosave();
 }
@@ -59,7 +59,7 @@ export async function openDocumentAction(
   activeFileHandle = opened.handle;
   useDocumentStore.getState().updateTitleBlock({ fileName: opened.fileName });
   ui.clearSelection();
-  ui.setActiveTool({ kind: 'select' });
+  ui.setActiveTool({ kind: 'pan' });
   ui.requestFitToSheet();
   ui.showToast(
     translate(ui.locale, 'notifications.openedFile', { fileName: opened.fileName }),
@@ -109,7 +109,7 @@ export function loadExampleAction(
   resetActiveFileHandle();
   const ui = useUiStore.getState();
   ui.clearSelection();
-  ui.setActiveTool({ kind: 'select' });
+  ui.setActiveTool({ kind: 'pan' });
   ui.requestFitToSheet();
   if (options?.startSimulation) {
     useSimulationStore.getState().start();

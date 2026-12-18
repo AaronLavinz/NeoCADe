@@ -34,7 +34,8 @@
     "delete": "Eliminar selección",
     "selectAll": "Seleccionar todo",
     "properties": "Propiedades del componente...",
-    "toolSelect": "Selección (V)",
+    "toolPan": "Mano / Desplazar",
+    "toolSelect": "Selección (S)",
     "toolWirePhase": "Cable de fase (W)",
     "toolWireNeutral": "Cable neutro (N)",
     "toolWirePe": "Cable protección PE (P)",
@@ -47,6 +48,8 @@
     "zoomOut": "Alejar (Ctrl+-)",
     "zoomFit": "Ajustar a hoja (Ctrl+0)",
     "toggleGrid": "Mostrar / ocultar rejilla (G)",
+    "navModern": "Navegación moderna (rueda = zoom)",
+    "navClassic": "Navegación clásica (rueda = desplazar)",
     "sheetA4Landscape": "Formato A4 Horizontal",
     "sheetA4Portrait": "Formato A4 Vertical",
     "sheetA3Landscape": "Formato A3 Horizontal",
@@ -209,7 +212,8 @@
     "junction_node": "Empalme"
   },
   "drawTools": {
-    "select": "Seleccionar (V)",
+    "pan": "Mano / Desplazar (Esc)",
+    "select": "Seleccionar / Recuadro (S)",
     "line": "Línea",
     "rect": "Rectángulo",
     "ellipse": "Elipse / Círculo",
@@ -256,8 +260,12 @@
     "simFault": "CORTOCIRCUITO",
     "simTime": "t = {sec} s",
     "simWarnings": "{count} aviso(s)",
-    "simInteractHint": "Clic en PIA / S1 / S0 / F1 para accionar · F6 para volver a Edición",
-    "panHint": "Espacio+Arrastrar: Pan · Ctrl+Rueda: Zoom · Ctrl+Arrastrar / Ctrl+R: Estirar cables"
+    "simInteractHint": "Clic en PIA / S1 / S0 / F1 para accionar · Arrastrar vacío: Pan · F6 para Edición",
+    "navModeModern": "Nav: Moderna",
+    "navModeClassic": "Nav: Clásica",
+    "navModeTooltip": "Cambiar modo de rueda del ratón (Moderna: rueda=zoom · Clásica: rueda=desplazar, Ctrl+rueda=zoom)",
+    "panHintModern": "Mano: arrastrar vacío = Pan · S: Recuadro · Rueda: Zoom · Ctrl+Arrastrar: Estirar",
+    "panHintClassic": "Mano: arrastrar vacío = Pan · S: Recuadro · Rueda/Shift: Pan · Ctrl+Rueda: Zoom"
   },
   "notifications": {
     "openedFile": "Esquema cargado: {fileName}",
@@ -304,9 +312,9 @@
       "heading": "Acerca de NeoCADe",
       "description": "Clon moderno, rápido, multiplataforma y de código abierto de CADe_SIMU para diseño y simulación electrotécnica IEC 60617.",
       "shortcutsTitle": "Atajos de cámara y vista",
-      "shortcutZoom": "Ctrl + Rueda: Zoom al cursor",
-      "shortcutPan": "Espacio + Arrastrar o Botón central: Paneo libre",
-      "shortcutScroll": "Rueda / Shift + Rueda: Desplazamiento vertical / horizontal",
+      "shortcutZoom": "Rueda (Moderna) / Ctrl + Rueda (Clásica): Zoom al cursor",
+      "shortcutPan": "Mano (arrastrar vacío), Espacio + Arrastrar o Botón central: Paneo libre",
+      "shortcutScroll": "S: Alternar entre Recuadro de selección y Mano · Shift + Rueda: Desplazamiento horizontal",
       "shortcutFit": "Ctrl + 0: Ajustar hoja a ventana",
       "shortcutGrid": "G: Mostrar / ocultar rejilla",
       "close": "Cerrar"
