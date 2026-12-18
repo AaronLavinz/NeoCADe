@@ -395,4 +395,91 @@ describe('Orthogonal rubber-banding (Ctrl+Drag / Ctrl+Arrow elastic move)', () =
     expect(hasWire(moved.wires, 100, 40, 100, 200)).toBe(true);
     expect(moved.junctions[0]).toMatchObject({ x: 100, y: pbTop.y + 30 });
   });
+
+  it('detours around -F1 body instead of cutting through it when dragging -H2 above -F1', () => {
+    const raw = readFileSync(
+      resolve(process.cwd(), 'tests/circuits/fixtures/01-direct-start.neocade.json'),
+      'utf8'
+    );
+    const doc = NeoCadeDocumentSchema.parse(JSON.parse(raw));
+    const baseSheet = doc.sheets[0]!;
+
+    // -F1 NO contact is at (420, 140) with pins 97=(420, 120) and 98=(420, 160).
+    // -H2 is at (420, 340) with X1=(420, 320). Drag -H2 UP and RIGHT by (+240, -260) -> (660, 80), X1=(660, 60)
+    const moved = applyElasticMove(baseSheet, ['h2'], 240, -260, nextId, { cleanup: true });
+    assertAllWiresValid(moved);
+
+    // No wire may cut vertically through -F1's body (x=420, y strictly between 120 and 160)
+    const cutsThroughF1 = moved.wires.some(
+      (w) =>
+        w.x1 === 420 &&
+        w.x2 === 420 &&
+        Math.min(w.y1, w.y2) < 160 &&
+        Math.max(w.y1, w.y2) > 120
+    );
+    expect(cutsThroughF1).toBe(false);
+
+    // -F1 must NOT be short-circuited: with -Q1/-Q2 closed and thermal NOT tripped, -H2 stays OFF
+    let state = createInitialRuntimeState(moved);
+    let res = stepSimulation(moved, state, {
+      actions: [
+        { type: 'SET_BREAKER_CLOSED', tag: '-Q1', closed: true },
+        { type: 'SET_BREAKER_CLOSED', tag: '-Q2', closed: true },
+      ],
+    });
+    expect(res.status).toBe('RUNNING');
+    expect(res.components.get('h2')?.energized).toBe(false);
+
+    // When -F1 thermal trips, -H2 turns ON cleanly through the detoured wire!
+    state = res.state;
+    res = stepSimulation(moved, state, {
+      actions: [{ type: 'TRIP_THERMAL', tag: '-F1' }],
+    });
+    expect(res.status).toBe('RUNNING');
+    expect(res.components.get('h2')?.energized).toBe(true);
+  });
+
+  it('detours PHASE wire over the top of -H1 instead of overlapping NEUTRAL when dragging -H1 above the bus', () => {
+    const raw = readFileSync(
+      resolve(process.cwd(), 'tests/circuits/fixtures/01-direct-start.neocade.json'),
+      'utf8'
+    );
+    const doc = NeoCadeDocumentSchema.parse(JSON.parse(raw));
+    const baseSheet = doc.sheets[0]!;
+
+    // -H1 is at (360, 340). Drag -H1 RIGHT and UP by (+200, -120) -> (560, 220), X1=(560, 200), X2=(560, 240)
+    // Brown bus is at y=300, Blue neutral bus is at y=380.
+    const moved = applyElasticMove(baseSheet, ['h1'], 200, -120, nextId, { cleanup: true });
+    assertAllWiresValid(moved);
+
+    // No PHASE wire may cut through -H1's body (x=560, y between 200 and 240) or overlap NEUTRAL at x=560 below 240
+    const phaseThroughH1 = moved.wires.some(
+      (w) =>
+        w.style === 'PHASE' &&
+        w.x1 === 560 &&
+        w.x2 === 560 &&
+        Math.max(w.y1, w.y2) > 200
+    );
+    expect(phaseThroughH1).toBe(false);
+
+    // PHASE wire leaves X1=(560, 200) cleanly above the bulb to x=540 and routes around its left side to y=300
+    expect(hasWire(moved.wires, 540, 200, 560, 200)).toBe(true);
+    expect(hasWire(moved.wires, 540, 200, 540, 300)).toBe(true);
+    // NEUTRAL wire goes straight down from X2=(560, 240) to the blue bus (560, 380)
+    expect(hasWire(moved.wires, 560, 240, 560, 380)).toBe(true);
+
+    // Simulation MUST NOT short-circuit L1 <-> N, and -H1 energizes cleanly when -S1 is pressed!
+    let state = createInitialRuntimeState(moved);
+    let res = stepSimulation(moved, state, {
+      actions: [
+        { type: 'SET_BREAKER_CLOSED', tag: '-Q1', closed: true },
+        { type: 'SET_BREAKER_CLOSED', tag: '-Q2', closed: true },
+      ],
+    });
+    expect(res.status).toBe('RUNNING');
+    state = res.state;
+    res = stepSimulation(moved, state, { pressedTags: ['-S1'] });
+    expect(res.status).toBe('RUNNING');
+    expect(res.components.get('h1')?.energized).toBe(true);
+  });
 });

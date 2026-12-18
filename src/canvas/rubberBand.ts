@@ -2,6 +2,7 @@ import { getComponentSpec } from '../model/componentSpecs';
 import { getComponentWorldPins, pointKey, snapToGrid } from '../model/grid';
 import {
   GRID_STEP,
+  type ComponentInstance,
   type GridPoint,
   type SheetDocument,
   type WireSegment,
@@ -11,6 +12,7 @@ import {
   normalizeWireLine,
   routeOrthogonalL,
   type WireBendMode,
+  type WireLine,
 } from './wiring';
 
 interface SplitSegment {
@@ -21,6 +23,24 @@ interface SplitSegment {
   readonly y2: number;
   readonly style: WireSegment['style'];
   readonly customColor?: string;
+}
+
+interface PinOutwardInfo {
+  readonly dx: -1 | 0 | 1;
+  readonly dy: -1 | 0 | 1;
+  readonly componentId: string;
+}
+
+interface ComponentBodyBox {
+  readonly componentId: string;
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minY: number;
+  readonly maxY: number;
+  readonly clearLeftX: number;
+  readonly clearRightX: number;
+  readonly clearTopY: number;
+  readonly clearBottomY: number;
 }
 
 function makeWireSegment(
@@ -172,6 +192,381 @@ function isStrictInteriorPoint(pt: GridPoint, seg: WireSegment): boolean {
   return false;
 }
 
+/**
+ * Build post-move pin outward exit vectors and interior component body obstacle boxes.
+ * Interior boxes exclude the pin boundary lines themselves so wires entering cleanly from
+ * outside are never blocked, while wires cutting *through* a component body are detected.
+ */
+function buildPostMoveObstacles(
+  movedComponents: readonly ComponentInstance[]
+): {
+  readonly pinOutwardMap: ReadonlyMap<string, PinOutwardInfo>;
+  readonly bodyByComponentId: ReadonlyMap<string, ComponentBodyBox>;
+  readonly bodies: readonly ComponentBodyBox[];
+} {
+  const pinOutwardMap = new Map<string, PinOutwardInfo>();
+  const bodyByComponentId = new Map<string, ComponentBodyBox>();
+  const bodies: ComponentBodyBox[] = [];
+
+  for (const comp of movedComponents) {
+    const spec = getComponentSpec(comp.type);
+    if (!spec || spec.pins.length === 0) {
+      continue;
+    }
+
+    const worldPins = getComponentWorldPins(comp, spec.pins);
+
+    for (const wp of worldPins) {
+      const ddx = wp.x - comp.position.x;
+      const ddy = wp.y - comp.position.y;
+      if (ddx === 0 && ddy === 0) {
+        continue;
+      }
+      const key = pointKey(wp.x, wp.y);
+      if (Math.abs(ddy) >= Math.abs(ddx)) {
+        pinOutwardMap.set(key, {
+          dx: 0,
+          dy: ddy < 0 ? -1 : 1,
+          componentId: comp.id,
+        });
+      } else {
+        pinOutwardMap.set(key, {
+          dx: ddx < 0 ? -1 : 1,
+          dy: 0,
+          componentId: comp.id,
+        });
+      }
+    }
+
+    if (spec.role.kind === 'source') {
+      continue;
+    }
+
+    let minX = worldPins[0]!.x;
+    let maxX = worldPins[0]!.x;
+    let minY = worldPins[0]!.y;
+    let maxY = worldPins[0]!.y;
+    for (const wp of worldPins) {
+      if (wp.x < minX) minX = wp.x;
+      if (wp.x > maxX) maxX = wp.x;
+      if (wp.y < minY) minY = wp.y;
+      if (wp.y > maxY) maxY = wp.y;
+    }
+
+    let box: ComponentBodyBox;
+    if (spec.role.kind === 'motor') {
+      const cx = comp.position.x;
+      const cy = comp.position.y;
+      box = {
+        componentId: comp.id,
+        minX: cx - 18,
+        maxX: cx + 18,
+        minY: cy - 18,
+        maxY: cy + 18,
+        clearLeftX: snapToGrid(cx - 30, GRID_STEP),
+        clearRightX: snapToGrid(cx + 30, GRID_STEP),
+        clearTopY: snapToGrid(Math.min(minY, cy - 20) - GRID_STEP, GRID_STEP),
+        clearBottomY: snapToGrid(Math.max(maxY, cy + 20) + GRID_STEP, GRID_STEP),
+      };
+    } else if (maxY > minY) {
+      box = {
+        componentId: comp.id,
+        minX: minX - 10,
+        maxX: maxX + 10,
+        minY: minY + 1,
+        maxY: maxY - 1,
+        clearLeftX: snapToGrid(minX - 20, GRID_STEP),
+        clearRightX: snapToGrid(maxX + 20, GRID_STEP),
+        clearTopY: snapToGrid(minY - GRID_STEP, GRID_STEP),
+        clearBottomY: snapToGrid(maxY + GRID_STEP, GRID_STEP),
+      };
+    } else {
+      box = {
+        componentId: comp.id,
+        minX: minX + 1,
+        maxX: maxX - 1,
+        minY: minY - 10,
+        maxY: maxY + 10,
+        clearLeftX: snapToGrid(minX - GRID_STEP, GRID_STEP),
+        clearRightX: snapToGrid(maxX + GRID_STEP, GRID_STEP),
+        clearTopY: snapToGrid(minY - 20, GRID_STEP),
+        clearBottomY: snapToGrid(maxY + 20, GRID_STEP),
+      };
+    }
+
+    bodies.push(box);
+    bodyByComponentId.set(comp.id, box);
+  }
+
+  return { pinOutwardMap, bodyByComponentId, bodies };
+}
+
+function segmentIntersectsBody(line: WireLine, body: ComponentBodyBox): boolean {
+  if (line.y1 === line.y2) {
+    const y = line.y1;
+    const minX = Math.min(line.x1, line.x2);
+    const maxX = Math.max(line.x1, line.x2);
+    return y >= body.minY && y <= body.maxY && maxX > body.minX && minX < body.maxX;
+  }
+  if (line.x1 === line.x2) {
+    const x = line.x1;
+    const minY = Math.min(line.y1, line.y2);
+    const maxY = Math.max(line.y1, line.y2);
+    return x >= body.minX && x <= body.maxX && maxY > body.minY && minY < body.maxY;
+  }
+  return false;
+}
+
+function segmentsCollinearOverlap(a: WireLine, b: WireLine): boolean {
+  if (a.y1 === a.y2 && b.y1 === b.y2 && a.y1 === b.y1) {
+    const aMin = Math.min(a.x1, a.x2);
+    const aMax = Math.max(a.x1, a.x2);
+    const bMin = Math.min(b.x1, b.x2);
+    const bMax = Math.max(b.x1, b.x2);
+    return Math.min(aMax, bMax) > Math.max(aMin, bMin);
+  }
+  if (a.x1 === a.x2 && b.x1 === b.x2 && a.x1 === b.x1) {
+    const aMin = Math.min(a.y1, a.y2);
+    const aMax = Math.max(a.y1, a.y2);
+    const bMin = Math.min(b.y1, b.y2);
+    const bMax = Math.max(b.y1, b.y2);
+    return Math.min(aMax, bMax) > Math.max(aMin, bMin);
+  }
+  return false;
+}
+
+function polylineFromPoints(points: readonly GridPoint[]): WireLine[] {
+  const lines: WireLine[] = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i]!;
+    const b = points[i + 1]!;
+    if (a.x === b.x && a.y === b.y) {
+      continue;
+    }
+    if (a.x !== b.x && a.y !== b.y) {
+      return [];
+    }
+    // Merge consecutive collinear hops in the same direction
+    const prev = lines[lines.length - 1];
+    if (
+      prev &&
+      ((prev.y1 === prev.y2 && a.y === b.y && prev.y2 === a.y) ||
+        (prev.x1 === prev.x2 && a.x === b.x && prev.x2 === a.x))
+    ) {
+      lines[lines.length - 1] = { x1: prev.x1, y1: prev.y1, x2: b.x, y2: b.y };
+    } else {
+      lines.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y });
+    }
+  }
+  return lines.filter((l) => !(l.x1 === l.x2 && l.y1 === l.y2));
+}
+
+function isInwardPinExit(
+  from: GridPoint,
+  to: GridPoint,
+  outward: PinOutwardInfo | undefined
+): boolean {
+  if (!outward) {
+    return false;
+  }
+  const dx = Math.sign(to.x - from.x);
+  const dy = Math.sign(to.y - from.y);
+  return dx * outward.dx + dy * outward.dy < 0;
+}
+
+function countRouteViolations(
+  lines: readonly WireLine[],
+  start: GridPoint,
+  end: GridPoint,
+  startOutward: PinOutwardInfo | undefined,
+  endOutward: PinOutwardInfo | undefined,
+  bodies: readonly ComponentBodyBox[],
+  wireStyle: WireSegment['style'],
+  otherWires: readonly WireSegment[]
+): {
+  readonly bodyHits: number;
+  readonly inwardHits: number;
+  readonly styleOverlaps: number;
+  readonly hitBodyIds: Set<string>;
+} {
+  let bodyHits = 0;
+  let inwardHits = 0;
+  let styleOverlaps = 0;
+  const hitBodyIds = new Set<string>();
+
+  if (lines.length > 0) {
+    const first = lines[0]!;
+    const firstNext: GridPoint =
+      first.x1 === start.x && first.y1 === start.y
+        ? { x: first.x2, y: first.y2 }
+        : { x: first.x1, y: first.y1 };
+    if (isInwardPinExit(start, firstNext, startOutward)) {
+      inwardHits += 1;
+    }
+
+    const last = lines[lines.length - 1]!;
+    const lastPrev: GridPoint =
+      last.x2 === end.x && last.y2 === end.y
+        ? { x: last.x1, y: last.y1 }
+        : { x: last.x2, y: last.y2 };
+    if (isInwardPinExit(end, lastPrev, endOutward)) {
+      inwardHits += 1;
+    }
+  }
+
+  for (const line of lines) {
+    for (const body of bodies) {
+      if (segmentIntersectsBody(line, body)) {
+        bodyHits += 1;
+        hitBodyIds.add(body.componentId);
+      }
+    }
+    for (const ow of otherWires) {
+      if (ow.style !== wireStyle && segmentsCollinearOverlap(line, ow)) {
+        styleOverlaps += 1;
+      }
+    }
+  }
+
+  return { bodyHits, inwardHits, styleOverlaps, hitBodyIds };
+}
+
+/**
+ * Route an orthogonal wire between `start` and `end`, respecting component pin outward
+ * exit directions, avoiding component bodies, and avoiding collinear overlaps with wires
+ * of a different electrical style (e.g. PHASE vs NEUTRAL).
+ */
+function routeCleanOrthogonal(
+  start: GridPoint,
+  end: GridPoint,
+  preferredBend: WireBendMode,
+  wireStyle: WireSegment['style'],
+  pinOutwardMap: ReadonlyMap<string, PinOutwardInfo>,
+  bodyByComponentId: ReadonlyMap<string, ComponentBodyBox>,
+  bodies: readonly ComponentBodyBox[],
+  otherWires: readonly WireSegment[]
+): WireLine[] {
+  const startOut = pinOutwardMap.get(pointKey(start.x, start.y));
+  const endOut = pinOutwardMap.get(pointKey(end.x, end.y));
+
+  // Fast path: check preferred direct / L-bend route first
+  const defaultRoute = routeOrthogonalL(start, end, preferredBend);
+  if (defaultRoute.length === 0) {
+    return [];
+  }
+
+  const defaultCheck = countRouteViolations(
+    defaultRoute,
+    start,
+    end,
+    startOut,
+    endOut,
+    bodies,
+    wireStyle,
+    otherWires
+  );
+  if (
+    defaultCheck.bodyHits === 0 &&
+    defaultCheck.inwardHits === 0 &&
+    defaultCheck.styleOverlaps === 0
+  ) {
+    return defaultRoute;
+  }
+
+  // Build candidate orthogonal routes around obstructing components & pin exit stubs
+  const candidates: WireLine[][] = [
+    defaultRoute,
+    routeOrthogonalL(start, end, preferredBend === 'hv' ? 'vh' : 'hv'),
+  ];
+
+  const s1: GridPoint = startOut
+    ? { x: start.x + startOut.dx * GRID_STEP, y: start.y + startOut.dy * GRID_STEP }
+    : start;
+  const s2: GridPoint = endOut
+    ? { x: end.x + endOut.dx * GRID_STEP, y: end.y + endOut.dy * GRID_STEP }
+    : end;
+
+  const addCandidate = (pts: readonly GridPoint[]) => {
+    const poly = polylineFromPoints(pts);
+    if (poly.length > 0) {
+      candidates.push(poly);
+    }
+  };
+
+  // Outward-stub L-routes (2-3 bends)
+  addCandidate([start, s1, { x: s2.x, y: s1.y }, s2, end]);
+  addCandidate([start, s1, { x: s1.x, y: s2.y }, s2, end]);
+  addCandidate([start, { x: s2.x, y: start.y }, s2, end]);
+  addCandidate([start, { x: start.x, y: s2.y }, s2, end]);
+  addCandidate([start, s1, { x: end.x, y: s1.y }, end]);
+  addCandidate([start, s1, { x: s1.x, y: end.y }, end]);
+
+  // Gather lateral clearance tracks from start/end components and any intersected components
+  const relevantCompIds = new Set<string>(defaultCheck.hitBodyIds);
+  if (startOut) relevantCompIds.add(startOut.componentId);
+  if (endOut) relevantCompIds.add(endOut.componentId);
+
+  const clearanceXs = new Set<number>();
+  const clearanceYs = new Set<number>();
+  for (const cid of relevantCompIds) {
+    const b = bodyByComponentId.get(cid);
+    if (!b) {
+      continue;
+    }
+    clearanceXs.add(b.clearLeftX);
+    clearanceXs.add(b.clearRightX);
+    clearanceYs.add(b.clearTopY);
+    clearanceYs.add(b.clearBottomY);
+  }
+
+  for (const cx of clearanceXs) {
+    addCandidate([start, s1, { x: cx, y: s1.y }, { x: cx, y: s2.y }, s2, end]);
+    addCandidate([start, { x: cx, y: start.y }, { x: cx, y: s2.y }, s2, end]);
+    addCandidate([start, s1, { x: cx, y: s1.y }, { x: cx, y: end.y }, end]);
+    addCandidate([start, { x: cx, y: start.y }, { x: cx, y: end.y }, end]);
+  }
+
+  for (const cy of clearanceYs) {
+    addCandidate([start, s1, { x: s1.x, y: cy }, { x: s2.x, y: cy }, s2, end]);
+    addCandidate([start, { x: start.x, y: cy }, { x: s2.x, y: cy }, s2, end]);
+    addCandidate([start, s1, { x: s1.x, y: cy }, { x: end.x, y: cy }, end]);
+    addCandidate([start, { x: start.x, y: cy }, { x: end.x, y: cy }, end]);
+  }
+
+  let bestRoute = defaultRoute;
+  let bestScore = Number.POSITIVE_INFINITY;
+
+  for (const cand of candidates) {
+    const check = countRouteViolations(
+      cand,
+      start,
+      end,
+      startOut,
+      endOut,
+      bodies,
+      wireStyle,
+      otherWires
+    );
+    let length = 0;
+    for (const l of cand) {
+      length += Math.abs(l.x2 - l.x1) + Math.abs(l.y2 - l.y1);
+    }
+    const bends = Math.max(0, cand.length - 1);
+    const score =
+      check.bodyHits * 10000 +
+      check.inwardHits * 10000 +
+      check.styleOverlaps * 5000 +
+      bends * 50 +
+      length;
+    if (score < bestScore) {
+      bestScore = score;
+      bestRoute = cand;
+    }
+  }
+
+  return bestRoute;
+}
+
 export interface ElasticMoveOptions {
   /**
    * When true, merges collinear overlapping/contiguous wire segments after rubber-banding.
@@ -188,12 +583,9 @@ export interface ElasticMoveOptions {
  * while keeping connected wires attached strictly orthogonally:
  * - Axial motion stretches or shrinks attached wire segments.
  * - Perpendicular motion slides the attached segment if its far end is a free L-corner
- *   (degree-2 orthogonal corner with no stationary pin or junction), stretching the adjacent
- *   perpendicular segment instead of creating unnecessary staircase bends.
- * - If the far end is anchored (another component pin, a T-junction, or a dead end), an
- *   orthogonal L-bend is inserted preserving the original exit direction from the anchor.
- * - Selected wire segments that touch stationary pins or junctions keep them connected via
- *   orthogonal stubs, and unselected interior junctions on selected wires ride along with them.
+ *   or a clean 3-way T-junction on a collinear bus, avoiding unnecessary 90° doglegs.
+ * - Respects component pin outward exit directions and detours cleanly around component
+ *   bodies so stretched wires never cut through symbols or overlap opposite-potential lines.
  * - Zero-length collapsed segments are always removed; collinear segments are merged when
  *   `options.cleanup` is true.
  */
@@ -212,6 +604,21 @@ export function applyElasticMove(
   }
 
   const idSet = new Set(selectedIds);
+
+  // Compute post-move component positions up front so we know pin outward directions & body obstacles
+  const movedComponents: ComponentInstance[] = baseSheet.components.map((c) =>
+    idSet.has(c.id)
+      ? {
+          ...c,
+          position: {
+            x: c.position.x + sdx,
+            y: c.position.y + sdy,
+          },
+        }
+      : c
+  );
+  const { pinOutwardMap, bodyByComponentId, bodies } =
+    buildPostMoveObstacles(movedComponents);
 
   // 1. Classify pins (moving vs stationary) and selected wires
   const movingPinKeys = new Set<string>();
@@ -303,8 +710,6 @@ export function applyElasticMove(
     ...movingJunctionKeys,
   ]);
   for (const w of selectedWires) {
-    // Only mark endpoints of selected wires as moving if they aren't anchored to a stationary pin/junction;
-    // stationary anchors on selected wires are kept connected via orthogonal stubs below.
     const k1 = pointKey(w.x1, w.y1);
     const k2 = pointKey(w.x2, w.y2);
     if (!stationaryPinKeys.has(k1) && !stationaryJunctionKeys.has(k1)) {
@@ -321,7 +726,7 @@ export function applyElasticMove(
     splitUnselected.push(...splitWireAtPoints(w, pointsByY, pointsByX, createId));
   }
 
-  // 4. Build adjacency list of unselected split segments to identify free L-corners
+  // 4. Build adjacency list of unselected split segments to identify free L-corners and 3-way T-junctions
   interface IncidentEdge {
     readonly seg: SplitSegment;
     readonly otherKey: string;
@@ -348,7 +753,6 @@ export function applyElasticMove(
 
   // 5. Compute vertex displacements for all vertices in the unselected wire graph
   const vertexDelta = new Map<string, { readonly dx: number; readonly dy: number }>();
-  // Track explicit JunctionNodes that relocate due to 3-way T-junction sliding along a bus
   const slidJunctionTarget = new Map<string, GridPoint>();
 
   for (const key of directlyMovingKeys) {
@@ -387,10 +791,51 @@ export function applyElasticMove(
       const horizEdge = e0.horizontal ? e0 : e1;
       const vertEdge = e0.horizontal ? e1 : e0;
 
-      // Slide horizontally if the vertical wire's other end is directly moving;
-      // slide vertically if the horizontal wire's other end is directly moving.
-      const fdx = directlyMovingKeys.has(vertEdge.otherKey) ? sdx : 0;
-      const fdy = directlyMovingKeys.has(horizEdge.otherKey) ? sdy : 0;
+      let fdx = directlyMovingKeys.has(vertEdge.otherKey) ? sdx : 0;
+      let fdy = directlyMovingKeys.has(horizEdge.otherKey) ? sdy : 0;
+
+      // Smart corner stop: if sliding this free L-corner directly underneath/above a moved pin
+      // would force the stem to enter the pin from the WRONG side (back through the component body),
+      // stop the corner at the component's clearance side facing the bus so the detour rises cleanly!
+      if (fdx !== 0 && fdy === 0 && !directlyMovingKeys.has(horizEdge.otherKey)) {
+        const cornerPt = parsePointKey(vKey);
+        const movingPinBase = parsePointKey(vertEdge.otherKey);
+        const movedPin: GridPoint = {
+          x: movingPinBase.x + sdx,
+          y: movingPinBase.y + sdy,
+        };
+        const pinOut = pinOutwardMap.get(pointKey(movedPin.x, movedPin.y));
+        const body = pinOut ? bodyByComponentId.get(pinOut.componentId) : undefined;
+        if (
+          pinOut &&
+          body &&
+          isInwardPinExit(movedPin, { x: cornerPt.x + fdx, y: cornerPt.y }, pinOut)
+        ) {
+          const busOther = parsePointKey(horizEdge.otherKey);
+          const clearX =
+            busOther.x <= movedPin.x ? body.clearLeftX : body.clearRightX;
+          fdx = clearX - cornerPt.x;
+        }
+      } else if (fdy !== 0 && fdx === 0 && !directlyMovingKeys.has(vertEdge.otherKey)) {
+        const cornerPt = parsePointKey(vKey);
+        const movingPinBase = parsePointKey(horizEdge.otherKey);
+        const movedPin: GridPoint = {
+          x: movingPinBase.x + sdx,
+          y: movingPinBase.y + sdy,
+        };
+        const pinOut = pinOutwardMap.get(pointKey(movedPin.x, movedPin.y));
+        const body = pinOut ? bodyByComponentId.get(pinOut.componentId) : undefined;
+        if (
+          pinOut &&
+          body &&
+          isInwardPinExit(movedPin, { x: cornerPt.x, y: cornerPt.y + fdy }, pinOut)
+        ) {
+          const busOther = parsePointKey(vertEdge.otherKey);
+          const clearY =
+            busOther.y <= movedPin.y ? body.clearTopY : body.clearBottomY;
+          fdy = clearY - cornerPt.y;
+        }
+      }
 
       if (fdx !== 0 || fdy !== 0) {
         vertexDelta.set(vKey, { dx: fdx, dy: fdy });
@@ -399,7 +844,6 @@ export function applyElasticMove(
     }
 
     // Case B: Clean 3-way T-junction (2 collinear bus segments + 1 perpendicular moving stem)
-    // Slide the T-junction along the collinear bus axis so the stem stays straight without a 90° dogleg.
     if (edges.length === 3) {
       const horizEdges = edges.filter((e) => e.horizontal);
       const vertEdges = edges.filter((e) => !e.horizontal);
@@ -482,7 +926,6 @@ export function applyElasticMove(
       nextWires.push(moved);
     }
 
-    // Keep stationary pins and unselected junctions touching this selected wire attached via orthogonal stubs
     const stubBend: WireBendMode = isHorizontal(w) ? 'vh' : 'hv';
     const handledAnchors = new Set<string>();
 
@@ -537,7 +980,17 @@ export function applyElasticMove(
     }
   }
 
-  //    (b) Unselected split segments stretch, slide, or L-bend cleanly
+  //    (b) Unselected split segments: emit rigid/unmodified segments first so obstacle-aware
+  //        routing can also avoid overlapping them with opposite-style wires.
+  const modifiedSplitSegments: {
+    readonly seg: SplitSegment;
+    readonly nx1: number;
+    readonly ny1: number;
+    readonly nx2: number;
+    readonly ny2: number;
+    readonly p1Fixed: boolean;
+  }[] = [];
+
   for (const seg of splitUnselected) {
     const k1 = pointKey(seg.x1, seg.y1);
     const k2 = pointKey(seg.x2, seg.y2);
@@ -554,8 +1007,8 @@ export function applyElasticMove(
       continue;
     }
 
-    // Still orthogonal (stretched, shrunk, slid, or rigid)
-    if (nx1 === nx2 || ny1 === ny2) {
+    // Both endpoints moved identically (rigid or completely stationary) -> keep as-is
+    if (d1.dx === d2.dx && d1.dy === d2.dy) {
       const updated = makeWireSegment(
         seg.id,
         nx1,
@@ -571,13 +1024,33 @@ export function applyElasticMove(
       continue;
     }
 
-    // Anchored perpendicular move -> insert an orthogonal L-bend exiting the anchor along the original axis
-    const p1Fixed = d1.dx === 0 && d1.dy === 0;
-    const anchor: GridPoint = p1Fixed ? { x: nx1, y: ny1 } : { x: nx2, y: ny2 };
-    const target: GridPoint = p1Fixed ? { x: nx2, y: ny2 } : { x: nx1, y: ny1 };
-    const bendMode: WireBendMode = isHorizontal(seg) ? 'hv' : 'vh';
+    modifiedSplitSegments.push({
+      seg,
+      nx1,
+      ny1,
+      nx2,
+      ny2,
+      p1Fixed: d1.dx === 0 && d1.dy === 0,
+    });
+  }
 
-    const routed = routeOrthogonalL(anchor, target, bendMode);
+  for (const item of modifiedSplitSegments) {
+    const { seg, nx1, ny1, nx2, ny2, p1Fixed } = item;
+    const start: GridPoint = p1Fixed ? { x: nx1, y: ny1 } : { x: nx2, y: ny2 };
+    const end: GridPoint = p1Fixed ? { x: nx2, y: ny2 } : { x: nx1, y: ny1 };
+    const preferredBend: WireBendMode = isHorizontal(seg) ? 'hv' : 'vh';
+
+    const routed = routeCleanOrthogonal(
+      start,
+      end,
+      preferredBend,
+      seg.style,
+      pinOutwardMap,
+      bodyByComponentId,
+      bodies,
+      nextWires
+    );
+
     for (let i = 0; i < routed.length; i++) {
       const line = routed[i]!;
       const piece = makeWireSegment(
@@ -597,7 +1070,7 @@ export function applyElasticMove(
 
   const finalWires = options?.cleanup ? mergeCollinearWires(nextWires) : nextWires;
 
-  // 7. Apply rigid translation to selected components, selected/riding/slid junctions, and selected annotations
+  // 7. Apply rigid translation to selected/riding/slid junctions and selected annotations
   const seenJunctionKeys = new Set<string>();
   const nextJunctions = baseSheet.junctions.flatMap((j) => {
     let nextJ = j;
@@ -619,17 +1092,7 @@ export function applyElasticMove(
 
   return {
     ...baseSheet,
-    components: baseSheet.components.map((c) =>
-      idSet.has(c.id)
-        ? {
-            ...c,
-            position: {
-              x: c.position.x + sdx,
-              y: c.position.y + sdy,
-            },
-          }
-        : c
-    ),
+    components: movedComponents,
     wires: finalWires,
     junctions: nextJunctions,
     annotations: baseSheet.annotations.map((a) => {
