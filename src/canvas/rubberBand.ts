@@ -193,7 +193,8 @@ function isStrictInteriorPoint(pt: GridPoint, seg: WireSegment): boolean {
 }
 
 /**
- * Build post-move pin outward exit vectors and interior component body obstacle boxes.
+ * Build post-move pin outward exit vectors, all post-move pin coordinates, and interior
+ * component body obstacle boxes.
  * Interior boxes exclude the pin boundary lines themselves so wires entering cleanly from
  * outside are never blocked, while wires cutting *through* a component body are detected.
  */
@@ -201,10 +202,13 @@ function buildPostMoveObstacles(
   movedComponents: readonly ComponentInstance[]
 ): {
   readonly pinOutwardMap: ReadonlyMap<string, PinOutwardInfo>;
+  readonly allPins: readonly GridPoint[];
   readonly bodyByComponentId: ReadonlyMap<string, ComponentBodyBox>;
   readonly bodies: readonly ComponentBodyBox[];
 } {
   const pinOutwardMap = new Map<string, PinOutwardInfo>();
+  const allPins: GridPoint[] = [];
+  const seenPinKeys = new Set<string>();
   const bodyByComponentId = new Map<string, ComponentBodyBox>();
   const bodies: ComponentBodyBox[] = [];
 
@@ -216,14 +220,54 @@ function buildPostMoveObstacles(
 
     const worldPins = getComponentWorldPins(comp, spec.pins);
 
+    let minX = worldPins[0]!.x;
+    let maxX = worldPins[0]!.x;
+    let minY = worldPins[0]!.y;
+    let maxY = worldPins[0]!.y;
     for (const wp of worldPins) {
+      if (wp.x < minX) minX = wp.x;
+      if (wp.x > maxX) maxX = wp.x;
+      if (wp.y < minY) minY = wp.y;
+      if (wp.y > maxY) maxY = wp.y;
+      const pk = pointKey(wp.x, wp.y);
+      if (!seenPinKeys.has(pk)) {
+        seenPinKeys.add(pk);
+        allPins.push({ x: wp.x, y: wp.y });
+      }
+    }
+
+    for (const wp of worldPins) {
+      const key = pointKey(wp.x, wp.y);
       const ddx = wp.x - comp.position.x;
       const ddy = wp.y - comp.position.y;
       if (ddx === 0 && ddy === 0) {
         continue;
       }
-      const key = pointKey(wp.x, wp.y);
-      if (Math.abs(ddy) >= Math.abs(ddx)) {
+      // For multi-terminal vertical components (including motors with U1/V1/W1/PE on the top row),
+      // pins on the top/bottom row exit vertically even if their lateral dx exceeds |dy|.
+      if (spec.role.kind === 'motor') {
+        if (wp.y === minY && ddy < 0) {
+          pinOutwardMap.set(key, { dx: 0, dy: -1, componentId: comp.id });
+          continue;
+        }
+        if (wp.y === maxY && ddy > 0) {
+          pinOutwardMap.set(key, { dx: 0, dy: 1, componentId: comp.id });
+          continue;
+        }
+      }
+      if (maxY > minY && (wp.y === minY || wp.y === maxY)) {
+        pinOutwardMap.set(key, {
+          dx: 0,
+          dy: wp.y === minY ? -1 : 1,
+          componentId: comp.id,
+        });
+      } else if (maxX > minX && maxY === minY && (wp.x === minX || wp.x === maxX)) {
+        pinOutwardMap.set(key, {
+          dx: wp.x === minX ? -1 : 1,
+          dy: 0,
+          componentId: comp.id,
+        });
+      } else if (Math.abs(ddy) >= Math.abs(ddx)) {
         pinOutwardMap.set(key, {
           dx: 0,
           dy: ddy < 0 ? -1 : 1,
@@ -242,29 +286,18 @@ function buildPostMoveObstacles(
       continue;
     }
 
-    let minX = worldPins[0]!.x;
-    let maxX = worldPins[0]!.x;
-    let minY = worldPins[0]!.y;
-    let maxY = worldPins[0]!.y;
-    for (const wp of worldPins) {
-      if (wp.x < minX) minX = wp.x;
-      if (wp.x > maxX) maxX = wp.x;
-      if (wp.y < minY) minY = wp.y;
-      if (wp.y > maxY) maxY = wp.y;
-    }
-
     let box: ComponentBodyBox;
     if (spec.role.kind === 'motor') {
       const cx = comp.position.x;
       const cy = comp.position.y;
       box = {
         componentId: comp.id,
-        minX: cx - 18,
-        maxX: cx + 18,
-        minY: cy - 18,
-        maxY: cy + 18,
-        clearLeftX: snapToGrid(cx - 30, GRID_STEP),
-        clearRightX: snapToGrid(cx + 30, GRID_STEP),
+        minX: Math.min(minX - 10, cx - 18),
+        maxX: Math.max(maxX + 10, cx + 18),
+        minY: Math.min(minY + 1, cy - 18),
+        maxY: Math.max(maxY - 1, cy + 18),
+        clearLeftX: snapToGrid(Math.min(minX, cx - 20) - 20, GRID_STEP),
+        clearRightX: snapToGrid(Math.max(maxX, cx + 20) + 20, GRID_STEP),
         clearTopY: snapToGrid(Math.min(minY, cy - 20) - GRID_STEP, GRID_STEP),
         clearBottomY: snapToGrid(Math.max(maxY, cy + 20) + GRID_STEP, GRID_STEP),
       };
@@ -298,7 +331,7 @@ function buildPostMoveObstacles(
     bodyByComponentId.set(comp.id, box);
   }
 
-  return { pinOutwardMap, bodyByComponentId, bodies };
+  return { pinOutwardMap, allPins, bodyByComponentId, bodies };
 }
 
 function segmentIntersectsBody(line: WireLine, body: ComponentBodyBox): boolean {
@@ -374,24 +407,45 @@ function isInwardPinExit(
   return dx * outward.dx + dy * outward.dy < 0;
 }
 
+function isPointOnLine(pt: GridPoint, line: WireLine): boolean {
+  if (line.y1 === line.y2) {
+    const minX = Math.min(line.x1, line.x2);
+    const maxX = Math.max(line.x1, line.x2);
+    return pt.y === line.y1 && pt.x >= minX && pt.x <= maxX;
+  }
+  if (line.x1 === line.x2) {
+    const minY = Math.min(line.y1, line.y2);
+    const maxY = Math.max(line.y1, line.y2);
+    return pt.x === line.x1 && pt.y >= minY && pt.y <= maxY;
+  }
+  return false;
+}
+
 function countRouteViolations(
   lines: readonly WireLine[],
   start: GridPoint,
   end: GridPoint,
   startOutward: PinOutwardInfo | undefined,
   endOutward: PinOutwardInfo | undefined,
+  allPins: readonly GridPoint[],
   bodies: readonly ComponentBodyBox[],
   wireStyle: WireSegment['style'],
   otherWires: readonly WireSegment[]
 ): {
   readonly bodyHits: number;
   readonly inwardHits: number;
-  readonly styleOverlaps: number;
+  readonly pinHits: number;
+  readonly sameStyleOverlaps: number;
+  readonly diffStyleOverlaps: number;
+  readonly cornerOnWireHits: number;
   readonly hitBodyIds: Set<string>;
 } {
   let bodyHits = 0;
   let inwardHits = 0;
-  let styleOverlaps = 0;
+  let pinHits = 0;
+  let sameStyleOverlaps = 0;
+  let diffStyleOverlaps = 0;
+  let cornerOnWireHits = 0;
   const hitBodyIds = new Set<string>();
 
   if (lines.length > 0) {
@@ -414,27 +468,76 @@ function countRouteViolations(
     }
   }
 
-  for (const line of lines) {
+  const startKey = pointKey(start.x, start.y);
+  const endKey = pointKey(end.x, end.y);
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
     for (const body of bodies) {
       if (segmentIntersectsBody(line, body)) {
         bodyHits += 1;
         hitBodyIds.add(body.componentId);
       }
     }
+    for (const pin of allPins) {
+      const pk = pointKey(pin.x, pin.y);
+      if (pk === startKey || pk === endKey) {
+        continue;
+      }
+      if (isPointOnLine(pin, line)) {
+        pinHits += 1;
+      }
+    }
     for (const ow of otherWires) {
-      if (ow.style !== wireStyle && segmentsCollinearOverlap(line, ow)) {
-        styleOverlaps += 1;
+      if (segmentsCollinearOverlap(line, ow)) {
+        if (ow.style !== wireStyle) {
+          diffStyleOverlaps += 1;
+        } else {
+          sameStyleOverlaps += 1;
+        }
+      }
+      // Check if an endpoint/corner of an existing wire lands on our candidate segment
+      // (would create an unwanted auto-T short circuit in topology.ts!)
+      const ok1 = pointKey(ow.x1, ow.y1);
+      if (ok1 !== startKey && ok1 !== endKey && isPointOnLine({ x: ow.x1, y: ow.y1 }, line)) {
+        cornerOnWireHits += 1;
+      }
+      const ok2 = pointKey(ow.x2, ow.y2);
+      if (ok2 !== startKey && ok2 !== endKey && isPointOnLine({ x: ow.x2, y: ow.y2 }, line)) {
+        cornerOnWireHits += 1;
+      }
+    }
+    // Check internal corners (bends) landing on an existing wire (would create an unwanted auto-T short!)
+    if (i < lines.length - 1) {
+      const corner: GridPoint = { x: line.x2, y: line.y2 };
+      const ck = pointKey(corner.x, corner.y);
+      if (ck !== startKey && ck !== endKey) {
+        for (const ow of otherWires) {
+          if (isPointOnSegment(corner, ow)) {
+            cornerOnWireHits += 1;
+            break;
+          }
+        }
       }
     }
   }
 
-  return { bodyHits, inwardHits, styleOverlaps, hitBodyIds };
+  return {
+    bodyHits,
+    inwardHits,
+    pinHits,
+    sameStyleOverlaps,
+    diffStyleOverlaps,
+    cornerOnWireHits,
+    hitBodyIds,
+  };
 }
 
 /**
  * Route an orthogonal wire between `start` and `end`, respecting component pin outward
- * exit directions, avoiding component bodies, and avoiding collinear overlaps with wires
- * of a different electrical style (e.g. PHASE vs NEUTRAL).
+ * exit directions, avoiding component bodies, avoiding foreign pins, and avoiding collinear
+ * or T-corner collisions with existing wires (supporting multi-lane parallel detours for
+ * multi-terminal components like 3-phase contactors, relays, and motors).
  */
 function routeCleanOrthogonal(
   start: GridPoint,
@@ -442,6 +545,7 @@ function routeCleanOrthogonal(
   preferredBend: WireBendMode,
   wireStyle: WireSegment['style'],
   pinOutwardMap: ReadonlyMap<string, PinOutwardInfo>,
+  allPins: readonly GridPoint[],
   bodyByComponentId: ReadonlyMap<string, ComponentBodyBox>,
   bodies: readonly ComponentBodyBox[],
   otherWires: readonly WireSegment[]
@@ -461,6 +565,7 @@ function routeCleanOrthogonal(
     end,
     startOut,
     endOut,
+    allPins,
     bodies,
     wireStyle,
     otherWires
@@ -468,7 +573,10 @@ function routeCleanOrthogonal(
   if (
     defaultCheck.bodyHits === 0 &&
     defaultCheck.inwardHits === 0 &&
-    defaultCheck.styleOverlaps === 0
+    defaultCheck.pinHits === 0 &&
+    defaultCheck.sameStyleOverlaps === 0 &&
+    defaultCheck.diffStyleOverlaps === 0 &&
+    defaultCheck.cornerOnWireHits === 0
   ) {
     return defaultRoute;
   }
@@ -479,13 +587,6 @@ function routeCleanOrthogonal(
     routeOrthogonalL(start, end, preferredBend === 'hv' ? 'vh' : 'hv'),
   ];
 
-  const s1: GridPoint = startOut
-    ? { x: start.x + startOut.dx * GRID_STEP, y: start.y + startOut.dy * GRID_STEP }
-    : start;
-  const s2: GridPoint = endOut
-    ? { x: end.x + endOut.dx * GRID_STEP, y: end.y + endOut.dy * GRID_STEP }
-    : end;
-
   const addCandidate = (pts: readonly GridPoint[]) => {
     const poly = polylineFromPoints(pts);
     if (poly.length > 0) {
@@ -493,15 +594,36 @@ function routeCleanOrthogonal(
     }
   };
 
-  // Outward-stub L-routes (2-3 bends)
-  addCandidate([start, s1, { x: s2.x, y: s1.y }, s2, end]);
-  addCandidate([start, s1, { x: s1.x, y: s2.y }, s2, end]);
-  addCandidate([start, { x: s2.x, y: start.y }, s2, end]);
-  addCandidate([start, { x: start.x, y: s2.y }, s2, end]);
-  addCandidate([start, s1, { x: end.x, y: s1.y }, end]);
-  addCandidate([start, s1, { x: s1.x, y: end.y }, end]);
+  // Multi-depth outward stubs (10..40) so 3-phase / 4-wire bundles nest without colliding
+  const stubDepths = [1, 2, 3, 4] as const;
+  const startStubs: GridPoint[] = startOut
+    ? stubDepths.map((k) => ({
+        x: start.x + startOut.dx * GRID_STEP * k,
+        y: start.y + startOut.dy * GRID_STEP * k,
+      }))
+    : [start];
+  const endStubs: GridPoint[] = endOut
+    ? stubDepths.map((k) => ({
+        x: end.x + endOut.dx * GRID_STEP * k,
+        y: end.y + endOut.dy * GRID_STEP * k,
+      }))
+    : [end];
 
-  // Gather lateral clearance tracks from start/end components and any intersected components
+  // Outward-stub L-routes
+  for (const s1 of startStubs) {
+    addCandidate([start, s1, { x: end.x, y: s1.y }, end]);
+    addCandidate([start, s1, { x: s1.x, y: end.y }, end]);
+    for (const s2 of endStubs) {
+      addCandidate([start, s1, { x: s2.x, y: s1.y }, s2, end]);
+      addCandidate([start, s1, { x: s1.x, y: s2.y }, s2, end]);
+    }
+  }
+  for (const s2 of endStubs) {
+    addCandidate([start, { x: s2.x, y: start.y }, s2, end]);
+    addCandidate([start, { x: start.x, y: s2.y }, s2, end]);
+  }
+
+  // Gather multi-lane lateral clearance tracks from start/end components and any intersected components
   const relevantCompIds = new Set<string>(defaultCheck.hitBodyIds);
   if (startOut) relevantCompIds.add(startOut.componentId);
   if (endOut) relevantCompIds.add(endOut.componentId);
@@ -513,23 +635,38 @@ function routeCleanOrthogonal(
     if (!b) {
       continue;
     }
-    clearanceXs.add(b.clearLeftX);
-    clearanceXs.add(b.clearRightX);
-    clearanceYs.add(b.clearTopY);
-    clearanceYs.add(b.clearBottomY);
+    for (let lane = 0; lane < 4; lane++) {
+      const off = lane * GRID_STEP;
+      clearanceXs.add(b.clearLeftX - off);
+      clearanceXs.add(b.clearRightX + off);
+      clearanceYs.add(b.clearTopY - off);
+      clearanceYs.add(b.clearBottomY + off);
+    }
   }
 
   for (const cx of clearanceXs) {
-    addCandidate([start, s1, { x: cx, y: s1.y }, { x: cx, y: s2.y }, s2, end]);
-    addCandidate([start, { x: cx, y: start.y }, { x: cx, y: s2.y }, s2, end]);
-    addCandidate([start, s1, { x: cx, y: s1.y }, { x: cx, y: end.y }, end]);
+    for (const s1 of startStubs) {
+      addCandidate([start, s1, { x: cx, y: s1.y }, { x: cx, y: end.y }, end]);
+      for (const s2 of endStubs) {
+        addCandidate([start, s1, { x: cx, y: s1.y }, { x: cx, y: s2.y }, s2, end]);
+      }
+    }
+    for (const s2 of endStubs) {
+      addCandidate([start, { x: cx, y: start.y }, { x: cx, y: s2.y }, s2, end]);
+    }
     addCandidate([start, { x: cx, y: start.y }, { x: cx, y: end.y }, end]);
   }
 
   for (const cy of clearanceYs) {
-    addCandidate([start, s1, { x: s1.x, y: cy }, { x: s2.x, y: cy }, s2, end]);
-    addCandidate([start, { x: start.x, y: cy }, { x: s2.x, y: cy }, s2, end]);
-    addCandidate([start, s1, { x: s1.x, y: cy }, { x: end.x, y: cy }, end]);
+    for (const s1 of startStubs) {
+      addCandidate([start, s1, { x: s1.x, y: cy }, { x: end.x, y: cy }, end]);
+      for (const s2 of endStubs) {
+        addCandidate([start, s1, { x: s1.x, y: cy }, { x: s2.x, y: cy }, s2, end]);
+      }
+    }
+    for (const s2 of endStubs) {
+      addCandidate([start, { x: start.x, y: cy }, { x: s2.x, y: cy }, s2, end]);
+    }
     addCandidate([start, { x: start.x, y: cy }, { x: end.x, y: cy }, end]);
   }
 
@@ -537,27 +674,35 @@ function routeCleanOrthogonal(
   let bestScore = Number.POSITIVE_INFINITY;
 
   for (const cand of candidates) {
+    let length = 0;
+    for (const l of cand) {
+      length += Math.abs(l.x2 - l.x1) + Math.abs(l.y2 - l.y1);
+    }
+    const bends = Math.max(0, cand.length - 1);
+    const baseCost = bends * 40 + length;
+    // Exact branch-and-bound: if even with 0 violations this candidate cannot beat bestScore, skip it
+    if (baseCost >= bestScore) {
+      continue;
+    }
     const check = countRouteViolations(
       cand,
       start,
       end,
       startOut,
       endOut,
+      allPins,
       bodies,
       wireStyle,
       otherWires
     );
-    let length = 0;
-    for (const l of cand) {
-      length += Math.abs(l.x2 - l.x1) + Math.abs(l.y2 - l.y1);
-    }
-    const bends = Math.max(0, cand.length - 1);
     const score =
-      check.bodyHits * 10000 +
-      check.inwardHits * 10000 +
-      check.styleOverlaps * 5000 +
-      bends * 50 +
-      length;
+      check.pinHits * 25000 +
+      check.cornerOnWireHits * 15000 +
+      check.bodyHits * 12000 +
+      check.inwardHits * 12000 +
+      check.diffStyleOverlaps * 10000 +
+      check.sameStyleOverlaps * 8000 +
+      baseCost;
     if (score < bestScore) {
       bestScore = score;
       bestRoute = cand;
@@ -617,7 +762,7 @@ export function applyElasticMove(
         }
       : c
   );
-  const { pinOutwardMap, bodyByComponentId, bodies } =
+  const { pinOutwardMap, allPins, bodyByComponentId, bodies } =
     buildPostMoveObstacles(movedComponents);
 
   // 1. Classify pins (moving vs stationary) and selected wires
@@ -1046,6 +1191,7 @@ export function applyElasticMove(
       preferredBend,
       seg.style,
       pinOutwardMap,
+      allPins,
       bodyByComponentId,
       bodies,
       nextWires

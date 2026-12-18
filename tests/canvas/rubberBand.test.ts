@@ -482,4 +482,81 @@ describe('Orthogonal rubber-banding (Ctrl+Drag / Ctrl+Arrow elastic move)', () =
     expect(res.status).toBe('RUNNING');
     expect(res.components.get('h1')?.energized).toBe(true);
   });
+
+  it('routes all 4 terminals of 3-phase motor -M1 (U1, V1, W1, PE) in separate non-shorting lanes when dragged', () => {
+    const raw = readFileSync(
+      resolve(process.cwd(), 'tests/circuits/fixtures/01-direct-start.neocade.json'),
+      'utf8'
+    );
+    const doc = NeoCadeDocumentSchema.parse(JSON.parse(raw));
+    const baseSheet = doc.sheets[0]!;
+
+    // Drag 3-phase motor -M1 right and up by (+80, -40) so all 4 wires (L1, L2, L3, PE) must bend in parallel
+    const movedRight = applyElasticMove(baseSheet, ['m1'], 80, -40, nextId, { cleanup: true });
+    assertAllWiresValid(movedRight);
+
+    let state = createInitialRuntimeState(movedRight);
+    let res = stepSimulation(movedRight, state, {
+      actions: [
+        { type: 'SET_BREAKER_CLOSED', tag: '-Q1', closed: true },
+        { type: 'SET_BREAKER_CLOSED', tag: '-Q2', closed: true },
+      ],
+    });
+    expect(res.status).toBe('RUNNING');
+    state = res.state;
+    res = stepSimulation(movedRight, state, { pressedTags: ['-S1'] });
+    expect(res.status).toBe('RUNNING');
+    expect(res.components.get('m1')?.motor).toEqual({
+      state: 'RUNNING_CW',
+      mode: 'DIRECT',
+    });
+
+    // Also drag -M1 UP and RIGHT into clear space (+360, -140): all 4 wires must detour around -F1 with zero shorts
+    const movedAboveF1 = applyElasticMove(baseSheet, ['m1'], 360, -140, nextId, { cleanup: true });
+    assertAllWiresValid(movedAboveF1);
+    let state2 = createInitialRuntimeState(movedAboveF1);
+    let res2 = stepSimulation(movedAboveF1, state2, {
+      actions: [
+        { type: 'SET_BREAKER_CLOSED', tag: '-Q1', closed: true },
+        { type: 'SET_BREAKER_CLOSED', tag: '-Q2', closed: true },
+      ],
+    });
+    expect(res2.status).toBe('RUNNING');
+    state2 = res2.state;
+    res2 = stepSimulation(movedAboveF1, state2, { pressedTags: ['-S1'] });
+    expect(res2.status).toBe('RUNNING');
+    expect(res2.components.get('m1')?.motor).toEqual({
+      state: 'RUNNING_CW',
+      mode: 'DIRECT',
+    });
+  });
+
+  it('routes all 6 terminals of 3-phase contactor -KM1 without phase-to-phase short circuits', () => {
+    const raw = readFileSync(
+      resolve(process.cwd(), 'tests/circuits/fixtures/01-direct-start.neocade.json'),
+      'utf8'
+    );
+    const doc = NeoCadeDocumentSchema.parse(JSON.parse(raw));
+    const baseSheet = doc.sheets[0]!;
+
+    // Drag 3-phase power contactor -KM1 horizontally by +80 (clear of wp-pe at x=140)
+    const moved = applyElasticMove(baseSheet, ['km1-pwr'], 80, 0, nextId, { cleanup: true });
+    assertAllWiresValid(moved);
+
+    let state = createInitialRuntimeState(moved);
+    let res = stepSimulation(moved, state, {
+      actions: [
+        { type: 'SET_BREAKER_CLOSED', tag: '-Q1', closed: true },
+        { type: 'SET_BREAKER_CLOSED', tag: '-Q2', closed: true },
+      ],
+    });
+    expect(res.status).toBe('RUNNING');
+    state = res.state;
+    res = stepSimulation(moved, state, { pressedTags: ['-S1'] });
+    expect(res.status).toBe('RUNNING');
+    expect(res.components.get('m1')?.motor).toEqual({
+      state: 'RUNNING_CW',
+      mode: 'DIRECT',
+    });
+  });
 });
