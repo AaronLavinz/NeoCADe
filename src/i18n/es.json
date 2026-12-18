@@ -76,8 +76,8 @@
     "zoomWindow": "Zoom ventana",
     "zoomFit": "Ajustar a hoja (Ctrl+0)",
     "toggleGrid": "Rejilla (G)",
-    "rotateLeft": "Rotar -90° (Shift+R)",
-    "rotateRight": "Rotar +90° (R)",
+    "rotateLeft": "Rotar -90° (Shift+R · Ctrl+Shift+R con cables)",
+    "rotateRight": "Rotar +90° (R · Ctrl+R con cables)",
     "flipH": "Voltear horizontal",
     "flipV": "Voltear vertical",
     "modeToggle": "Cambiar entre modo Edición y Simulación",
@@ -256,7 +256,7 @@
     "simTime": "t = {sec} s",
     "simWarnings": "{count} aviso(s)",
     "simInteractHint": "Clic en PIA / S1 / S0 / F1 para accionar · F6 para volver a Edición",
-    "panHint": "Espacio+Arrastrar: Pan · Ctrl+Rueda: Zoom · Ctrl+Arrastrar: Estirar cables"
+    "panHint": "Espacio+Arrastrar: Pan · Ctrl+Rueda: Zoom · Ctrl+Arrastrar / Ctrl+R: Estirar cables"
   },
   "notifications": {
     "openedFile": "Esquema cargado: {fileName}",

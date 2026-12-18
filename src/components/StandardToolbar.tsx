@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { useTranslation } from '../i18n/useTranslation';
 import { useDocumentStore } from '../store/documentStore';
 import { useUiStore } from '../store/uiStore';
@@ -19,7 +19,7 @@ interface ToolBtnProps {
   readonly title: string;
   readonly active?: boolean;
   readonly disabled?: boolean;
-  readonly onClick?: () => void;
+  readonly onClick?: (e: MouseEvent<HTMLButtonElement>) => void;
   readonly children: ReactNode;
 }
 
@@ -185,13 +185,21 @@ export function StandardToolbar() {
       <Divider />
 
       {/* Transform group */}
-      <ToolBtn title={t('toolbar.rotateLeft')} disabled={!canRotate} onClick={() => rotateSelectionOrGhost(-90)}>
+      <ToolBtn
+        title={t('toolbar.rotateLeft')}
+        disabled={!canRotate}
+        onClick={(e) => rotateSelectionOrGhost(-90, { elastic: e.ctrlKey || e.metaKey })}
+      >
         <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.4}>
           <path d="M5 4A5 5 0 1 1 3.5 9.5" />
           <path d="M5 2v3h3" />
         </svg>
       </ToolBtn>
-      <ToolBtn title={t('toolbar.rotateRight')} disabled={!canRotate} onClick={() => rotateSelectionOrGhost(90)}>
+      <ToolBtn
+        title={t('toolbar.rotateRight')}
+        disabled={!canRotate}
+        onClick={(e) => rotateSelectionOrGhost(90, { elastic: e.ctrlKey || e.metaKey })}
+      >
         <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.4}>
           <path d="M11 4a5 5 0 1 0 1.5 5.5" />
           <path d="M11 2v3H8" />

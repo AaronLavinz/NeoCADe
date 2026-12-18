@@ -1,9 +1,15 @@
 import { getComponentSpec } from '../model/componentSpecs';
-import { getComponentWorldPins, pointKey, snapToGrid } from '../model/grid';
+import {
+  getComponentWorldPins,
+  pointKey,
+  snapToGrid,
+  transformPinOffset,
+} from '../model/grid';
 import {
   GRID_STEP,
   type ComponentInstance,
   type GridPoint,
+  type Rotation,
   type SheetDocument,
   type WireSegment,
 } from '../model/types';
@@ -236,72 +242,89 @@ function buildPostMoveObstacles(
       }
     }
 
-    for (const wp of worldPins) {
+    let localMinX = spec.pins[0]!.dx;
+    let localMaxX = spec.pins[0]!.dx;
+    let localMinY = spec.pins[0]!.dy;
+    let localMaxY = spec.pins[0]!.dy;
+    for (const lp of spec.pins) {
+      if (lp.dx < localMinX) localMinX = lp.dx;
+      if (lp.dx > localMaxX) localMaxX = lp.dx;
+      if (lp.dy < localMinY) localMinY = lp.dy;
+      if (lp.dy > localMaxY) localMaxY = lp.dy;
+    }
+
+    for (let i = 0; i < worldPins.length; i++) {
+      const wp = worldPins[i]!;
+      const lp = spec.pins[i]!;
       const key = pointKey(wp.x, wp.y);
-      const ddx = wp.x - comp.position.x;
-      const ddy = wp.y - comp.position.y;
-      if (ddx === 0 && ddy === 0) {
+      if (lp.dx === 0 && lp.dy === 0) {
         continue;
       }
-      // For multi-terminal vertical components (including motors with U1/V1/W1/PE on the top row),
-      // pins on the top/bottom row exit vertically even if their lateral dx exceeds |dy|.
-      if (spec.role.kind === 'motor') {
-        if (wp.y === minY && ddy < 0) {
-          pinOutwardMap.set(key, { dx: 0, dy: -1, componentId: comp.id });
-          continue;
-        }
-        if (wp.y === maxY && ddy > 0) {
-          pinOutwardMap.set(key, { dx: 0, dy: 1, componentId: comp.id });
-          continue;
-        }
-      }
-      if (maxY > minY && (wp.y === minY || wp.y === maxY)) {
-        pinOutwardMap.set(key, {
-          dx: 0,
-          dy: wp.y === minY ? -1 : 1,
-          componentId: comp.id,
-        });
-      } else if (maxX > minX && maxY === minY && (wp.x === minX || wp.x === maxX)) {
-        pinOutwardMap.set(key, {
-          dx: wp.x === minX ? -1 : 1,
-          dy: 0,
-          componentId: comp.id,
-        });
-      } else if (Math.abs(ddy) >= Math.abs(ddx)) {
-        pinOutwardMap.set(key, {
-          dx: 0,
-          dy: ddy < 0 ? -1 : 1,
-          componentId: comp.id,
-        });
+      let ldx: -1 | 0 | 1 = 0;
+      let ldy: -1 | 0 | 1 = 0;
+      // Compute outward exit vector in local (unrotated) space, then rotate/mirror into world space
+      // so multi-terminal components (contactors, relays, motors) exit cleanly at 0°, 90°, 180°, 270°.
+      if (spec.role.kind === 'motor' && lp.dy === localMinY && lp.dy < 0) {
+        ldy = -1;
+      } else if (spec.role.kind === 'motor' && lp.dy === localMaxY && lp.dy > 0) {
+        ldy = 1;
+      } else if (localMaxY > localMinY && (lp.dy === localMinY || lp.dy === localMaxY)) {
+        ldy = lp.dy === localMinY ? -1 : 1;
+      } else if (
+        localMaxX > localMinX &&
+        localMaxY === localMinY &&
+        (lp.dx === localMinX || lp.dx === localMaxX)
+      ) {
+        ldx = lp.dx === localMinX ? -1 : 1;
+      } else if (Math.abs(lp.dy) >= Math.abs(lp.dx)) {
+        ldy = lp.dy < 0 ? -1 : 1;
       } else {
-        pinOutwardMap.set(key, {
-          dx: ddx < 0 ? -1 : 1,
-          dy: 0,
-          componentId: comp.id,
-        });
+        ldx = lp.dx < 0 ? -1 : 1;
       }
+      const worldOut = transformPinOffset(ldx, ldy, comp.rotation, comp.mirrorX);
+      pinOutwardMap.set(key, {
+        dx: Math.sign(worldOut.x) as -1 | 0 | 1,
+        dy: Math.sign(worldOut.y) as -1 | 0 | 1,
+        componentId: comp.id,
+      });
     }
 
     if (spec.role.kind === 'source') {
       continue;
     }
 
+    const isLocallyVertical = localMaxY > localMinY;
+    const isRotated90or270 = comp.rotation === 90 || comp.rotation === 270;
+    const isWorldVertical = isLocallyVertical ? !isRotated90or270 : isRotated90or270;
+
     let box: ComponentBodyBox;
     if (spec.role.kind === 'motor') {
       const cx = comp.position.x;
       const cy = comp.position.y;
-      box = {
-        componentId: comp.id,
-        minX: Math.min(minX - 10, cx - 18),
-        maxX: Math.max(maxX + 10, cx + 18),
-        minY: Math.min(minY + 1, cy - 18),
-        maxY: Math.max(maxY - 1, cy + 18),
-        clearLeftX: snapToGrid(Math.min(minX, cx - 20) - 20, GRID_STEP),
-        clearRightX: snapToGrid(Math.max(maxX, cx + 20) + 20, GRID_STEP),
-        clearTopY: snapToGrid(Math.min(minY, cy - 20) - GRID_STEP, GRID_STEP),
-        clearBottomY: snapToGrid(Math.max(maxY, cy + 20) + GRID_STEP, GRID_STEP),
-      };
-    } else if (maxY > minY) {
+      box = isRotated90or270
+        ? {
+            componentId: comp.id,
+            minX: Math.min(minX + 1, cx - 18),
+            maxX: Math.max(maxX - 1, cx + 18),
+            minY: Math.min(minY - 10, cy - 18),
+            maxY: Math.max(maxY + 10, cy + 18),
+            clearLeftX: snapToGrid(Math.min(minX, cx - 20) - GRID_STEP, GRID_STEP),
+            clearRightX: snapToGrid(Math.max(maxX, cx + 20) + GRID_STEP, GRID_STEP),
+            clearTopY: snapToGrid(Math.min(minY, cy - 20) - 20, GRID_STEP),
+            clearBottomY: snapToGrid(Math.max(maxY, cy + 20) + 20, GRID_STEP),
+          }
+        : {
+            componentId: comp.id,
+            minX: Math.min(minX - 10, cx - 18),
+            maxX: Math.max(maxX + 10, cx + 18),
+            minY: Math.min(minY + 1, cy - 18),
+            maxY: Math.max(maxY - 1, cy + 18),
+            clearLeftX: snapToGrid(Math.min(minX, cx - 20) - 20, GRID_STEP),
+            clearRightX: snapToGrid(Math.max(maxX, cx + 20) + 20, GRID_STEP),
+            clearTopY: snapToGrid(Math.min(minY, cy - 20) - GRID_STEP, GRID_STEP),
+            clearBottomY: snapToGrid(Math.max(maxY, cy + 20) + GRID_STEP, GRID_STEP),
+          };
+    } else if (isWorldVertical) {
       box = {
         componentId: comp.id,
         minX: minX - 10,
@@ -1256,5 +1279,429 @@ export function applyElasticMove(
         y2: a.y2 + sdy,
       };
     }),
+  };
+}
+
+/**
+ * Pure orthogonal rubber-banding rotation (Ctrl+R / Ctrl+Shift+R) for IEC 60617 integer-grid sheets.
+ *
+ * Rotates the selected components by `delta` (multiples of 90°) around their origins while keeping
+ * all connected wires attached strictly orthogonally:
+ * - Each rotated pin carries its individual displacement `(newPos - oldPos)` into the wire graph.
+ * - Free L-corners and 3-way T-junctions slide cleanly when possible without causing inward body entries.
+ * - Re-routed segments respect post-rotation pin outward exit vectors and detour cleanly around
+ *   component bodies, foreign pins, and existing wires.
+ */
+export function applyElasticRotate(
+  baseSheet: SheetDocument,
+  selectedIds: readonly string[],
+  delta: number,
+  createId: () => string,
+  options?: ElasticMoveOptions
+): SheetDocument {
+  const normDelta = (((delta % 360) + 360) % 360) as Rotation;
+  if (selectedIds.length === 0 || normDelta === 0) {
+    return baseSheet;
+  }
+
+  const idSet = new Set(selectedIds);
+  let hasSelectedComponent = false;
+  const rotatedById = new Map<string, ComponentInstance>();
+  const rotatedComponents: ComponentInstance[] = baseSheet.components.map((c) => {
+    if (!idSet.has(c.id)) {
+      return c;
+    }
+    hasSelectedComponent = true;
+    const nextRotation = ((((c.rotation + normDelta) % 360) + 360) % 360) as Rotation;
+    const nextComp: ComponentInstance = {
+      ...c,
+      rotation: nextRotation,
+    };
+    rotatedById.set(c.id, nextComp);
+    return nextComp;
+  });
+
+  if (!hasSelectedComponent) {
+    return baseSheet;
+  }
+
+  const { pinOutwardMap, allPins, bodyByComponentId, bodies } =
+    buildPostMoveObstacles(rotatedComponents);
+
+  // 1. Classify pins (moving with individual displacements vs stationary) and register split points
+  const pinDelta = new Map<string, { readonly dx: number; readonly dy: number }>();
+  const directlyMovingKeys = new Set<string>();
+  const stationaryPinKeys = new Set<string>();
+  const allSplitPointKeys = new Set<string>();
+  const allSplitPoints: GridPoint[] = [];
+
+  const registerSplitPoint = (x: number, y: number): void => {
+    const key = pointKey(x, y);
+    if (!allSplitPointKeys.has(key)) {
+      allSplitPointKeys.add(key);
+      allSplitPoints.push({ x, y });
+    }
+  };
+
+  for (const comp of baseSheet.components) {
+    const spec = getComponentSpec(comp.type);
+    if (!spec) {
+      continue;
+    }
+    const oldPins = getComponentWorldPins(comp, spec.pins);
+    const rotatedComp = rotatedById.get(comp.id);
+    if (rotatedComp) {
+      const newPins = getComponentWorldPins(rotatedComp, spec.pins);
+      for (let i = 0; i < oldPins.length; i++) {
+        const oldPin = oldPins[i]!;
+        const newPin = newPins[i]!;
+        const key = pointKey(oldPin.x, oldPin.y);
+        registerSplitPoint(oldPin.x, oldPin.y);
+        const dx = newPin.x - oldPin.x;
+        const dy = newPin.y - oldPin.y;
+        if (dx !== 0 || dy !== 0) {
+          directlyMovingKeys.add(key);
+          pinDelta.set(key, { dx, dy });
+        } else {
+          stationaryPinKeys.add(key);
+        }
+      }
+    } else {
+      for (const wp of oldPins) {
+        const key = pointKey(wp.x, wp.y);
+        registerSplitPoint(wp.x, wp.y);
+        stationaryPinKeys.add(key);
+      }
+    }
+  }
+
+  const stationaryJunctionKeys = new Set<string>();
+  for (const j of baseSheet.junctions) {
+    registerSplitPoint(j.x, j.y);
+    stationaryJunctionKeys.add(pointKey(j.x, j.y));
+  }
+
+  for (const w of baseSheet.wires) {
+    registerSplitPoint(w.x1, w.y1);
+    registerSplitPoint(w.x2, w.y2);
+  }
+
+  // Build spatial index for fast interior splitting
+  const pointsByY = new Map<number, number[]>();
+  const pointsByX = new Map<number, number[]>();
+  for (const pt of allSplitPoints) {
+    let xs = pointsByY.get(pt.y);
+    if (!xs) {
+      xs = [];
+      pointsByY.set(pt.y, xs);
+    }
+    xs.push(pt.x);
+
+    let ys = pointsByX.get(pt.x);
+    if (!ys) {
+      ys = [];
+      pointsByX.set(pt.x, ys);
+    }
+    ys.push(pt.y);
+  }
+
+  // 2. Split all wires at interior pins, junctions, and wire endpoints
+  const splitWires: SplitSegment[] = [];
+  for (const w of baseSheet.wires) {
+    splitWires.push(...splitWireAtPoints(w, pointsByY, pointsByX, createId));
+  }
+
+  // 3. Build adjacency list to identify free L-corners and 3-way T-junctions
+  interface IncidentEdge {
+    readonly seg: SplitSegment;
+    readonly otherKey: string;
+    readonly horizontal: boolean;
+  }
+
+  const adjacency = new Map<string, IncidentEdge[]>();
+  const addAdjacency = (key: string, edge: IncidentEdge): void => {
+    let list = adjacency.get(key);
+    if (!list) {
+      list = [];
+      adjacency.set(key, list);
+    }
+    list.push(edge);
+  };
+
+  for (const seg of splitWires) {
+    const k1 = pointKey(seg.x1, seg.y1);
+    const k2 = pointKey(seg.x2, seg.y2);
+    const horiz = isHorizontal(seg);
+    addAdjacency(k1, { seg, otherKey: k2, horizontal: horiz });
+    addAdjacency(k2, { seg, otherKey: k1, horizontal: horiz });
+  }
+
+  // 4. Compute vertex displacements for all vertices in the wire graph
+  const vertexDelta = new Map<string, { readonly dx: number; readonly dy: number }>(
+    pinDelta
+  );
+  const slidJunctionTarget = new Map<string, GridPoint>();
+
+  const parsePointKey = (key: string): GridPoint => {
+    const comma = key.indexOf(',');
+    return {
+      x: Number(key.slice(0, comma)),
+      y: Number(key.slice(comma + 1)),
+    };
+  };
+
+  const hasPerpendicularEdgeAt = (key: string, busIsHorizontal: boolean): boolean => {
+    const list = adjacency.get(key);
+    if (!list) {
+      return false;
+    }
+    return list.some((e) => e.horizontal !== busIsHorizontal);
+  };
+
+  for (const [vKey, edges] of adjacency.entries()) {
+    if (directlyMovingKeys.has(vKey) || stationaryPinKeys.has(vKey)) {
+      continue;
+    }
+
+    // Case A: Free L-corner (degree 2, perpendicular, no explicit stationary junction)
+    if (edges.length === 2 && !stationaryJunctionKeys.has(vKey)) {
+      const e0 = edges[0]!;
+      const e1 = edges[1]!;
+      if (e0.horizontal === e1.horizontal) {
+        continue;
+      }
+
+      const horizEdge = e0.horizontal ? e0 : e1;
+      const vertEdge = e0.horizontal ? e1 : e0;
+
+      const vertDelta = pinDelta.get(vertEdge.otherKey);
+      const horizDelta = pinDelta.get(horizEdge.otherKey);
+
+      let fdx = vertDelta ? vertDelta.dx : 0;
+      let fdy = horizDelta ? horizDelta.dy : 0;
+
+      // Smart corner stop: prevent sliding a free L-corner into an inward pin entry
+      if (fdx !== 0 && fdy === 0 && !horizDelta && vertDelta) {
+        const cornerPt = parsePointKey(vKey);
+        const movingPinBase = parsePointKey(vertEdge.otherKey);
+        const movedPin: GridPoint = {
+          x: movingPinBase.x + vertDelta.dx,
+          y: movingPinBase.y + vertDelta.dy,
+        };
+        const pinOut = pinOutwardMap.get(pointKey(movedPin.x, movedPin.y));
+        const body = pinOut ? bodyByComponentId.get(pinOut.componentId) : undefined;
+        if (
+          pinOut &&
+          body &&
+          isInwardPinExit(movedPin, { x: cornerPt.x + fdx, y: cornerPt.y }, pinOut)
+        ) {
+          const busOther = parsePointKey(horizEdge.otherKey);
+          const clearX =
+            busOther.x <= movedPin.x ? body.clearLeftX : body.clearRightX;
+          fdx = clearX - cornerPt.x;
+        }
+      } else if (fdy !== 0 && fdx === 0 && !vertDelta && horizDelta) {
+        const cornerPt = parsePointKey(vKey);
+        const movingPinBase = parsePointKey(horizEdge.otherKey);
+        const movedPin: GridPoint = {
+          x: movingPinBase.x + horizDelta.dx,
+          y: movingPinBase.y + horizDelta.dy,
+        };
+        const pinOut = pinOutwardMap.get(pointKey(movedPin.x, movedPin.y));
+        const body = pinOut ? bodyByComponentId.get(pinOut.componentId) : undefined;
+        if (
+          pinOut &&
+          body &&
+          isInwardPinExit(movedPin, { x: cornerPt.x, y: cornerPt.y + fdy }, pinOut)
+        ) {
+          const busOther = parsePointKey(vertEdge.otherKey);
+          const clearY =
+            busOther.y <= movedPin.y ? body.clearTopY : body.clearBottomY;
+          fdy = clearY - cornerPt.y;
+        }
+      }
+
+      if (fdx !== 0 || fdy !== 0) {
+        vertexDelta.set(vKey, { dx: fdx, dy: fdy });
+      }
+      continue;
+    }
+
+    // Case B: Clean 3-way T-junction (2 collinear bus segments + 1 perpendicular moving stem)
+    if (edges.length === 3) {
+      const horizEdges = edges.filter((e) => e.horizontal);
+      const vertEdges = edges.filter((e) => !e.horizontal);
+
+      if (horizEdges.length === 2 && vertEdges.length === 1) {
+        const stem = vertEdges[0]!;
+        const busA = horizEdges[0]!;
+        const busB = horizEdges[1]!;
+        const stemDelta = pinDelta.get(stem.otherKey);
+        if (
+          stemDelta &&
+          stemDelta.dx !== 0 &&
+          !directlyMovingKeys.has(busA.otherKey) &&
+          !directlyMovingKeys.has(busB.otherKey)
+        ) {
+          vertexDelta.set(vKey, { dx: stemDelta.dx, dy: 0 });
+          if (stationaryJunctionKeys.has(vKey)) {
+            const pt = parsePointKey(vKey);
+            const ptA = parsePointKey(busA.otherKey);
+            const ptB = parsePointKey(busB.otherKey);
+            const minX = Math.min(ptA.x, ptB.x);
+            const maxX = Math.max(ptA.x, ptB.x);
+            const nx = pt.x + stemDelta.dx;
+            if (nx > minX && nx < maxX) {
+              slidJunctionTarget.set(vKey, { x: nx, y: pt.y });
+            } else if (nx >= maxX && hasPerpendicularEdgeAt(pointKey(maxX, pt.y), true)) {
+              slidJunctionTarget.set(vKey, { x: maxX, y: pt.y });
+            } else if (nx <= minX && hasPerpendicularEdgeAt(pointKey(minX, pt.y), true)) {
+              slidJunctionTarget.set(vKey, { x: minX, y: pt.y });
+            } else {
+              slidJunctionTarget.set(vKey, { x: nx, y: pt.y });
+            }
+          }
+        }
+      } else if (vertEdges.length === 2 && horizEdges.length === 1) {
+        const stem = horizEdges[0]!;
+        const busA = vertEdges[0]!;
+        const busB = vertEdges[1]!;
+        const stemDelta = pinDelta.get(stem.otherKey);
+        if (
+          stemDelta &&
+          stemDelta.dy !== 0 &&
+          !directlyMovingKeys.has(busA.otherKey) &&
+          !directlyMovingKeys.has(busB.otherKey)
+        ) {
+          vertexDelta.set(vKey, { dx: 0, dy: stemDelta.dy });
+          if (stationaryJunctionKeys.has(vKey)) {
+            const pt = parsePointKey(vKey);
+            const ptA = parsePointKey(busA.otherKey);
+            const ptB = parsePointKey(busB.otherKey);
+            const minY = Math.min(ptA.y, ptB.y);
+            const maxY = Math.max(ptA.y, ptB.y);
+            const ny = pt.y + stemDelta.dy;
+            if (ny > minY && ny < maxY) {
+              slidJunctionTarget.set(vKey, { x: pt.x, y: ny });
+            } else if (ny >= maxY && hasPerpendicularEdgeAt(pointKey(pt.x, maxY), false)) {
+              slidJunctionTarget.set(vKey, { x: pt.x, y: maxY });
+            } else if (ny <= minY && hasPerpendicularEdgeAt(pointKey(pt.x, minY), false)) {
+              slidJunctionTarget.set(vKey, { x: pt.x, y: minY });
+            } else {
+              slidJunctionTarget.set(vKey, { x: pt.x, y: ny });
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // 5. Reconstruct wires: emit rigid/stationary segments first so obstacle-aware routing avoids them
+  const nextWires: WireSegment[] = [];
+  const modifiedSplitSegments: {
+    readonly seg: SplitSegment;
+    readonly nx1: number;
+    readonly ny1: number;
+    readonly nx2: number;
+    readonly ny2: number;
+    readonly p1Fixed: boolean;
+  }[] = [];
+
+  for (const seg of splitWires) {
+    const k1 = pointKey(seg.x1, seg.y1);
+    const k2 = pointKey(seg.x2, seg.y2);
+    const d1 = vertexDelta.get(k1) ?? { dx: 0, dy: 0 };
+    const d2 = vertexDelta.get(k2) ?? { dx: 0, dy: 0 };
+
+    const nx1 = seg.x1 + d1.dx;
+    const ny1 = seg.y1 + d1.dy;
+    const nx2 = seg.x2 + d2.dx;
+    const ny2 = seg.y2 + d2.dy;
+
+    if (nx1 === nx2 && ny1 === ny2) {
+      continue;
+    }
+
+    if (d1.dx === d2.dx && d1.dy === d2.dy) {
+      const updated = makeWireSegment(
+        seg.id,
+        nx1,
+        ny1,
+        nx2,
+        ny2,
+        seg.style,
+        seg.customColor
+      );
+      if (updated) {
+        nextWires.push(updated);
+      }
+      continue;
+    }
+
+    modifiedSplitSegments.push({
+      seg,
+      nx1,
+      ny1,
+      nx2,
+      ny2,
+      p1Fixed: d1.dx === 0 && d1.dy === 0,
+    });
+  }
+
+  for (const item of modifiedSplitSegments) {
+    const { seg, nx1, ny1, nx2, ny2, p1Fixed } = item;
+    const start: GridPoint = p1Fixed ? { x: nx1, y: ny1 } : { x: nx2, y: ny2 };
+    const end: GridPoint = p1Fixed ? { x: nx2, y: ny2 } : { x: nx1, y: ny1 };
+    const preferredBend: WireBendMode = isHorizontal(seg) ? 'hv' : 'vh';
+
+    const routed = routeCleanOrthogonal(
+      start,
+      end,
+      preferredBend,
+      seg.style,
+      pinOutwardMap,
+      allPins,
+      bodyByComponentId,
+      bodies,
+      nextWires
+    );
+
+    for (let i = 0; i < routed.length; i++) {
+      const line = routed[i]!;
+      const piece = makeWireSegment(
+        i === 0 ? seg.id : createId(),
+        line.x1,
+        line.y1,
+        line.x2,
+        line.y2,
+        seg.style,
+        seg.customColor
+      );
+      if (piece) {
+        nextWires.push(piece);
+      }
+    }
+  }
+
+  const finalWires = options?.cleanup ? mergeCollinearWires(nextWires) : nextWires;
+
+  // 6. Update slid junctions
+  const seenJunctionKeys = new Set<string>();
+  const nextJunctions = baseSheet.junctions.flatMap((j) => {
+    const slid = slidJunctionTarget.get(pointKey(j.x, j.y));
+    const nextJ = slid ? { ...j, x: slid.x, y: slid.y } : j;
+    const key = pointKey(nextJ.x, nextJ.y);
+    if (seenJunctionKeys.has(key)) {
+      return [];
+    }
+    seenJunctionKeys.add(key);
+    return [nextJ];
+  });
+
+  return {
+    ...baseSheet,
+    components: rotatedComponents,
+    wires: finalWires,
+    junctions: nextJunctions,
   };
 }

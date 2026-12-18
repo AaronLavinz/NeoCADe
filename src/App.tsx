@@ -196,36 +196,50 @@ export function App() {
 
   // Global keyboard shortcuts for camera, grid, simulation, files, and editing
   useEffect(() => {
-    interface ElasticNudgeSession {
-      readonly ids: readonly string[];
-      totalDx: number;
-      totalDy: number;
-    }
+    type ElasticKeySession =
+      | {
+          readonly kind: 'move';
+          readonly ids: readonly string[];
+          totalDx: number;
+          totalDy: number;
+        }
+      | {
+          readonly kind: 'rotate';
+          readonly ids: readonly string[];
+          totalDelta: number;
+        };
 
-    let nudgeSession: ElasticNudgeSession | null = null;
+    let elasticSession: ElasticKeySession | null = null;
 
     const sameIdList = (a: readonly string[], b: readonly string[]): boolean =>
       a.length === b.length && a.every((id, idx) => id === b[idx]);
 
-    const commitNudgeSession = () => {
-      if (!nudgeSession) {
+    const commitElasticSession = () => {
+      if (!elasticSession) {
         return;
       }
-      const session = nudgeSession;
-      nudgeSession = null;
+      const session = elasticSession;
+      elasticSession = null;
       const doc = useDocumentStore.getState();
-      doc.moveElementsElastic(session.ids, session.totalDx, session.totalDy, {
-        draft: true,
-        cleanup: true,
-      });
+      if (session.kind === 'move') {
+        doc.moveElementsElastic(session.ids, session.totalDx, session.totalDy, {
+          draft: true,
+          cleanup: true,
+        });
+      } else {
+        doc.rotateComponentsElastic(session.ids, session.totalDelta, {
+          draft: true,
+          cleanup: true,
+        });
+      }
       doc.commitTransaction();
     };
 
-    const cancelNudgeSession = () => {
-      if (!nudgeSession) {
+    const cancelElasticSession = () => {
+      if (!elasticSession) {
         return;
       }
-      nudgeSession = null;
+      elasticSession = null;
       useDocumentStore.getState().cancelTransaction();
     };
 
@@ -266,13 +280,13 @@ export function App() {
       // Simulation function keys
       if (e.key === 'F5') {
         e.preventDefault();
-        commitNudgeSession();
+        commitElasticSession();
         sim.start();
         return;
       }
       if (e.key === 'F6') {
         e.preventDefault();
-        commitNudgeSession();
+        commitElasticSession();
         sim.stop();
         return;
       }
@@ -307,14 +321,51 @@ export function App() {
         }
         if (key === 'o') {
           e.preventDefault();
-          commitNudgeSession();
+          commitElasticSession();
           void openDocumentAction();
           return;
         }
         if (key === 's') {
           e.preventDefault();
-          commitNudgeSession();
+          commitElasticSession();
           void saveDocumentAction();
+          return;
+        }
+        if (key === 'r') {
+          // Disable browser page reload so Ctrl+R / Ctrl+Shift+R rotates elastically
+          e.preventDefault();
+          if (simActive) {
+            return;
+          }
+          const delta: 90 | -90 = e.shiftKey ? -90 : 90;
+          if (ui.activeTool.kind === 'place_component') {
+            commitElasticSession();
+            ui.rotatePlacement(delta);
+            return;
+          }
+          if (ui.selectedIds.length > 0) {
+            if (
+              elasticSession &&
+              (elasticSession.kind !== 'rotate' ||
+                !sameIdList(elasticSession.ids, ui.selectedIds))
+            ) {
+              commitElasticSession();
+            }
+            if (!elasticSession || elasticSession.kind !== 'rotate') {
+              doc.beginTransaction();
+              elasticSession = {
+                kind: 'rotate',
+                ids: [...ui.selectedIds],
+                totalDelta: 0,
+              };
+            }
+            elasticSession.totalDelta += delta;
+            doc.rotateComponentsElastic(
+              elasticSession.ids,
+              elasticSession.totalDelta,
+              { draft: true, cleanup: false }
+            );
+          }
           return;
         }
 
@@ -325,11 +376,11 @@ export function App() {
         if (key === 'z') {
           e.preventDefault();
           if (e.shiftKey) {
-            commitNudgeSession();
+            commitElasticSession();
             doc.redo();
-          } else if (nudgeSession) {
-            // Undo while still holding Ctrl reverts the entire in-flight arrow move cleanly
-            cancelNudgeSession();
+          } else if (elasticSession) {
+            // Undo while still holding Ctrl reverts the entire in-flight elastic session cleanly
+            cancelElasticSession();
           } else {
             doc.undo();
           }
@@ -337,43 +388,43 @@ export function App() {
         }
         if (key === 'y') {
           e.preventDefault();
-          commitNudgeSession();
+          commitElasticSession();
           doc.redo();
           return;
         }
         if (key === 'c') {
           e.preventDefault();
-          commitNudgeSession();
+          commitElasticSession();
           copySelection();
           return;
         }
         if (key === 'x') {
           e.preventDefault();
-          commitNudgeSession();
+          commitElasticSession();
           cutSelection();
           return;
         }
         if (key === 'v') {
           e.preventDefault();
-          commitNudgeSession();
+          commitElasticSession();
           void pasteFromClipboard();
           return;
         }
         if (key === 'd') {
           e.preventDefault();
-          commitNudgeSession();
+          commitElasticSession();
           duplicateSelection();
           return;
         }
         if (key === 'a') {
           e.preventDefault();
-          commitNudgeSession();
+          commitElasticSession();
           selectAllElements();
           return;
         }
-        if (e.key === 'Escape' && nudgeSession) {
+        if (e.key === 'Escape' && elasticSession) {
           e.preventDefault();
-          cancelNudgeSession();
+          cancelElasticSession();
           return;
         }
         // Ctrl + Arrow keys: transactional elastic move session (recomputes from initial
@@ -386,12 +437,17 @@ export function App() {
             e.key === 'ArrowRight')
         ) {
           e.preventDefault();
-          if (nudgeSession && !sameIdList(nudgeSession.ids, ui.selectedIds)) {
-            commitNudgeSession();
+          if (
+            elasticSession &&
+            (elasticSession.kind !== 'move' ||
+              !sameIdList(elasticSession.ids, ui.selectedIds))
+          ) {
+            commitElasticSession();
           }
-          if (!nudgeSession) {
+          if (!elasticSession || elasticSession.kind !== 'move') {
             doc.beginTransaction();
-            nudgeSession = {
+            elasticSession = {
+              kind: 'move',
               ids: [...ui.selectedIds],
               totalDx: 0,
               totalDy: 0,
@@ -400,12 +456,12 @@ export function App() {
           const step = e.shiftKey ? GRID_STEP * 5 : GRID_STEP;
           const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
           const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
-          nudgeSession.totalDx += dx;
-          nudgeSession.totalDy += dy;
+          elasticSession.totalDx += dx;
+          elasticSession.totalDy += dy;
           doc.moveElementsElastic(
-            nudgeSession.ids,
-            nudgeSession.totalDx,
-            nudgeSession.totalDy,
+            elasticSession.ids,
+            elasticSession.totalDx,
+            elasticSession.totalDy,
             { draft: true, cleanup: false }
           );
           return;
@@ -413,9 +469,9 @@ export function App() {
         return;
       }
 
-      if (key === 'escape' && nudgeSession) {
+      if (key === 'escape' && elasticSession) {
         e.preventDefault();
-        cancelNudgeSession();
+        cancelElasticSession();
         return;
       }
 
@@ -497,16 +553,16 @@ export function App() {
 
     const handleKeyUp = (e: KeyboardEvent) => {
       if (e.key === 'Control' || e.key === 'Meta') {
-        commitNudgeSession();
+        commitElasticSession();
       }
     };
 
     const handleBlur = () => {
-      commitNudgeSession();
+      commitElasticSession();
     };
 
     const handlePointerDown = () => {
-      commitNudgeSession();
+      commitElasticSession();
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -514,7 +570,7 @@ export function App() {
     window.addEventListener('blur', handleBlur);
     window.addEventListener('pointerdown', handlePointerDown);
     return () => {
-      commitNudgeSession();
+      commitElasticSession();
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('blur', handleBlur);

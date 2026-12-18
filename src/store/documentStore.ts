@@ -21,7 +21,7 @@ import {
   toggleJunctionAt,
   type WireLine,
 } from '../canvas/wiring';
-import { applyElasticMove } from '../canvas/rubberBand';
+import { applyElasticMove, applyElasticRotate } from '../canvas/rubberBand';
 import { generateNextTag } from './tagGenerator';
 import { instantiateClipboardPayload } from './clipboard';
 
@@ -184,6 +184,11 @@ interface DocumentStoreState {
     options?: { readonly draft?: boolean; readonly cleanup?: boolean }
   ) => void;
   rotateComponents: (ids: readonly string[], delta: 90 | -90) => void;
+  rotateComponentsElastic: (
+    ids: readonly string[],
+    delta: number,
+    options?: { readonly draft?: boolean; readonly cleanup?: boolean }
+  ) => void;
   mirrorComponents: (ids: readonly string[]) => void;
   pasteClipboard: (payload: ClipboardPayload, offset: GridPoint) => string[];
 }
@@ -644,6 +649,53 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => {
           };
         }),
       }));
+    },
+
+    rotateComponentsElastic: (
+      ids: readonly string[],
+      delta: number,
+      options?: { readonly draft?: boolean; readonly cleanup?: boolean }
+    ) => {
+      if (ids.length === 0) {
+        return;
+      }
+      const normDelta = ((delta % 360) + 360) % 360;
+
+      if (options?.draft) {
+        set((state) => {
+          const sourceDoc = state.draftSnapshot ?? state.document;
+          const baseSheet = getSheetAt(sourceDoc, state.activeSheetIndex);
+          const nextSheet =
+            normDelta === 0
+              ? baseSheet
+              : applyElasticRotate(
+                  baseSheet,
+                  ids,
+                  normDelta,
+                  () => createUniqueId('w'),
+                  { cleanup: options.cleanup ?? false }
+                );
+          return {
+            document: mapActiveSheet(
+              state.document,
+              state.activeSheetIndex,
+              () => nextSheet,
+              false
+            ),
+          };
+        });
+        return;
+      }
+
+      if (normDelta === 0) {
+        return;
+      }
+
+      commitMutation((sheet) =>
+        applyElasticRotate(sheet, ids, normDelta, () => createUniqueId('w'), {
+          cleanup: options?.cleanup ?? true,
+        })
+      );
     },
 
     mirrorComponents: (ids: readonly string[]) => {

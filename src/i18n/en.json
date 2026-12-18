@@ -76,8 +76,8 @@
     "zoomWindow": "Zoom window",
     "zoomFit": "Fit to sheet (Ctrl+0)",
     "toggleGrid": "Grid (G)",
-    "rotateLeft": "Rotate -90° (Shift+R)",
-    "rotateRight": "Rotate +90° (R)",
+    "rotateLeft": "Rotate -90° (Shift+R · Ctrl+Shift+R with wires)",
+    "rotateRight": "Rotate +90° (R · Ctrl+R with wires)",
     "flipH": "Flip horizontal",
     "flipV": "Flip vertical",
     "modeToggle": "Switch between Edit and Simulation mode",
@@ -256,7 +256,7 @@
     "simTime": "t = {sec} s",
     "simWarnings": "{count} warning(s)",
     "simInteractHint": "Click MCB / S1 / S0 / F1 to operate · F6 to return to Edit",
-    "panHint": "Space+Drag: Pan · Ctrl+Wheel: Zoom · Ctrl+Drag: Stretch wires"
+    "panHint": "Space+Drag: Pan · Ctrl+Wheel: Zoom · Ctrl+Drag / Ctrl+R: Stretch wires"
   },
   "notifications": {
     "openedFile": "Schematic loaded: {fileName}",

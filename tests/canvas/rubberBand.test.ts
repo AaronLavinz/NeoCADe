@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { applyElasticMove } from '../../src/canvas/rubberBand';
+import { applyElasticMove, applyElasticRotate } from '../../src/canvas/rubberBand';
 import { useDocumentStore } from '../../src/store/documentStore';
 import { NeoCadeDocumentSchema, WireSegmentSchema } from '../../src/model/schema';
 import { getComponentSpec } from '../../src/model/componentSpecs';
@@ -608,5 +608,139 @@ describe('Orthogonal rubber-banding (Ctrl+Drag / Ctrl+Arrow elastic move)', () =
     // Single Ctrl+Z reverts the entire 8-step arrow move back to exact original sheet
     useDocumentStore.getState().undo();
     expect(useDocumentStore.getState().getActiveSheet()).toEqual(beforeSheet);
+  });
+
+  describe('Elastic rotation (Ctrl+R / Ctrl+Shift+R)', () => {
+    it('rotates a 2-pin coil by +90°, -90°, and 180° while keeping L1 and N connected without shorts', () => {
+      const doc = useDocumentStore.getState();
+      const l1 = doc.addComponent('supply_l1', { x: 140, y: 40 })!;
+      const coil = doc.addComponent('coil_contactor', { x: 140, y: 140 })!;
+      const n = doc.addComponent('supply_n', { x: 140, y: 240 })!;
+
+      const l1Pin = getComponentWorldPins(l1, getComponentSpec('supply_l1')!.pins)[0]!;
+      const coilPins = getComponentWorldPins(coil, getComponentSpec('coil_contactor')!.pins);
+      const a1 = coilPins.find((p) => p.pinId === 'A1')!;
+      const a2 = coilPins.find((p) => p.pinId === 'A2')!;
+      const nPin = getComponentWorldPins(n, getComponentSpec('supply_n')!.pins)[0]!;
+
+      doc.addWires([{ x1: l1Pin.x, y1: l1Pin.y, x2: a1.x, y2: a1.y }], 'PHASE');
+      doc.addWires([{ x1: a2.x, y1: a2.y, x2: nPin.x, y2: nPin.y }], 'NEUTRAL');
+      const base = useDocumentStore.getState().getActiveSheet();
+
+      for (const delta of [90, -90, 180] as const) {
+        const rotated = applyElasticRotate(base, [coil.id], delta, nextId, { cleanup: true });
+        assertAllWiresValid(rotated);
+
+        const rotCoil = rotated.components.find((c) => c.id === coil.id)!;
+        const expectedRot = ((delta % 360) + 360) % 360;
+        expect(rotCoil.rotation).toBe(expectedRot);
+
+        // Live electrical simulation must energize the coil cleanly with zero short circuits
+        const initState = createInitialRuntimeState(rotated);
+        const sim = stepSimulation(rotated, initState);
+        expect(sim.status).toBe('RUNNING');
+        expect(sim.components.get(coil.id)?.energized).toBe(true);
+      }
+    });
+
+    it('slides a free L-corner cleanly when rotating a connected component', () => {
+      const doc = useDocumentStore.getState();
+      const l1 = doc.addComponent('supply_l1', { x: 60, y: 40 })!;
+      const coil = doc.addComponent('coil_contactor', { x: 140, y: 140 })!;
+      const l1Pin = getComponentWorldPins(l1, getComponentSpec('supply_l1')!.pins)[0]!;
+      const a1Pin = getComponentWorldPins(coil, getComponentSpec('coil_contactor')!.pins)
+        .find((p) => p.pinId === 'A1')!;
+
+      // L-shaped wire: (60, 50) -> (140, 50) [free L-corner] -> (140, 120) [A1]
+      doc.addWires(
+        [
+          { x1: l1Pin.x, y1: l1Pin.y, x2: a1Pin.x, y2: l1Pin.y },
+          { x1: a1Pin.x, y1: l1Pin.y, x2: a1Pin.x, y2: a1Pin.y },
+        ],
+        'PHASE'
+      );
+      const base = useDocumentStore.getState().getActiveSheet();
+
+      // Rotate +90°: A1 moves from (140, 120) to (160, 140); free L-corner slides to (160, 50)
+      const rotated = applyElasticRotate(base, [coil.id], 90, nextId, { cleanup: true });
+      assertAllWiresValid(rotated);
+      expect(rotated.wires).toHaveLength(2);
+      expect(hasWire(rotated.wires, l1Pin.x, l1Pin.y, 160, l1Pin.y)).toBe(true);
+      expect(hasWire(rotated.wires, 160, l1Pin.y, 160, 140)).toBe(true);
+    });
+
+    it('rotates a 3-pole contactor +90° in direct-start fixture without shorting phases or losing motor run', () => {
+      const raw = readFileSync(
+        resolve(process.cwd(), 'tests/circuits/fixtures/01-direct-start.neocade.json'),
+        'utf8'
+      );
+      const loaded = useDocumentStore.getState().loadDocument(JSON.parse(raw));
+      expect(loaded).toBe(true);
+
+      const base = useDocumentStore.getState().getActiveSheet();
+      const rotated = applyElasticRotate(base, ['km1-pwr'], 90, nextId, { cleanup: true });
+      assertAllWiresValid(rotated);
+
+      expect(rotated.components.find((c) => c.id === 'km1-pwr')?.rotation).toBe(90);
+
+      let state = createInitialRuntimeState(rotated);
+      let res = stepSimulation(rotated, state, {
+        actions: [
+          { type: 'SET_BREAKER_CLOSED', tag: '-Q1', closed: true },
+          { type: 'SET_BREAKER_CLOSED', tag: '-Q2', closed: true },
+        ],
+      });
+      expect(res.status).toBe('RUNNING');
+      state = res.state;
+      res = stepSimulation(rotated, state, { pressedTags: ['-S1'] });
+      expect(res.status).toBe('RUNNING');
+      expect(res.components.get('m1')?.motor).toEqual({
+        state: 'RUNNING_CW',
+        mode: 'DIRECT',
+      });
+    });
+
+    it('commits a multi-tap Ctrl+R session as 1 atomic Undo step', () => {
+      const doc = useDocumentStore.getState();
+      const l1 = doc.addComponent('supply_l1', { x: 140, y: 40 })!;
+      const coil = doc.addComponent('coil_contactor', { x: 140, y: 140 })!;
+      const n = doc.addComponent('supply_n', { x: 140, y: 240 })!;
+      const l1Pin = getComponentWorldPins(l1, getComponentSpec('supply_l1')!.pins)[0]!;
+      const coilPins = getComponentWorldPins(coil, getComponentSpec('coil_contactor')!.pins);
+      const a1 = coilPins.find((p) => p.pinId === 'A1')!;
+      const a2 = coilPins.find((p) => p.pinId === 'A2')!;
+      const nPin = getComponentWorldPins(n, getComponentSpec('supply_n')!.pins)[0]!;
+
+      doc.addWires([{ x1: l1Pin.x, y1: l1Pin.y, x2: a1.x, y2: a1.y }], 'PHASE');
+      doc.addWires([{ x1: a2.x, y1: a2.y, x2: nPin.x, y2: nPin.y }], 'NEUTRAL');
+
+      const beforeSheet = useDocumentStore.getState().getActiveSheet();
+      const pastBefore = useDocumentStore.getState().past.length;
+
+      // Simulate holding Ctrl and pressing R twice (90° -> 180°), then releasing Ctrl
+      useDocumentStore.getState().beginTransaction();
+      useDocumentStore
+        .getState()
+        .rotateComponentsElastic([coil.id], 90, { draft: true, cleanup: false });
+      useDocumentStore
+        .getState()
+        .rotateComponentsElastic([coil.id], 180, { draft: true, cleanup: false });
+      useDocumentStore
+        .getState()
+        .rotateComponentsElastic([coil.id], 180, { draft: true, cleanup: true });
+      useDocumentStore.getState().commitTransaction();
+
+      expect(useDocumentStore.getState().past.length).toBe(pastBefore + 1);
+      const afterSheet = useDocumentStore.getState().getActiveSheet();
+      expect(afterSheet.components.find((c) => c.id === coil.id)?.rotation).toBe(180);
+
+      const sim = stepSimulation(afterSheet, createInitialRuntimeState(afterSheet));
+      expect(sim.status).toBe('RUNNING');
+      expect(sim.components.get(coil.id)?.energized).toBe(true);
+
+      // Single Undo reverts completely
+      useDocumentStore.getState().undo();
+      expect(useDocumentStore.getState().getActiveSheet()).toEqual(beforeSheet);
+    });
   });
 });

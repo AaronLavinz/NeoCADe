@@ -167,7 +167,10 @@ export function selectAllElements(): void {
   ui.setSelectedIds(allIds);
 }
 
-export function rotateSelectionOrGhost(delta: 90 | -90): void {
+export function rotateSelectionOrGhost(
+  delta: 90 | -90,
+  options?: { readonly elastic?: boolean }
+): void {
   const ui = useUiStore.getState();
   if (useSimulationStore.getState().mode !== 'stopped') {
     return;
@@ -177,6 +180,10 @@ export function rotateSelectionOrGhost(delta: 90 | -90): void {
     return;
   }
   if (ui.selectedIds.length > 0) {
-    useDocumentStore.getState().rotateComponents(ui.selectedIds, delta);
+    if (options?.elastic) {
+      useDocumentStore.getState().rotateComponentsElastic(ui.selectedIds, delta);
+    } else {
+      useDocumentStore.getState().rotateComponents(ui.selectedIds, delta);
+    }
   }
 }
