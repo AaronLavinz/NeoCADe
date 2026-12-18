@@ -2,38 +2,67 @@ import type { ReactNode } from 'react';
 import type { SymbolRenderer } from './power';
 
 const STROKE = '#111827';
+const ACTIVE_STROKE = '#15803D';
 
-function noContact(x: number, stroke: string): ReactNode {
+function noContact(x: number, stroke: string, closed?: boolean): ReactNode {
+  const bladeStroke = closed ? ACTIVE_STROKE : stroke;
   return (
     <g key={`no-${x}`} stroke={stroke} strokeWidth={1.5} fill="none">
       <line x1={x} y1={-20} x2={x} y2={-9} />
       <line x1={x} y1={9} x2={x} y2={20} />
-      <line x1={x} y1={9} x2={x - 7} y2={-8} />
+      {closed ? (
+        <line x1={x} y1={9} x2={x} y2={-9} stroke={bladeStroke} strokeWidth={2} />
+      ) : (
+        <line x1={x} y1={9} x2={x - 7} y2={-8} />
+      )}
     </g>
   );
 }
 
-function ncContact(x: number, stroke: string): ReactNode {
+function ncContact(x: number, stroke: string, closed?: boolean): ReactNode {
+  // Default (editing or not driven): closed === undefined -> show resting NC blade touching (-9, x+5)
+  const isOpen = closed === false;
   return (
     <g key={`nc-${x}`} stroke={stroke} strokeWidth={1.5} fill="none">
       <line x1={x} y1={-20} x2={x} y2={-9} />
       <line x1={x} y1={-9} x2={x + 5} y2={-9} />
       <line x1={x} y1={9} x2={x} y2={20} />
-      <line x1={x} y1={9} x2={x + 4} y2={-11} />
+      {isOpen ? (
+        <line x1={x} y1={9} x2={x - 6} y2={-9} stroke="#DC2626" strokeWidth={1.6} />
+      ) : (
+        <line
+          x1={x}
+          y1={9}
+          x2={x + 4}
+          y2={-11}
+          stroke={closed === true ? ACTIVE_STROKE : stroke}
+          strokeWidth={closed === true ? 1.8 : 1.5}
+        />
+      )}
     </g>
   );
 }
 
-function changeoverContact(stroke: string): ReactNode {
+function changeoverContact(stroke: string, noClosed?: boolean): ReactNode {
   // Common top (0,-20), NC bottom-left (-10,20), NO bottom-right (10,20)
+  const switchedToNo = noClosed === true;
   return (
     <g stroke={stroke} strokeWidth={1.5} fill="none">
       <line x1={0} y1={-20} x2={0} y2={-8} />
       <line x1={-10} y1={20} x2={-10} y2={8} />
       <line x1={-10} y1={8} x2={-5} y2={8} />
       <line x1={10} y1={20} x2={10} y2={8} />
-      {/* Moving blade resting on NC (-10,8) */}
-      <line x1={0} y1={-8} x2={-6} y2={10} />
+      {switchedToNo ? (
+        <line x1={0} y1={-8} x2={10} y2={8} stroke={ACTIVE_STROKE} strokeWidth={2} />
+      ) : (
+        <line
+          x1={0}
+          y1={-8}
+          x2={-6}
+          y2={10}
+          stroke={noClosed === false ? ACTIVE_STROKE : stroke}
+        />
+      )}
     </g>
   );
 }
@@ -63,71 +92,76 @@ function thermalFlag(x: number, stroke: string): ReactNode {
 }
 
 export const CONTACT_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
-  contact_no: ({ stroke = STROKE }) => <g>{noContact(0, stroke)}</g>,
-  contact_nc: ({ stroke = STROKE }) => <g>{ncContact(0, stroke)}</g>,
-  contact_no_nc: ({ stroke = STROKE }) => (
+  contact_no: ({ stroke = STROKE, sim }) => (
+    <g>{noContact(0, stroke, sim?.contactClosed?.[0])}</g>
+  ),
+  contact_nc: ({ stroke = STROKE, sim }) => (
+    <g>{ncContact(0, stroke, sim?.contactClosed?.[0])}</g>
+  ),
+  contact_no_nc: ({ stroke = STROKE, sim }) => (
     <g>
-      {noContact(-10, stroke)}
-      {ncContact(10, stroke)}
+      {noContact(-10, stroke, sim?.contactClosed?.[0])}
+      {ncContact(10, stroke, sim?.contactClosed?.[1])}
       <line x1={-13} y1={0} x2={12} y2={0} stroke={stroke} strokeWidth={1} strokeDasharray="3 2" />
     </g>
   ),
-  contact_changeover: ({ stroke = STROKE }) => changeoverContact(stroke),
+  contact_changeover: ({ stroke = STROKE, sim }) =>
+    changeoverContact(stroke, sim?.contactClosed?.[1]),
 
-  contact_ton_no: ({ stroke = STROKE }) => (
+  contact_ton_no: ({ stroke = STROKE, sim }) => (
     <g>
-      {noContact(0, stroke)}
+      {noContact(0, stroke, sim?.contactClosed?.[0])}
       {timerUmbrella('ton', 0, stroke)}
     </g>
   ),
-  contact_ton_nc: ({ stroke = STROKE }) => (
+  contact_ton_nc: ({ stroke = STROKE, sim }) => (
     <g>
-      {ncContact(0, stroke)}
+      {ncContact(0, stroke, sim?.contactClosed?.[0])}
       {timerUmbrella('ton', 2, stroke)}
     </g>
   ),
-  contact_ton_changeover: ({ stroke = STROKE }) => (
+  contact_ton_changeover: ({ stroke = STROKE, sim }) => (
     <g>
-      {changeoverContact(stroke)}
+      {changeoverContact(stroke, sim?.contactClosed?.[1])}
       {timerUmbrella('ton', -2, stroke)}
     </g>
   ),
 
-  contact_tof_no: ({ stroke = STROKE }) => (
+  contact_tof_no: ({ stroke = STROKE, sim }) => (
     <g>
-      {noContact(0, stroke)}
+      {noContact(0, stroke, sim?.contactClosed?.[0])}
       {timerUmbrella('tof', 0, stroke)}
     </g>
   ),
-  contact_tof_nc: ({ stroke = STROKE }) => (
+  contact_tof_nc: ({ stroke = STROKE, sim }) => (
     <g>
-      {ncContact(0, stroke)}
+      {ncContact(0, stroke, sim?.contactClosed?.[0])}
       {timerUmbrella('tof', 2, stroke)}
     </g>
   ),
-  contact_tof_changeover: ({ stroke = STROKE }) => (
+  contact_tof_changeover: ({ stroke = STROKE, sim }) => (
     <g>
-      {changeoverContact(stroke)}
+      {changeoverContact(stroke, sim?.contactClosed?.[1])}
       {timerUmbrella('tof', -2, stroke)}
     </g>
   ),
 
-  contact_thermal_nc: ({ stroke = STROKE }) => (
+  contact_thermal_nc: ({ stroke = STROKE, sim }) => (
     <g>
-      {ncContact(0, stroke)}
+      {ncContact(0, stroke, sim?.contactClosed?.[0])}
       {thermalFlag(2, stroke)}
     </g>
   ),
-  contact_thermal_no: ({ stroke = STROKE }) => (
+  contact_thermal_no: ({ stroke = STROKE, sim }) => (
     <g>
-      {noContact(0, stroke)}
+      {noContact(0, stroke, sim?.contactClosed?.[0])}
       {thermalFlag(0, stroke)}
     </g>
   ),
-  contact_thermal_no_nc: ({ stroke = STROKE }) => (
+  contact_thermal_no_nc: ({ stroke = STROKE, sim }) => (
     <g>
-      {ncContact(-10, stroke)}
-      {noContact(10, stroke)}
+      {ncContact(-10, stroke, sim?.contactClosed?.[0])}
+      {noContact(10, stroke, sim?.contactClosed?.[1])}
       <line x1={-8} y1={0} x2={7} y2={0} stroke={stroke} strokeWidth={1} strokeDasharray="3 2" />
       {thermalFlag(-8, stroke)}
     </g>

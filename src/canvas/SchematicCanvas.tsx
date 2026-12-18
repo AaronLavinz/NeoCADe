@@ -6,6 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { useDocumentStore } from '../store/documentStore';
+import { useSimulationStore } from '../store/simulationStore';
 import { useUiStore } from '../store/uiStore';
 import { screenToWorld } from './camera';
 import { getSheetMetrics } from './sheetMetrics';
@@ -74,6 +75,10 @@ export function SchematicCanvas() {
   const wireBendMode = useUiStore((s) => s.wireBendMode);
   const selectedIds = useUiStore((s) => s.selectedIds);
   const viewerMode = useUiStore((s) => s.viewerMode);
+  const simMode = useSimulationStore((s) => s.mode);
+  const simSnapshot = useSimulationStore((s) => s.snapshot);
+  const simActive = simMode !== 'stopped';
+  const isReadOnly = viewerMode || simActive;
   const fitRequestNonce = useUiStore((s) => s.fitRequestNonce);
   const setViewportSize = useUiStore((s) => s.setViewportSize);
   const fitToSheet = useUiStore((s) => s.fitToSheet);
@@ -231,6 +236,7 @@ export function SchematicCanvas() {
       marqueeSessionRef.current = null;
       setMarquee(null);
       setIsPanning(false);
+      useSimulationStore.getState().releaseAllPressed();
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -270,7 +276,7 @@ export function SchematicCanvas() {
     }
 
     // Right-click cancels active wire chain or returns to Select tool
-    if (e.button === 2 && !viewerMode) {
+    if (e.button === 2 && !isReadOnly) {
       e.preventDefault();
       if (wireStart !== null) {
         setWireStart(null);
@@ -280,7 +286,7 @@ export function SchematicCanvas() {
       return;
     }
 
-    if (e.button !== 0 || viewerMode || !sheet) {
+    if (e.button !== 0 || isReadOnly || !sheet) {
       return;
     }
 
@@ -553,7 +559,7 @@ export function SchematicCanvas() {
   };
 
   const handleDoubleClick = (e: ReactMouseEvent<HTMLDivElement>) => {
-    if (viewerMode || !sheet || activeTool.kind !== 'select') {
+    if (isReadOnly || !sheet || activeTool.kind !== 'select') {
       return;
     }
     const world = getWorldFromClient(e.clientX, e.clientY);
@@ -615,7 +621,7 @@ export function SchematicCanvas() {
             format={sheet.sheetFormat}
             showGrid={sheet.showGrid}
             titleBlock={sheet.titleBlock}
-            viewerMode={viewerMode}
+            viewerMode={isReadOnly}
             onEditTitleBlock={() => setTitleBlockModalOpen(true)}
           />
           <AnnotationLayer annotations={sheet.annotations} />
@@ -623,12 +629,16 @@ export function SchematicCanvas() {
             wires={sheet.wires}
             junctions={sheet.junctions}
             selectedIds={selectedIds}
+            simActive={simActive}
+            simSnapshot={simSnapshot}
           />
           <ComponentLayer
             components={sheet.components}
             selectedIds={selectedIds}
+            simActive={simActive}
+            simSnapshot={simSnapshot}
           />
-          {!viewerMode && (
+          {!isReadOnly && (
             <WirePreviewRouter
               activeToolKind={activeTool.kind}
               {...(activeTool.kind === 'place_component'

@@ -2,32 +2,63 @@ import type { ReactNode } from 'react';
 import type { SymbolRenderer } from './power';
 
 const STROKE = '#111827';
+const CLOSED_STROKE = '#15803D';
+const BLOWN_STROKE = '#DC2626';
 
-function fusePole(x: number, withDisconnector: boolean, stroke: string): ReactNode {
+function fusePole(
+  x: number,
+  withDisconnector: boolean,
+  stroke: string,
+  closed?: boolean,
+  blown?: boolean
+): ReactNode {
   if (!withDisconnector) {
     return (
-      <g key={x} stroke={stroke} strokeWidth={1.5} fill="none">
-        <line x1={x} y1={-20} x2={x} y2={20} />
-        <rect x={x - 4} y={-9} width={8} height={18} fill="#ffffff" />
-        <line x1={x} y1={-9} x2={x} y2={9} strokeWidth={1.1} />
+      <g key={x} stroke={blown ? BLOWN_STROKE : stroke} strokeWidth={1.5} fill="none">
+        <line x1={x} y1={-20} x2={x} y2={-9} />
+        <line x1={x} y1={9} x2={x} y2={20} />
+        <rect
+          x={x - 4}
+          y={-9}
+          width={8}
+          height={18}
+          fill={blown ? '#FEE2E2' : '#ffffff'}
+        />
+        {blown ? (
+          <g stroke={BLOWN_STROKE} strokeWidth={1.4}>
+            <line x1={x - 3} y1={-3} x2={x + 3} y2={3} />
+            <line x1={x + 3} y1={-3} x2={x - 3} y2={3} />
+          </g>
+        ) : (
+          <line x1={x} y1={-9} x2={x} y2={9} strokeWidth={1.1} />
+        )}
       </g>
     );
   }
+  const bladeColor = blown ? BLOWN_STROKE : closed ? CLOSED_STROKE : stroke;
   return (
     <g key={x} stroke={stroke} strokeWidth={1.5} fill="none">
       <line x1={x} y1={-20} x2={x} y2={-10} />
       <line x1={x - 3} y1={-10} x2={x + 3} y2={-10} />
       <line x1={x} y1={10} x2={x} y2={20} />
-      {/* Open disconnector blade with integrated fuse rectangle */}
-      <line x1={x} y1={10} x2={x - 7} y2={-9} />
-      <rect
-        x={x - 6.5}
-        y={-6}
-        width={5.5}
-        height={12}
-        fill="#ffffff"
-        transform={`rotate(-20 ${x - 3.5} 0)`}
-      />
+      {closed && !blown ? (
+        <g stroke={bladeColor}>
+          <line x1={x} y1={10} x2={x} y2={-10} strokeWidth={2} />
+          <rect x={x - 3} y={-6} width={6} height={12} fill="#DCFCE7" />
+        </g>
+      ) : (
+        <g stroke={bladeColor}>
+          <line x1={x} y1={10} x2={x - 7} y2={-9} />
+          <rect
+            x={x - 6.5}
+            y={-6}
+            width={5.5}
+            height={12}
+            fill={blown ? '#FEE2E2' : '#ffffff'}
+            transform={`rotate(-20 ${x - 3.5} 0)`}
+          />
+        </g>
+      )}
     </g>
   );
 }
@@ -55,19 +86,25 @@ function gangedLink(xs: readonly number[], stroke: string): ReactNode {
 }
 
 export const FUSE_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
-  fuse_1p: ({ stroke = STROKE }) => <g>{fusePole(0, false, stroke)}</g>,
-  fuse_3p: ({ stroke = STROKE }) => (
+  fuse_1p: ({ stroke = STROKE, sim }) => (
+    <g>{fusePole(0, false, stroke, sim?.contactClosed?.[0], sim?.blownPoles?.includes(0))}</g>
+  ),
+  fuse_3p: ({ stroke = STROKE, sim }) => (
     <g>
-      {[-20, 0, 20].map((x) => fusePole(x, false, stroke))}
+      {[-20, 0, 20].map((x, idx) =>
+        fusePole(x, false, stroke, sim?.contactClosed?.[idx], sim?.blownPoles?.includes(idx))
+      )}
       {gangedLink([-20, 0, 20], stroke)}
     </g>
   ),
-  fuse_disconnector_1p: ({ stroke = STROKE }) => (
-    <g>{fusePole(0, true, stroke)}</g>
+  fuse_disconnector_1p: ({ stroke = STROKE, sim }) => (
+    <g>{fusePole(0, true, stroke, sim?.contactClosed?.[0], sim?.blownPoles?.includes(0))}</g>
   ),
-  fuse_disconnector_3p: ({ stroke = STROKE }) => (
+  fuse_disconnector_3p: ({ stroke = STROKE, sim }) => (
     <g>
-      {[-20, 0, 20].map((x) => fusePole(x, true, stroke))}
+      {[-20, 0, 20].map((x, idx) =>
+        fusePole(x, true, stroke, sim?.contactClosed?.[idx], sim?.blownPoles?.includes(idx))
+      )}
       {gangedLink([-20, 0, 20], stroke)}
     </g>
   ),

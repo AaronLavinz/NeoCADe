@@ -15,3 +15,16 @@ body,
     display: none !important;
   }
 }
+
+@keyframes neocade-fault-pulse {
+  0%, 100% {
+    stroke-opacity: 0.95;
+  }
+  50% {
+    stroke-opacity: 0.25;
+  }
+}
+
+.neocade-fault-halo {
+  animation: neocade-fault-pulse 0.6s ease-in-out infinite;
+}

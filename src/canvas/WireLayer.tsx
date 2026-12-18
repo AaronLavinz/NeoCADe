@@ -1,22 +1,29 @@
 import { memo } from 'react';
-import type { JunctionNode, WireSegment, WireStyle } from '../model/types';
+import type { JunctionNode, Potential, WireSegment, WireStyle } from '../model/types';
+import type { SimulationStepResult } from '../engine';
 
 interface WireLayerProps {
   readonly wires: readonly WireSegment[];
   readonly junctions: readonly JunctionNode[];
   readonly selectedIds: readonly string[];
+  readonly simActive?: boolean;
+  readonly simSnapshot?: SimulationStepResult | null;
 }
 
-function getWireStroke(wire: WireSegment): {
-  color: string;
-  width: number;
-  dash?: string;
-} {
+interface WireStrokeSpec {
+  readonly color: string;
+  readonly width: number;
+  readonly dash?: string;
+  readonly secondaryColor?: string;
+  readonly fault?: boolean;
+}
+
+function getEditWireStroke(wire: WireSegment): WireStrokeSpec {
   if (wire.style === 'CUSTOM' && wire.customColor) {
     return { color: wire.customColor, width: 1.6 };
   }
   const byStyle: Readonly<
-    Record<Exclude<WireStyle, 'CUSTOM'>, { color: string; width: number; dash?: string }>
+    Record<Exclude<WireStyle, 'CUSTOM'>, WireStrokeSpec>
   > = {
     PHASE: { color: '#7C2D12', width: 1.7 },
     NEUTRAL: { color: '#2563EB', width: 1.6 },
@@ -30,20 +37,76 @@ function getWireStroke(wire: WireSegment): {
   return byStyle[wire.style];
 }
 
+function getSimWireStroke(
+  potentials: readonly Potential[] | undefined,
+  isFaulted: boolean
+): WireStrokeSpec {
+  if (isFaulted) {
+    return { color: '#EF4444', width: 3.5, fault: true };
+  }
+  if (!potentials || potentials.length === 0) {
+    return { color: '#6B7280', width: 1.4 };
+  }
+
+  // Priority order for active potentials (SPEC.md §6.7)
+  if (potentials.includes('L1')) {
+    return { color: '#DC2626', width: 2.2 };
+  }
+  if (potentials.includes('L2')) {
+    return { color: '#D97706', width: 2.2 };
+  }
+  if (potentials.includes('L3')) {
+    return { color: '#7C3AED', width: 2.2 };
+  }
+  if (potentials.includes('DC_POS')) {
+    return { color: '#E11D48', width: 2.2 };
+  }
+  if (potentials.includes('N')) {
+    return { color: '#2563EB', width: 2.0 };
+  }
+  if (potentials.includes('DC_NEG')) {
+    return { color: '#1E3A8A', width: 2.0 };
+  }
+  if (potentials.includes('PE')) {
+    return { color: '#16A34A', secondaryColor: '#EAB308', width: 2.0, dash: '4 2' };
+  }
+
+  return { color: '#6B7280', width: 1.4 };
+}
+
 export const WireLayer = memo(function WireLayer({
   wires,
   junctions,
   selectedIds,
+  simActive = false,
+  simSnapshot = null,
 }: WireLayerProps) {
   const selectedSet = new Set(selectedIds);
 
   return (
     <g className="neocade-wire-layer">
       {wires.map((wire) => {
-        const style = getWireStroke(wire);
-        const isSelected = selectedSet.has(wire.id);
+        const isFaulted = simActive && Boolean(simSnapshot?.wireFaulted.has(wire.id));
+        const potentials = simActive ? simSnapshot?.wirePotentials.get(wire.id) : undefined;
+        const style = simActive
+          ? getSimWireStroke(potentials, isFaulted)
+          : getEditWireStroke(wire);
+        const isSelected = !simActive && selectedSet.has(wire.id);
+
         return (
           <g key={wire.id} data-wire-id={wire.id}>
+            {style.fault && (
+              <line
+                x1={wire.x1}
+                y1={wire.y1}
+                x2={wire.x2}
+                y2={wire.y2}
+                stroke="#EF4444"
+                strokeWidth={8}
+                strokeLinecap="round"
+                className="neocade-fault-halo"
+              />
+            )}
             {isSelected && (
               <line
                 x1={wire.x1}
@@ -54,6 +117,17 @@ export const WireLayer = memo(function WireLayer({
                 strokeOpacity={0.35}
                 strokeWidth={style.width + 5}
                 strokeLinecap="round"
+              />
+            )}
+            {style.secondaryColor && (
+              <line
+                x1={wire.x1}
+                y1={wire.y1}
+                x2={wire.x2}
+                y2={wire.y2}
+                stroke={style.secondaryColor}
+                strokeWidth={style.width}
+                strokeLinecap="square"
               />
             )}
             <line
@@ -71,7 +145,7 @@ export const WireLayer = memo(function WireLayer({
       })}
 
       {junctions.map((j) => {
-        const isSelected = selectedSet.has(j.id);
+        const isSelected = !simActive && selectedSet.has(j.id);
         return (
           <g key={j.id} data-junction-id={j.id}>
             {isSelected && (

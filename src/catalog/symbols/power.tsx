@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react';
+import type { ComponentSnapshot } from '../../engine';
 
 export interface SymbolRenderProps {
   readonly props?: Readonly<Record<string, string | number | boolean>>;
   readonly stroke?: string;
+  readonly sim?: ComponentSnapshot;
+  readonly simTimeMs?: number;
 }
 
 export type SymbolRenderer = (args: SymbolRenderProps) => ReactNode;
