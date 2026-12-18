@@ -1,80 +1,129 @@
 import { memo } from 'react';
 import type { GraphicAnnotation } from '../model/types';
+import { getAnnotationBounds } from './geometry';
 
 interface AnnotationLayerProps {
   readonly annotations: readonly GraphicAnnotation[];
+  readonly selectedIds?: readonly string[];
+  readonly simActive?: boolean;
 }
 
 export const AnnotationLayer = memo(function AnnotationLayer({
   annotations,
+  selectedIds = [],
+  simActive = false,
 }: AnnotationLayerProps) {
+  const selectedSet = new Set(selectedIds);
+
   return (
     <g className="neocade-annotation-layer">
       {annotations.map((ann) => {
+        const selected = !simActive && selectedSet.has(ann.id);
+        const bounds = selected ? getAnnotationBounds(ann) : null;
+
         if (ann.kind === 'text') {
+          const lines = ann.text.split('\n');
           return (
-            <text
-              key={ann.id}
-              x={ann.x}
-              y={ann.y}
-              fontSize={ann.fontSize}
-              fill={ann.color}
-              fontFamily="sans-serif"
-            >
-              {ann.text}
-            </text>
+            <g key={ann.id} data-annotation-id={ann.id}>
+              {bounds && (
+                <rect
+                  data-neocade-selection="true"
+                  className="neocade-no-print"
+                  x={bounds.minX - 2}
+                  y={bounds.minY - 1}
+                  width={bounds.maxX - bounds.minX + 4}
+                  height={bounds.maxY - bounds.minY + 2}
+                  rx={2}
+                  fill="#3B82F6"
+                  fillOpacity={0.07}
+                  stroke="#2563EB"
+                  strokeWidth={0.9}
+                  strokeDasharray="3 2"
+                />
+              )}
+              <text
+                x={ann.x}
+                y={ann.y}
+                fontSize={ann.fontSize}
+                fill={ann.color}
+                fontFamily="sans-serif"
+              >
+                {lines.map((line, idx) => (
+                  <tspan
+                    key={idx}
+                    x={ann.x}
+                    dy={idx === 0 ? 0 : ann.fontSize * 1.25}
+                  >
+                    {line || ' '}
+                  </tspan>
+                ))}
+              </text>
+            </g>
           );
         }
 
         const dash = ann.dashed ? '4 2' : undefined;
-        if (ann.shape === 'line') {
-          return (
-            <line
-              key={ann.id}
-              x1={ann.x1}
-              y1={ann.y1}
-              x2={ann.x2}
-              y2={ann.y2}
-              stroke={ann.strokeColor}
-              strokeWidth={ann.strokeWidth}
-              strokeDasharray={dash}
-            />
-          );
-        }
-
         const x = Math.min(ann.x1, ann.x2);
         const y = Math.min(ann.y1, ann.y2);
         const width = Math.abs(ann.x2 - ann.x1);
         const height = Math.abs(ann.y2 - ann.y1);
 
-        if (ann.shape === 'rect') {
-          return (
-            <rect
-              key={ann.id}
-              x={x}
-              y={y}
-              width={width}
-              height={height}
-              stroke={ann.strokeColor}
-              fill={ann.fillColor ?? 'none'}
-              strokeWidth={ann.strokeWidth}
-              strokeDasharray={dash}
-            />
-          );
-        }
-
         return (
-          <ellipse
-            key={ann.id}
-            cx={x + width / 2}
-            cy={y + height / 2}
-            rx={width / 2}
-            ry={height / 2}
-            stroke={ann.strokeColor}
-            fill={ann.fillColor ?? 'none'}
-            strokeWidth={ann.strokeWidth}
-            strokeDasharray={dash}
-          />
+          <g key={ann.id} data-annotation-id={ann.id}>
+            {bounds && (
+              <rect
+                data-neocade-selection="true"
+                className="neocade-no-print"
+                x={bounds.minX - 3}
+                y={bounds.minY - 3}
+                width={Math.max(6, bounds.maxX - bounds.minX + 6)}
+                height={Math.max(6, bounds.maxY - bounds.minY + 6)}
+                rx={2}
+                fill="none"
+                stroke="#2563EB"
+                strokeWidth={0.9}
+                strokeDasharray="3 2"
+              />
+            )}
+            {ann.shape === 'line' && (
+              <line
+                x1={ann.x1}
+                y1={ann.y1}
+                x2={ann.x2}
+                y2={ann.y2}
+                stroke={ann.strokeColor}
+                strokeWidth={ann.strokeWidth}
+                strokeDasharray={dash}
+                strokeLinecap="round"
+              />
+            )}
+            {ann.shape === 'rect' && (
+              <rect
+                x={x}
+                y={y}
+                width={width}
+                height={height}
+                stroke={ann.strokeColor}
+                fill={ann.fillColor ?? 'none'}
+                fillOpacity={ann.fillColor ? 0.25 : undefined}
+                strokeWidth={ann.strokeWidth}
+                strokeDasharray={dash}
+              />
+            )}
+            {ann.shape === 'ellipse' && (
+              <ellipse
+                cx={x + width / 2}
+                cy={y + height / 2}
+                rx={width / 2}
+                ry={height / 2}
+                stroke={ann.strokeColor}
+                fill={ann.fillColor ?? 'none'}
+                fillOpacity={ann.fillColor ? 0.25 : undefined}
+                strokeWidth={ann.strokeWidth}
+                strokeDasharray={dash}
+              />
+            )}
+          </g>
         );
       })}
     </g>

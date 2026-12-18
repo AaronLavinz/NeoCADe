@@ -156,12 +156,15 @@ export function getJunctionBounds(junction: JunctionNode): WorldRect {
 
 export function getAnnotationBounds(annotation: GraphicAnnotation): WorldRect {
   if (annotation.kind === 'text') {
-    const estWidth = Math.max(24, annotation.text.length * annotation.fontSize * 0.6);
+    const lines = annotation.text.split('\n');
+    const maxLen = Math.max(1, ...lines.map((line) => line.length));
+    const estWidth = Math.max(24, maxLen * annotation.fontSize * 0.6);
+    const estHeight = Math.max(annotation.fontSize, lines.length * annotation.fontSize * 1.25);
     return {
       minX: annotation.x,
       minY: annotation.y - annotation.fontSize,
       maxX: annotation.x + estWidth,
-      maxY: annotation.y + 4,
+      maxY: annotation.y - annotation.fontSize + estHeight + 4,
     };
   }
   return {
@@ -170,6 +173,87 @@ export function getAnnotationBounds(annotation: GraphicAnnotation): WorldRect {
     maxX: Math.max(annotation.x1, annotation.x2),
     maxY: Math.max(annotation.y1, annotation.y2),
   };
+}
+
+function hitTestAnnotation(
+  ann: GraphicAnnotation,
+  worldPoint: GridPoint,
+  tolerance: number = 5
+): boolean {
+  if (ann.kind === 'text') {
+    const b = getAnnotationBounds(ann);
+    return (
+      worldPoint.x >= b.minX &&
+      worldPoint.x <= b.maxX &&
+      worldPoint.y >= b.minY &&
+      worldPoint.y <= b.maxY
+    );
+  }
+
+  if (ann.shape === 'line') {
+    return (
+      pointToSegmentDistance(worldPoint.x, worldPoint.y, ann.x1, ann.y1, ann.x2, ann.y2) <=
+      tolerance
+    );
+  }
+
+  const b = getAnnotationBounds(ann);
+  if (ann.fillColor !== null) {
+    if (ann.shape === 'rect') {
+      return (
+        worldPoint.x >= b.minX &&
+        worldPoint.x <= b.maxX &&
+        worldPoint.y >= b.minY &&
+        worldPoint.y <= b.maxY
+      );
+    }
+    const rx = (b.maxX - b.minX) / 2;
+    const ry = (b.maxY - b.minY) / 2;
+    if (rx <= 0 || ry <= 0) {
+      return false;
+    }
+    const cx = b.minX + rx;
+    const cy = b.minY + ry;
+    const nx = (worldPoint.x - cx) / rx;
+    const ny = (worldPoint.y - cy) / ry;
+    return nx * nx + ny * ny <= 1.05;
+  }
+
+  // Unfilled rect or ellipse: hit-test perimeter only so interior clicks remain free
+  if (ann.shape === 'rect') {
+    const inOuter =
+      worldPoint.x >= b.minX - tolerance &&
+      worldPoint.x <= b.maxX + tolerance &&
+      worldPoint.y >= b.minY - tolerance &&
+      worldPoint.y <= b.maxY + tolerance;
+    if (!inOuter) {
+      return false;
+    }
+    const inInner =
+      worldPoint.x > b.minX + tolerance &&
+      worldPoint.x < b.maxX - tolerance &&
+      worldPoint.y > b.minY + tolerance &&
+      worldPoint.y < b.maxY - tolerance;
+    return !inInner;
+  }
+
+  const rx = Math.max(tolerance, (b.maxX - b.minX) / 2);
+  const ry = Math.max(tolerance, (b.maxY - b.minY) / 2);
+  const cx = (b.minX + b.maxX) / 2;
+  const cy = (b.minY + b.maxY) / 2;
+  const dx = worldPoint.x - cx;
+  const dy = worldPoint.y - cy;
+  const outer = (dx * dx) / ((rx + tolerance) ** 2) + (dy * dy) / ((ry + tolerance) ** 2);
+  if (outer > 1) {
+    return false;
+  }
+  const innerRx = rx - tolerance;
+  const innerRy = ry - tolerance;
+  if (innerRx <= 0 || innerRy <= 0) {
+    return true;
+  }
+  const inner = (dx * dx) / (innerRx ** 2) + (dy * dy) / (innerRy ** 2);
+  return inner >= 1;
 }
 
 function pointToSegmentDistance(
@@ -237,13 +321,7 @@ export function hitTestSheet(
   // 4. Annotations
   for (let i = sheet.annotations.length - 1; i >= 0; i--) {
     const ann = sheet.annotations[i]!;
-    const b = getAnnotationBounds(ann);
-    if (
-      worldPoint.x >= b.minX &&
-      worldPoint.x <= b.maxX &&
-      worldPoint.y >= b.minY &&
-      worldPoint.y <= b.maxY
-    ) {
+    if (hitTestAnnotation(ann, worldPoint, wireTolerance)) {
       return { kind: 'annotation', id: ann.id };
     }
   }

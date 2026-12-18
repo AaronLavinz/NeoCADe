@@ -1,4 +1,5 @@
 import { useTranslation } from '../i18n/useTranslation';
+import { useDocumentStore } from '../store/documentStore';
 import { useUiStore } from '../store/uiStore';
 
 const PALETTE_COLORS: readonly string[] = [
@@ -21,6 +22,38 @@ export function RightColorPalette() {
   const setStrokeWidth = useUiStore((s) => s.setStrokeWidth);
   const toggleDashedStroke = useUiStore((s) => s.toggleDashedStroke);
 
+  const handleSelectColor = (hex: string) => {
+    setActiveColor(hex);
+    const { selectedIds } = useUiStore.getState();
+    if (selectedIds.length > 0) {
+      useDocumentStore.getState().updateAnnotationsStyle(selectedIds, {
+        color: hex,
+        strokeColor: hex,
+      });
+    }
+  };
+
+  const handleSelectStrokeWidth = (w: 1 | 2 | 3) => {
+    setStrokeWidth(w);
+    const { selectedIds } = useUiStore.getState();
+    if (selectedIds.length > 0) {
+      useDocumentStore.getState().updateAnnotationsStyle(selectedIds, {
+        strokeWidth: w,
+      });
+    }
+  };
+
+  const handleToggleDashed = () => {
+    const nextDashed = !useUiStore.getState().dashedStroke;
+    toggleDashedStroke();
+    const { selectedIds } = useUiStore.getState();
+    if (selectedIds.length > 0) {
+      useDocumentStore.getState().updateAnnotationsStyle(selectedIds, {
+        dashed: nextDashed,
+      });
+    }
+  };
+
   return (
     <aside
       title={t('palette.title')}
@@ -33,7 +66,7 @@ export function RightColorPalette() {
             key={hex}
             type="button"
             title={hex}
-            onClick={() => setActiveColor(hex)}
+            onClick={() => handleSelectColor(hex)}
             className={`h-5 w-5 rounded-xs border transition-transform ${
               selected
                 ? 'scale-110 border-zinc-900 ring-1 ring-amber-600'
@@ -58,7 +91,7 @@ export function RightColorPalette() {
             key={w}
             type="button"
             title={t(key)}
-            onClick={() => setStrokeWidth(w)}
+            onClick={() => handleSelectStrokeWidth(w)}
             className={`flex h-6 w-7 items-center justify-center rounded border ${
               strokeWidth === w
                 ? 'border-amber-600/80 bg-amber-50'
@@ -75,7 +108,7 @@ export function RightColorPalette() {
       <button
         type="button"
         title={t('palette.dashed')}
-        onClick={toggleDashedStroke}
+        onClick={handleToggleDashed}
         className={`flex h-6 w-7 items-center justify-center rounded border ${
           dashedStroke
             ? 'border-amber-600/80 bg-amber-50'
