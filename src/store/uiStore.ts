@@ -7,7 +7,7 @@ import {
 } from '../canvas/camera';
 import type { WireBendMode } from '../canvas/wiring';
 import type { Locale } from '../i18n';
-import type { ClipboardPayload, Rotation, WireStyle } from '../model/types';
+import type { ClipboardPayload, GridPoint, Rotation, WireStyle } from '../model/types';
 
 export type CategoryId =
   | 'power'
@@ -91,12 +91,15 @@ interface UiStoreState {
   activeColor: string;
   strokeWidth: 1 | 2 | 3;
   dashedStroke: boolean;
+  showCrossReferences: boolean;
   visibleBars: VisibleBarsState;
   titleBlockModalOpen: boolean;
   aboutModalOpen: boolean;
   shareModalOpen: boolean;
   examplesModalOpen: boolean;
   editingComponentId: string | null;
+  editingAnnotationId: string | null;
+  pendingTextPosition: GridPoint | null;
   toast: { readonly text: string; readonly kind: 'info' | 'success' | 'error' } | null;
   fitRequestNonce: number;
 
@@ -124,12 +127,16 @@ interface UiStoreState {
   setActiveColor: (color: string) => void;
   setStrokeWidth: (width: 1 | 2 | 3) => void;
   toggleDashedStroke: () => void;
+  toggleCrossReferences: () => void;
+  setShowCrossReferences: (show: boolean) => void;
   toggleBar: (bar: keyof VisibleBarsState) => void;
   setTitleBlockModalOpen: (open: boolean) => void;
   setAboutModalOpen: (open: boolean) => void;
   setShareModalOpen: (open: boolean) => void;
   setExamplesModalOpen: (open: boolean) => void;
   setEditingComponentId: (id: string | null) => void;
+  setEditingAnnotationId: (id: string | null) => void;
+  setPendingTextPosition: (pos: GridPoint | null) => void;
   showToast: (text: string, kind?: 'info' | 'success' | 'error') => void;
   clearToast: () => void;
 }
@@ -151,6 +158,7 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   activeColor: '#111827',
   strokeWidth: 1,
   dashedStroke: false,
+  showCrossReferences: true,
   visibleBars: {
     standard: true,
     categories: true,
@@ -163,6 +171,8 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   shareModalOpen: false,
   examplesModalOpen: false,
   editingComponentId: null,
+  editingAnnotationId: null,
+  pendingTextPosition: null,
   toast: null,
   fitRequestNonce: 0,
 
@@ -268,6 +278,11 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   toggleDashedStroke: () =>
     set((state) => ({ dashedStroke: !state.dashedStroke })),
 
+  toggleCrossReferences: () =>
+    set((state) => ({ showCrossReferences: !state.showCrossReferences })),
+
+  setShowCrossReferences: (showCrossReferences) => set({ showCrossReferences }),
+
   toggleBar: (bar) =>
     set((state) => ({
       visibleBars: {
@@ -285,6 +300,10 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   setExamplesModalOpen: (examplesModalOpen) => set({ examplesModalOpen }),
 
   setEditingComponentId: (editingComponentId) => set({ editingComponentId }),
+
+  setEditingAnnotationId: (editingAnnotationId) => set({ editingAnnotationId }),
+
+  setPendingTextPosition: (pendingTextPosition) => set({ pendingTextPosition }),
 
   showToast: (text, kind = 'info') => set({ toast: { text, kind } }),
 

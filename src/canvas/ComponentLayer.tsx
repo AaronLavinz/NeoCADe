@@ -1,5 +1,5 @@
-import { memo, type PointerEvent as ReactPointerEvent } from 'react';
-import type { ComponentInstance, ComponentSpec } from '../model/types';
+import { memo, useMemo, type PointerEvent as ReactPointerEvent } from 'react';
+import type { ComponentInstance, ComponentSpec, SheetFormat } from '../model/types';
 import type { ComponentSnapshot, SimulationStepResult } from '../engine';
 import { getCatalogEntry } from '../catalog/registry';
 import {
@@ -8,6 +8,10 @@ import {
   useSimulationStore,
   type TagTrackColor,
 } from '../store/simulationStore';
+import {
+  computeCrossReferences,
+  type CrossReferenceEntry,
+} from './crossReferences';
 import { getComponentBounds, getDefaultLabelOffset } from './geometry';
 
 function isInteractiveInSimulation(spec: ComponentSpec): boolean {
@@ -26,9 +30,14 @@ function isTagActiveInSimulation(
     case 'coil':
       return (
         sim.energized === true ||
+        sim.closed === true ||
         sim.timer?.timedActive === true ||
         sim.timer?.armed === true
       );
+    case 'power_drive':
+      return sim.drive !== undefined && sim.drive.direction !== 'STOP';
+    case 'phase_relay':
+      return sim.phaseStatus === 'OK';
     case 'indicator':
       return sim.energized === true;
     case 'thermal_relay':
@@ -54,6 +63,7 @@ interface ComponentItemProps {
   readonly simTimeMs: number;
   readonly trackColor?: TagTrackColor;
   readonly hoverPreview: boolean;
+  readonly crossRefs?: readonly CrossReferenceEntry[];
 }
 
 const ComponentItem = memo(function ComponentItem({
@@ -64,6 +74,7 @@ const ComponentItem = memo(function ComponentItem({
   simTimeMs,
   trackColor,
   hoverPreview,
+  crossRefs,
 }: ComponentItemProps) {
   const entry = getCatalogEntry(component.type);
   if (!entry) {
@@ -303,6 +314,62 @@ const ComponentItem = memo(function ComponentItem({
           );
         })()}
       </g>
+
+      {/* Automatic IEC 61082 cross-reference table below master coils */}
+      {crossRefs && crossRefs.length > 0 && (
+        <g
+          className="neocade-cross-ref"
+          transform={`translate(${component.position.x} ${component.position.y + (entry.spec.role.kind === 'phase_relay' ? 37 : 27)})`}
+          pointerEvents="none"
+        >
+          {crossRefs.slice(0, 6).map((ref, idx) => {
+            const rowY = idx * 7.5;
+            const kindLabel =
+              ref.contactKind === 'POWER'
+                ? '3P'
+                : ref.contactKind === 'NC'
+                  ? 'NC'
+                  : 'NA';
+            const kindColor =
+              ref.contactKind === 'NC'
+                ? '#B91C1C'
+                : ref.contactKind === 'POWER'
+                  ? '#1D4ED8'
+                  : '#15803D';
+            return (
+              <g key={`${ref.componentId}-${ref.pinsLabel}-${idx}`} transform={`translate(0 ${rowY})`}>
+                <text
+                  x={0}
+                  y={0}
+                  textAnchor="middle"
+                  fontSize={5.4}
+                  fontWeight={600}
+                  fontFamily="monospace"
+                  fill="#334155"
+                  stroke="#FFFFFF"
+                  strokeWidth={2}
+                  paintOrder="stroke"
+                >
+                  <tspan fill={kindColor}>{kindLabel}</tspan>
+                  <tspan>{` ${ref.pinsLabel}/${ref.zone}`}</tspan>
+                </text>
+              </g>
+            );
+          })}
+          {crossRefs.length > 6 && (
+            <text
+              x={0}
+              y={6 * 7.5}
+              textAnchor="middle"
+              fontSize={5}
+              fontFamily="monospace"
+              fill="#64748B"
+            >
+              {`+${crossRefs.length - 6}`}
+            </text>
+          )}
+        </g>
+      )}
     </g>
   );
 });
@@ -312,6 +379,8 @@ interface ComponentLayerProps {
   readonly selectedIds: readonly string[];
   readonly simActive?: boolean;
   readonly simSnapshot?: SimulationStepResult | null;
+  readonly sheetFormat?: SheetFormat;
+  readonly showCrossReferences?: boolean;
 }
 
 export const ComponentLayer = memo(function ComponentLayer({
@@ -319,11 +388,20 @@ export const ComponentLayer = memo(function ComponentLayer({
   selectedIds,
   simActive = false,
   simSnapshot = null,
+  sheetFormat = 'A4_LANDSCAPE',
+  showCrossReferences = true,
 }: ComponentLayerProps) {
   const selectedSet = new Set(selectedIds);
   const simTimeMs = simSnapshot?.timeMs ?? 0;
   const trackedTags = useSimulationStore((s) => s.trackedTags);
   const hoveredTag = useSimulationStore((s) => s.hoveredTag);
+
+  const crossRefsByMaster = useMemo(() => {
+    if (!showCrossReferences) {
+      return null;
+    }
+    return computeCrossReferences(components, sheetFormat);
+  }, [components, sheetFormat, showCrossReferences]);
 
   return (
     <g className="neocade-component-layer">
@@ -334,6 +412,7 @@ export const ComponentLayer = memo(function ComponentLayer({
         const trackColor =
           colorIdx !== undefined ? TAG_TRACK_PALETTE[colorIdx % TAG_TRACK_PALETTE.length] : undefined;
         const hoverPreview = normTag !== '' && hoveredTag === normTag;
+        const crossRefs = crossRefsByMaster?.get(component.id);
         return (
           <ComponentItem
             key={component.id}
@@ -344,6 +423,7 @@ export const ComponentLayer = memo(function ComponentLayer({
             simTimeMs={simTimeMs}
             {...(trackColor !== undefined ? { trackColor } : {})}
             hoverPreview={hoverPreview}
+            {...(crossRefs !== undefined ? { crossRefs } : {})}
           />
         );
       })}

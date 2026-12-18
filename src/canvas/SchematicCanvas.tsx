@@ -63,11 +63,21 @@ interface MarqueeSession {
   readonly shiftKey: boolean;
 }
 
+type DrawShapeTool = 'line' | 'rect' | 'ellipse' | 'filledRect' | 'filledEllipse';
+
+interface DrawSession {
+  readonly pointerId: number;
+  readonly tool: DrawShapeTool;
+  readonly start: GridPoint;
+  current: GridPoint;
+}
+
 export function SchematicCanvas() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const panSessionRef = useRef<PanSession | null>(null);
   const dragSessionRef = useRef<DragSession | null>(null);
   const marqueeSessionRef = useRef<MarqueeSession | null>(null);
+  const drawSessionRef = useRef<DrawSession | null>(null);
   const didInitialFitRef = useRef(false);
 
   const [spacePressed, setSpacePressed] = useState(false);
@@ -76,6 +86,11 @@ export function SchematicCanvas() {
   const [wireStart, setWireStart] = useState<GridPoint | null>(null);
   const [snappedPin, setSnappedPin] = useState<WorldPin | null>(null);
   const [marquee, setMarquee] = useState<MarqueePreview | null>(null);
+  const [drawPreview, setDrawPreview] = useState<{
+    readonly tool: DrawShapeTool;
+    readonly start: GridPoint;
+    readonly current: GridPoint;
+  } | null>(null);
 
   const sheet = useDocumentStore(
     (s) => s.document.sheets[s.activeSheetIndex] ?? s.document.sheets[0]
@@ -85,6 +100,10 @@ export function SchematicCanvas() {
   const activeTool = useUiStore((s) => s.activeTool);
   const placementRotation = useUiStore((s) => s.placementRotation);
   const wireBendMode = useUiStore((s) => s.wireBendMode);
+  const activeColor = useUiStore((s) => s.activeColor);
+  const strokeWidth = useUiStore((s) => s.strokeWidth);
+  const dashedStroke = useUiStore((s) => s.dashedStroke);
+  const showCrossReferences = useUiStore((s) => s.showCrossReferences);
   const selectedIds = useUiStore((s) => s.selectedIds);
   const simMode = useSimulationStore((s) => s.mode);
   const simSnapshot = useSimulationStore((s) => s.snapshot);
@@ -270,6 +289,12 @@ export function SchematicCanvas() {
           setMarquee(null);
           return;
         }
+        // Cancel graphic annotation draw
+        if (drawSessionRef.current) {
+          drawSessionRef.current = null;
+          setDrawPreview(null);
+          return;
+        }
         // Cancel active wire chain (stay in wire mode on first Esc)
         if (wireStart !== null) {
           setWireStart(null);
@@ -293,6 +318,8 @@ export function SchematicCanvas() {
       }
       marqueeSessionRef.current = null;
       setMarquee(null);
+      drawSessionRef.current = null;
+      setDrawPreview(null);
       setIsPanning(false);
       useSimulationStore.getState().releaseAllPressed();
     };
@@ -428,6 +455,46 @@ export function SchematicCanvas() {
       return;
     }
 
+    // 3b. Graphic annotation drawing tools
+    if (ui.activeTool.kind === 'draw') {
+      const gx = snapToGrid(world.x, GRID_STEP);
+      const gy = snapToGrid(world.y, GRID_STEP);
+
+      if (ui.activeTool.drawTool === 'text') {
+        ui.setPendingTextPosition({ x: gx, y: gy });
+        return;
+      }
+
+      if (ui.activeTool.drawTool === 'fill') {
+        const hit = hitTestSheet(sheet, world);
+        if (hit && hit.kind === 'annotation') {
+          const ann = sheet.annotations.find((a) => a.id === hit.id);
+          if (ann && ann.kind === 'shape' && ann.shape !== 'line') {
+            const nextFill =
+              e.shiftKey || ann.fillColor === ui.activeColor ? null : ui.activeColor;
+            doc.updateAnnotation(ann.id, { fillColor: nextFill });
+            ui.setSelectedIds([ann.id]);
+          }
+        }
+        return;
+      }
+
+      e.currentTarget.setPointerCapture(e.pointerId);
+      const start = { x: gx, y: gy };
+      drawSessionRef.current = {
+        pointerId: e.pointerId,
+        tool: ui.activeTool.drawTool,
+        start,
+        current: start,
+      };
+      setDrawPreview({
+        tool: ui.activeTool.drawTool,
+        start,
+        current: start,
+      });
+      return;
+    }
+
     // 4. Smart Hand (pan) & Select tools: hit test elements directly; empty canvas pans or starts marquee
     if (ui.activeTool.kind === 'pan' || ui.activeTool.kind === 'select') {
       const hit = hitTestSheet(sheet, world);
@@ -559,6 +626,22 @@ export function SchematicCanvas() {
       return;
     }
 
+    // Draw annotation session
+    const drawSession = drawSessionRef.current;
+    if (drawSession && drawSession.pointerId === e.pointerId && world) {
+      const gx = snapToGrid(world.x, GRID_STEP);
+      const gy = snapToGrid(world.y, GRID_STEP);
+      if (gx !== drawSession.current.x || gy !== drawSession.current.y) {
+        drawSession.current = { x: gx, y: gy };
+        setDrawPreview({
+          tool: drawSession.tool,
+          start: drawSession.start,
+          current: drawSession.current,
+        });
+      }
+      return;
+    }
+
     // Marquee selection session
     const marqueeSession = marqueeSessionRef.current;
     if (marqueeSession && marqueeSession.pointerId === e.pointerId && world) {
@@ -616,6 +699,42 @@ export function SchematicCanvas() {
       if (ui.activeTool.kind === 'select') {
         ui.setActiveTool({ kind: 'pan' });
       }
+    }
+
+    // End graphic annotation draw session
+    const drawSession = drawSessionRef.current;
+    if (drawSession && drawSession.pointerId === e.pointerId) {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+      drawSessionRef.current = null;
+      setDrawPreview(null);
+      const { start, current, tool } = drawSession;
+      if (start.x !== current.x || start.y !== current.y) {
+        const ui = useUiStore.getState();
+        const doc = useDocumentStore.getState();
+        const isFilled = tool === 'filledRect' || tool === 'filledEllipse';
+        const shape =
+          tool === 'line'
+            ? 'line'
+            : tool === 'rect' || tool === 'filledRect'
+              ? 'rect'
+              : 'ellipse';
+        const created = doc.addAnnotation({
+          kind: 'shape',
+          shape,
+          x1: start.x,
+          y1: start.y,
+          x2: current.x,
+          y2: current.y,
+          strokeColor: ui.activeColor,
+          fillColor: isFilled ? ui.activeColor : null,
+          strokeWidth: ui.strokeWidth,
+          dashed: ui.dashedStroke,
+        });
+        ui.setSelectedIds([created.id]);
+      }
+      return;
     }
 
     // End marquee selection
@@ -679,6 +798,12 @@ export function SchematicCanvas() {
       e.stopPropagation();
       const chainIds = selectConnectedWireChain(sheet, hit.id);
       useUiStore.getState().setSelectedIds(chainIds);
+      return;
+    }
+    if (hit && hit.kind === 'annotation') {
+      e.stopPropagation();
+      useUiStore.getState().setSelectedIds([hit.id]);
+      useUiStore.getState().setEditingAnnotationId(hit.id);
     }
   };
 
@@ -692,7 +817,10 @@ export function SchematicCanvas() {
       ? 'cursor-move'
       : spacePressed || simActive || activeTool.kind === 'pan'
         ? 'cursor-grab'
-        : activeTool.kind === 'wire' || activeTool.kind === 'junction' || activeTool.kind === 'place_component'
+        : activeTool.kind === 'wire' ||
+            activeTool.kind === 'junction' ||
+            activeTool.kind === 'place_component' ||
+            activeTool.kind === 'draw'
           ? 'cursor-crosshair'
           : 'cursor-default';
 
@@ -723,29 +851,87 @@ export function SchematicCanvas() {
         <g
           transform={`translate(${camera.panX} ${camera.panY}) scale(${camera.zoom})`}
         >
-          <SheetFrame
-            format={sheet.sheetFormat}
-            showGrid={sheet.showGrid}
-            titleBlock={sheet.titleBlock}
-            readOnly={isReadOnly}
-            onEditTitleBlock={() => setTitleBlockModalOpen(true)}
-          />
-          <AnnotationLayer annotations={sheet.annotations} />
-          <WireLayer
-            wires={sheet.wires}
-            junctions={sheet.junctions}
-            selectedIds={selectedIds}
-            looseEndpoints={looseEndpoints}
-            onExtendEndpoint={handleExtendEndpoint}
-            simActive={simActive}
-            simSnapshot={simSnapshot}
-          />
-          <ComponentLayer
-            components={sheet.components}
-            selectedIds={selectedIds}
-            simActive={simActive}
-            simSnapshot={simSnapshot}
-          />
+          <g data-neocade-sheet-root="true">
+            <SheetFrame
+              format={sheet.sheetFormat}
+              showGrid={sheet.showGrid}
+              titleBlock={sheet.titleBlock}
+              readOnly={isReadOnly}
+              onEditTitleBlock={() => setTitleBlockModalOpen(true)}
+            />
+            <AnnotationLayer
+              annotations={sheet.annotations}
+              selectedIds={selectedIds}
+              simActive={simActive}
+            />
+            <WireLayer
+              wires={sheet.wires}
+              junctions={sheet.junctions}
+              selectedIds={selectedIds}
+              looseEndpoints={looseEndpoints}
+              onExtendEndpoint={handleExtendEndpoint}
+              simActive={simActive}
+              simSnapshot={simSnapshot}
+            />
+            <ComponentLayer
+              components={sheet.components}
+              selectedIds={selectedIds}
+              simActive={simActive}
+              simSnapshot={simSnapshot}
+              sheetFormat={sheet.sheetFormat}
+              showCrossReferences={showCrossReferences}
+            />
+          </g>
+          {!isReadOnly && drawPreview && (() => {
+            const x = Math.min(drawPreview.start.x, drawPreview.current.x);
+            const y = Math.min(drawPreview.start.y, drawPreview.current.y);
+            const w = Math.abs(drawPreview.current.x - drawPreview.start.x);
+            const h = Math.abs(drawPreview.current.y - drawPreview.start.y);
+            const dash = dashedStroke ? '4 2' : undefined;
+            const isFilled =
+              drawPreview.tool === 'filledRect' || drawPreview.tool === 'filledEllipse';
+            return (
+              <g className="neocade-no-print" pointerEvents="none" opacity={0.8}>
+                {drawPreview.tool === 'line' && (
+                  <line
+                    x1={drawPreview.start.x}
+                    y1={drawPreview.start.y}
+                    x2={drawPreview.current.x}
+                    y2={drawPreview.current.y}
+                    stroke={activeColor}
+                    strokeWidth={strokeWidth}
+                    strokeDasharray={dash}
+                  />
+                )}
+                {(drawPreview.tool === 'rect' || drawPreview.tool === 'filledRect') && (
+                  <rect
+                    x={x}
+                    y={y}
+                    width={w}
+                    height={h}
+                    stroke={activeColor}
+                    fill={isFilled ? activeColor : 'none'}
+                    fillOpacity={isFilled ? 0.25 : undefined}
+                    strokeWidth={strokeWidth}
+                    strokeDasharray={dash}
+                  />
+                )}
+                {(drawPreview.tool === 'ellipse' || drawPreview.tool === 'filledEllipse') && (
+                  <ellipse
+                    cx={x + w / 2}
+                    cy={y + h / 2}
+                    rx={w / 2}
+                    ry={h / 2}
+                    stroke={activeColor}
+                    fill={isFilled ? activeColor : 'none'}
+                    fillOpacity={isFilled ? 0.25 : undefined}
+                    strokeWidth={strokeWidth}
+                    strokeDasharray={dash}
+                  />
+                )}
+              </g>
+            );
+          })()}
           {!isReadOnly && (
             <WirePreviewRouter
               activeToolKind={activeTool.kind}
