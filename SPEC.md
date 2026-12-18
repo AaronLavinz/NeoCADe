@@ -3,7 +3,7 @@
 > **Proyecto:** NeoCADe — Clon moderno, rápido, multiplataforma y de código abierto de CADe_SIMU  
 > **Estándares de referencia:** IEC 60617 (simbología gráfica), IEC 81346 (designadores de referencia `-KM1`, `-Q1`, `-S1`), IEC 61082 (documentación electrotécnica y hojas normalizadas)  
 > **Versión de especificación:** `1.0.0`  
-> **Estado:** Fase 3 completada — Listo para Fase 4
+> **Estado:** Fase 4 completada — Listo para Fase 5
 
 ---
 
@@ -381,7 +381,7 @@ Para que un docente pueda incrustar o enviar por Moodle/Google Classroom un ejer
 
 1. **Codificación (`encodeCircuitToUrl`):**
    - Serializa el `NeoCadeDocument` validado a JSON compacto (`JSON.stringify`).
-   - Comprime los bytes UTF-8 con la API Web estándar `CompressionStream('deflate-raw')` (0 dependencias externas, nativo en todos los navegadores modernos y WebViews de Tauri v2).
+   - Comprime los bytes UTF-8 con la API Web estándar `CompressionStream('deflate')` (con soporte de lectura retrocompatible para `deflate-raw`; 0 dependencias externas, nativo en todos los navegadores modernos, Node y WebViews de Tauri v2).
    - Codifica el binario resultante en `Base64URL` (`-` y `_`, sin padding `=`).
    - Genera la URL:
      - Modo Visor para alumnos: `https://<host>/?mode=viewer#circuit=v1.<base64url>`
@@ -763,7 +763,7 @@ Cada fase concluye con un commit limpio tras pasar **`npx tsc --noEmit`**, **`np
   1. Arrastrar una selección de 15 componentes y cables a lo largo del plano y soltar registra **exactamente 1 paso** en `Ctrl+Z`.
   2. Duplicar un subcircuito conserva intactas todas sus conexiones internas sobre la rejilla.
 
-### Fase 4 — Simulación Interactiva en Vivo, `.neocade.json`, Autoguardado, URL y Modo Visor *(Siguiente)*
+### Fase 4 — Simulación Interactiva en Vivo, `.neocade.json`, Autoguardado, URL y Modo Visor *(Completada)*
 - **Alcance:**
   - Integración en tiempo real del motor `src/engine/` con el lienzo SVG (`Play`, `Stop`, `Pausa`, `Paso`).
   - Coloreado dinámico de cables por potencial, animación de cierre/apertura de contactos, pulsadores momentáneos (`pointerDown`/`pointerUp`) y mantenidos (`clic`), disparo manual de prueba en relé térmico `-F1`, barra de progreso/cuenta en `TON`/`TOF` y animación visual del rotor de motores (`Horario`, `Antihorario`, `Y`, `Δ`, `Fallo de fase`).
@@ -773,7 +773,7 @@ Cada fase concluye con un commit limpio tras pasar **`npx tsc --noEmit`**, **`np
   2. Abrir una URL `?mode=viewer#circuit=...` oculta todas las herramientas de edición y permite simular y hacer zoom sin conexión a servidor.
   3. Recargar la página tras editar recupera automáticamente el esquema desde el autoguardado local.
 
-### Fase 5 — Impresión Vectorial, Exportación SVG/PNG, Ampliación de Catálogo, Referencias Cruzadas y PWA 100 % Offline *(Hito PWA Completo)*
+### Fase 5 — Impresión Vectorial, Exportación SVG/PNG, Ampliación de Catálogo, Referencias Cruzadas y PWA 100 % Offline *(Siguiente — Hito PWA Completo)*
 - **Alcance:**
   - Herramientas de anotación gráfica (rectángulos de cuadro/armario, líneas discontinuas de agrupación mecánica, textos y paleta de colores).
   - Símbolos adicionales de Fuerza/Mando (detectores inductivos/capacitivos/fotoeléctricos, relés electrónicos de secuencia/falta de fase, variador/arrancador básico).
