@@ -209,24 +209,6 @@ export function StandardToolbar() {
         </svg>
       </ToolBtn>
 
-      {trackedCount > 0 && (
-        <>
-          <Divider />
-          <ToolBtn
-            title={t('simBar.clearTracksTitle')}
-            onClick={clearTagTracks}
-          >
-            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.5}>
-              <path d="M2.5 8a5.5 5.5 0 1 1 11 0 5.5 5.5 0 0 1-11 0Z" />
-              <path d="M6 6l4 4M10 6l-4 4" />
-            </svg>
-            <span className="px-1 text-[11px] font-medium whitespace-nowrap">
-              {t('simBar.clearTracks', { count: trackedCount })}
-            </span>
-          </ToolBtn>
-        </>
-      )}
-
       <Divider />
 
       {/* Share & Help */}
@@ -250,6 +232,24 @@ export function StandardToolbar() {
 
       {/* Edit / Simulate mode toggle */}
       <ModeToggle />
+
+      {trackedCount > 0 && (
+        <>
+          <Divider />
+          <ToolBtn
+            title={t('simBar.clearTracksTitle')}
+            onClick={clearTagTracks}
+          >
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.5}>
+              <path d="M2.5 8a5.5 5.5 0 1 1 11 0 5.5 5.5 0 0 1-11 0Z" />
+              <path d="M6 6l4 4M10 6l-4 4" />
+            </svg>
+            <span className="px-1 text-[11px] font-medium whitespace-nowrap">
+              {t('simBar.clearTracks', { count: trackedCount })}
+            </span>
+          </ToolBtn>
+        </>
+      )}
     </div>
   );
 }
