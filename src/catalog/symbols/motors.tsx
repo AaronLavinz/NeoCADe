@@ -9,7 +9,7 @@ function motorVisualStyle(motor: MotorEvaluation | undefined, simTimeMs: number)
   readonly fill: string;
   readonly ringStroke: string;
   readonly rotorAngle: number | null;
-  readonly arrowSymbol: string | null;
+  readonly direction: 'CW' | 'CCW' | null;
   readonly modeTag: string | null;
   readonly badgeText: string | null;
   readonly badgeBg: string;
@@ -19,7 +19,7 @@ function motorVisualStyle(motor: MotorEvaluation | undefined, simTimeMs: number)
       fill: '#ffffff',
       ringStroke: STROKE,
       rotorAngle: null,
-      arrowSymbol: null,
+      direction: null,
       modeTag: null,
       badgeText: null,
       badgeBg: '#64748B',
@@ -31,14 +31,13 @@ function motorVisualStyle(motor: MotorEvaluation | undefined, simTimeMs: number)
     // Star mode runs visually slightly slower than Delta / Direct
     const degPerMs = motor.mode === 'STAR' ? 0.18 : 0.32;
     const angle = ((simTimeMs * degPerMs * dir) % 360 + 360) % 360;
-    const dirSymbol = motor.state === 'RUNNING_CW' ? '↻' : '↺';
     const modeTag =
       motor.mode === 'STAR' ? 'Y' : motor.mode === 'DELTA' ? 'Δ' : null;
     return {
       fill: motor.mode === 'STAR' ? '#E0F2FE' : '#DCFCE7',
       ringStroke: motor.mode === 'STAR' ? '#0284C7' : '#15803D',
       rotorAngle: angle,
-      arrowSymbol: dirSymbol,
+      direction: motor.state === 'RUNNING_CW' ? 'CW' : 'CCW',
       modeTag,
       badgeText: null,
       badgeBg: motor.mode === 'STAR' ? '#0284C7' : '#15803D',
@@ -50,7 +49,7 @@ function motorVisualStyle(motor: MotorEvaluation | undefined, simTimeMs: number)
       fill: '#FEF3C7',
       ringStroke: '#D97706',
       rotorAngle: null,
-      arrowSymbol: null,
+      direction: null,
       modeTag: null,
       badgeText: '⚠ FASE',
       badgeBg: '#D97706',
@@ -62,7 +61,7 @@ function motorVisualStyle(motor: MotorEvaluation | undefined, simTimeMs: number)
     fill: '#FEE2E2',
     ringStroke: '#DC2626',
     rotorAngle: null,
-    arrowSymbol: null,
+    direction: null,
     modeTag: null,
     badgeText: '⚠ ERR',
     badgeBg: '#DC2626',
@@ -75,7 +74,7 @@ function renderRotorAndBadge(
   badgeY: number
 ): ReactNode {
   const vis = motorVisualStyle(motor, simTimeMs);
-  const arrowY = badgeY >= 0 ? badgeY + 18 : badgeY + 10;
+  const arrowCy = badgeY >= 0 ? badgeY + 7 : badgeY + 4;
   return (
     <>
       {vis.rotorAngle !== null && (
@@ -86,23 +85,25 @@ function renderRotorAndBadge(
           <line x1={9} y1={0} x2={15} y2={0} />
         </g>
       )}
-      {vis.arrowSymbol && (
+      {vis.direction && (
         <g stroke="none">
-          <text
-            x={vis.modeTag ? -4 : 0}
-            y={arrowY}
-            textAnchor="middle"
-            fontSize={22}
-            fontWeight={700}
-            fill={vis.ringStroke}
-            fontFamily="sans-serif"
-          >
-            {vis.arrowSymbol}
-          </text>
+          <g transform={vis.direction === 'CCW' ? 'scale(-1, 1)' : undefined}>
+            <path
+              d={`M 9.6 ${arrowCy - 4.2} A 15 5.5 0 1 1 -5.1 ${arrowCy - 5.2}`}
+              fill="none"
+              stroke={vis.ringStroke}
+              strokeWidth={2}
+              strokeLinecap="round"
+            />
+            <polygon
+              points={`-1.6,${arrowCy - 5.6} -7.3,${arrowCy - 2.4} -7.9,${arrowCy - 7.3}`}
+              fill={vis.ringStroke}
+            />
+          </g>
           {vis.modeTag && (
             <text
-              x={11}
-              y={arrowY - 4}
+              x={21}
+              y={arrowCy + 3}
               textAnchor="middle"
               fontSize={9}
               fontWeight={700}
