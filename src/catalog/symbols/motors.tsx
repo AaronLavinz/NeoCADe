@@ -74,7 +74,13 @@ function renderRotorAndBadge(
   badgeY: number
 ): ReactNode {
   const vis = motorVisualStyle(motor, simTimeMs);
-  const arrowCy = badgeY >= 0 ? badgeY + 7 : badgeY + 4;
+  const isTop = badgeY < 0;
+  const arrowTransform = [
+    vis.direction === 'CCW' ? 'scale(-1, 1)' : '',
+    isTop ? 'rotate(180)' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
     <>
       {vis.rotorAngle !== null && (
@@ -87,23 +93,23 @@ function renderRotorAndBadge(
       )}
       {vis.direction && (
         <g stroke="none">
-          <g transform={vis.direction === 'CCW' ? 'scale(-1, 1)' : undefined}>
+          <g transform={arrowTransform || undefined}>
             <path
-              d={`M 9.6 ${arrowCy - 4.2} A 15 5.5 0 1 1 -5.1 ${arrowCy - 5.2}`}
+              d="M 17.6 14.8 A 23 23 0 0 1 -17.6 14.8"
               fill="none"
               stroke={vis.ringStroke}
               strokeWidth={2}
               strokeLinecap="round"
             />
             <polygon
-              points={`-1.6,${arrowCy - 5.6} -7.3,${arrowCy - 2.4} -7.9,${arrowCy - 7.3}`}
+              points="-19.9,12.1 -14.1,15.1 -17.9,18.3"
               fill={vis.ringStroke}
             />
           </g>
           {vis.modeTag && (
             <text
-              x={21}
-              y={arrowCy + 3}
+              x={24}
+              y={isTop ? -19 : 23}
               textAnchor="middle"
               fontSize={9}
               fontWeight={700}
