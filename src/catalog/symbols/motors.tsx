@@ -9,6 +9,8 @@ function motorVisualStyle(motor: MotorEvaluation | undefined, simTimeMs: number)
   readonly fill: string;
   readonly ringStroke: string;
   readonly rotorAngle: number | null;
+  readonly arrowSymbol: string | null;
+  readonly modeTag: string | null;
   readonly badgeText: string | null;
   readonly badgeBg: string;
 } {
@@ -17,6 +19,8 @@ function motorVisualStyle(motor: MotorEvaluation | undefined, simTimeMs: number)
       fill: '#ffffff',
       ringStroke: STROKE,
       rotorAngle: null,
+      arrowSymbol: null,
+      modeTag: null,
       badgeText: null,
       badgeBg: '#64748B',
     };
@@ -29,12 +33,14 @@ function motorVisualStyle(motor: MotorEvaluation | undefined, simTimeMs: number)
     const angle = ((simTimeMs * degPerMs * dir) % 360 + 360) % 360;
     const dirSymbol = motor.state === 'RUNNING_CW' ? '↻' : '↺';
     const modeTag =
-      motor.mode === 'STAR' ? ' Y' : motor.mode === 'DELTA' ? ' Δ' : '';
+      motor.mode === 'STAR' ? 'Y' : motor.mode === 'DELTA' ? 'Δ' : null;
     return {
       fill: motor.mode === 'STAR' ? '#E0F2FE' : '#DCFCE7',
       ringStroke: motor.mode === 'STAR' ? '#0284C7' : '#15803D',
       rotorAngle: angle,
-      badgeText: `${dirSymbol}${modeTag}`,
+      arrowSymbol: dirSymbol,
+      modeTag,
+      badgeText: null,
       badgeBg: motor.mode === 'STAR' ? '#0284C7' : '#15803D',
     };
   }
@@ -44,6 +50,8 @@ function motorVisualStyle(motor: MotorEvaluation | undefined, simTimeMs: number)
       fill: '#FEF3C7',
       ringStroke: '#D97706',
       rotorAngle: null,
+      arrowSymbol: null,
+      modeTag: null,
       badgeText: '⚠ FASE',
       badgeBg: '#D97706',
     };
@@ -54,6 +62,8 @@ function motorVisualStyle(motor: MotorEvaluation | undefined, simTimeMs: number)
     fill: '#FEE2E2',
     ringStroke: '#DC2626',
     rotorAngle: null,
+    arrowSymbol: null,
+    modeTag: null,
     badgeText: '⚠ ERR',
     badgeBg: '#DC2626',
   };
@@ -65,6 +75,7 @@ function renderRotorAndBadge(
   badgeY: number
 ): ReactNode {
   const vis = motorVisualStyle(motor, simTimeMs);
+  const arrowY = badgeY >= 0 ? badgeY + 18 : badgeY + 10;
   return (
     <>
       {vis.rotorAngle !== null && (
@@ -73,6 +84,34 @@ function renderRotorAndBadge(
           <line x1={0} y1={9} x2={0} y2={15} />
           <line x1={-15} y1={0} x2={-9} y2={0} />
           <line x1={9} y1={0} x2={15} y2={0} />
+        </g>
+      )}
+      {vis.arrowSymbol && (
+        <g stroke="none">
+          <text
+            x={vis.modeTag ? -4 : 0}
+            y={arrowY}
+            textAnchor="middle"
+            fontSize={22}
+            fontWeight={700}
+            fill={vis.ringStroke}
+            fontFamily="sans-serif"
+          >
+            {vis.arrowSymbol}
+          </text>
+          {vis.modeTag && (
+            <text
+              x={11}
+              y={arrowY - 4}
+              textAnchor="middle"
+              fontSize={9}
+              fontWeight={700}
+              fill={vis.ringStroke}
+              fontFamily="monospace"
+            >
+              {vis.modeTag}
+            </text>
+          )}
         </g>
       )}
       {vis.badgeText && (
