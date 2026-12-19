@@ -158,7 +158,7 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   activeColor: '#111827',
   strokeWidth: 1,
   dashedStroke: false,
-  showCrossReferences: true,
+  showCrossReferences: false,
   visibleBars: {
     standard: true,
     categories: true,

@@ -389,7 +389,7 @@ export const ComponentLayer = memo(function ComponentLayer({
   simActive = false,
   simSnapshot = null,
   sheetFormat = 'A4_LANDSCAPE',
-  showCrossReferences = true,
+  showCrossReferences = false,
 }: ComponentLayerProps) {
   const selectedSet = new Set(selectedIds);
   const simTimeMs = simSnapshot?.timeMs ?? 0;
