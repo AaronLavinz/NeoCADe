@@ -184,6 +184,10 @@ describe('useSimulationStore live interactive integration', () => {
     const store = useSimulationStore.getState();
     store.clearTagTracks();
 
+    // First color in the palette is amber/yellow (#D97706)
+    expect(TAG_TRACK_PALETTE[0]).toEqual({ stroke: '#D97706', softBg: '#FEF3C7' });
+    expect(TAG_TRACK_PALETTE[1]).toEqual({ stroke: '#2563EB', softBg: '#DBEAFE' });
+
     // Assigns first two colors and normalizes case/whitespace
     store.toggleTagTrack(' -km1 ');
     store.toggleTagTrack('-KM2');

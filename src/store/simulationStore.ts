@@ -22,8 +22,8 @@ export interface TagTrackColor {
 }
 
 export const TAG_TRACK_PALETTE: readonly TagTrackColor[] = [
-  { stroke: '#2563EB', softBg: '#DBEAFE' }, // Blue
   { stroke: '#D97706', softBg: '#FEF3C7' }, // Amber
+  { stroke: '#2563EB', softBg: '#DBEAFE' }, // Blue
   { stroke: '#9333EA', softBg: '#F3E8FF' }, // Purple
   { stroke: '#0D9488', softBg: '#CCFBF1' }, // Teal
   { stroke: '#E11D48', softBg: '#FFE4E6' }, // Rose
