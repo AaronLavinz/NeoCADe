@@ -21,6 +21,7 @@ import {
   saveDocumentAction,
 } from '../store/fileActions';
 import logoIconUrl from '../assets/logo.svg';
+import { InstallAppButton } from './InstallAppButton';
 
 type MenuId = 'file' | 'edit' | 'draw' | 'mode' | 'view' | 'bars' | 'window' | 'help';
 
@@ -283,8 +284,9 @@ export function MenuBar() {
         })}
       </div>
 
-      {/* Offline ES / EN language toggle */}
-      <div className="flex items-center gap-1">
+      {/* Install app & offline ES / EN language toggle */}
+      <div className="flex items-center gap-1.5">
+        <InstallAppButton />
         <button
           type="button"
           onClick={() => setLocale(locale === 'es' ? 'en' : 'es')}

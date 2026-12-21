@@ -298,7 +298,18 @@
     "autosaveRestored": "Schematic restored from local autosave",
     "urlLoaded": "Circuit loaded from URL link",
     "urlError": "Invalid circuit link: {error}",
-    "urlCopied": "Link copied to clipboard"
+    "urlCopied": "Link copied to clipboard",
+    "cadNotSupportedYet": ".cad file detected ({fileName}): CADe_SIMU import is coming in Phase 6"
+  },
+  "pwa": {
+    "installButton": "Install app",
+    "installTooltip": "Install NeoCADe on this device",
+    "menuTitle": "Download NeoCADe",
+    "pwaOptionTitle": "Web App (PWA)",
+    "pwaOptionSubtitle": "Instant install, 100% offline",
+    "alreadyInstalled": "Already installed on this device",
+    "manualHint": "Install from your browser menu (Install NeoCADe)",
+    "installedToast": "NeoCADe installed successfully"
   },
   "examples": {
     "directStart": {

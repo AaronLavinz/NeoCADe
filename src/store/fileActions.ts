@@ -4,6 +4,7 @@ import {
   webFileAdapter,
   type FileStorageAdapter,
 } from '../io/fileAdapter';
+import type { LaunchFileHandleLike } from '../io/pwa';
 import { clearAutosave } from '../io/autosave';
 import { getExampleCircuitById, type ExampleCircuitMeta } from '../io/examples';
 import {
@@ -39,13 +40,47 @@ export function createNewDocumentAction(): void {
 export async function openDocumentAction(
   adapter: FileStorageAdapter = webFileAdapter
 ): Promise<boolean> {
-  const ui = useUiStore.getState();
   const opened = await adapter.openDocument();
   if (!opened) {
     return false;
   }
 
-  const parsed = parseNeoCadeJson(opened.rawJson);
+  return loadOpenedRawDocument(opened.fileName, opened.rawJson, opened.handle);
+}
+
+export async function openDocumentFromFileHandle(
+  handle: LaunchFileHandleLike
+): Promise<boolean> {
+  const ui = useUiStore.getState();
+  try {
+    const file = await handle.getFile();
+    const fileName = file.name || handle.name;
+    if (fileName.toLowerCase().endsWith('.cad')) {
+      ui.showToast(
+        translate(ui.locale, 'notifications.cadNotSupportedYet', { fileName }),
+        'info'
+      );
+      return false;
+    }
+    const rawJson = await file.text();
+    return loadOpenedRawDocument(fileName, rawJson, handle);
+  } catch (err) {
+    const error = err instanceof Error ? err.message : String(err);
+    ui.showToast(
+      translate(ui.locale, 'notifications.openError', { error }),
+      'error'
+    );
+    return false;
+  }
+}
+
+function loadOpenedRawDocument(
+  fileName: string,
+  rawJson: string,
+  handle?: unknown
+): boolean {
+  const ui = useUiStore.getState();
+  const parsed = parseNeoCadeJson(rawJson);
   if (!parsed.ok) {
     ui.showToast(
       translate(ui.locale, 'notifications.openError', { error: parsed.error }),
@@ -66,13 +101,13 @@ export async function openDocumentAction(
     return false;
   }
 
-  activeFileHandle = opened.handle;
-  useDocumentStore.getState().updateTitleBlock({ fileName: opened.fileName });
+  activeFileHandle = handle;
+  useDocumentStore.getState().updateTitleBlock({ fileName });
   ui.clearSelection();
   ui.setActiveTool({ kind: 'pan' });
   ui.requestFitToSheet();
   ui.showToast(
-    translate(ui.locale, 'notifications.openedFile', { fileName: opened.fileName }),
+    translate(ui.locale, 'notifications.openedFile', { fileName }),
     'success'
   );
   return true;

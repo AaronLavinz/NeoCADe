@@ -298,7 +298,18 @@
     "autosaveRestored": "Esquema recuperado desde autoguardado local",
     "urlLoaded": "Circuito cargado desde enlace URL",
     "urlError": "Enlace de circuito inválido: {error}",
-    "urlCopied": "Enlace copiado al portapapeles"
+    "urlCopied": "Enlace copiado al portapapeles",
+    "cadNotSupportedYet": "Archivo .cad detectado ({fileName}): la importación CADe_SIMU llegará en la Fase 6"
+  },
+  "pwa": {
+    "installButton": "Instalar app",
+    "installTooltip": "Instalar NeoCADe en este dispositivo",
+    "menuTitle": "Descargar NeoCADe",
+    "pwaOptionTitle": "Aplicación web (PWA)",
+    "pwaOptionSubtitle": "Instalación instantánea y 100 % offline",
+    "alreadyInstalled": "Ya instalada en este dispositivo",
+    "manualHint": "Instálala desde el menú de tu navegador (Instalar NeoCADe)",
+    "installedToast": "NeoCADe instalado correctamente"
   },
   "examples": {
     "directStart": {

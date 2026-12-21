@@ -45,6 +45,57 @@ export default defineConfig({
             type: 'image/svg+xml',
           },
         ],
+        file_handlers: [
+          {
+            action: './',
+            accept: {
+              'application/vnd.neocade+json': ['.neocade.json'],
+              'application/x-cadesimu': ['.cad'],
+            },
+          },
+        ],
+        shortcuts: [
+          {
+            name: 'Nuevo circuito',
+            short_name: 'Nuevo',
+            url: './?action=new',
+            icons: [
+              {
+                src: 'icons/icon-192.png',
+                sizes: '192x192',
+                type: 'image/png',
+              },
+            ],
+          },
+          {
+            name: 'Compartir',
+            short_name: 'Compartir',
+            url: './?action=share',
+            icons: [
+              {
+                src: 'icons/icon-192.png',
+                sizes: '192x192',
+                type: 'image/png',
+              },
+            ],
+          },
+        ],
+        screenshots: [
+          {
+            src: 'screenshots/editor.png',
+            sizes: '1280x720',
+            type: 'image/png',
+            form_factor: 'wide',
+            label: 'Edición',
+          },
+          {
+            src: 'screenshots/simulation.png',
+            sizes: '1280x720',
+            type: 'image/png',
+            form_factor: 'wide',
+            label: 'Simulación',
+          },
+        ],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,json}'],

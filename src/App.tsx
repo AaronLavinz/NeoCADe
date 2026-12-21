@@ -28,11 +28,17 @@ import {
   selectAllElements,
 } from './store/editActions';
 import {
+  createNewDocumentAction,
   openDocumentAction,
+  openDocumentFromFileHandle,
   printSheetAction,
   saveDocumentAction,
 } from './store/fileActions';
 import { createDebouncedAutosaver, loadAutosave } from './io/autosave';
+import {
+  consumePwaShortcutAction,
+  registerLaunchQueueHandler,
+} from './io/pwa';
 import { decodeCircuitFromHash, hasCircuitHash } from './io/urlCodec';
 import { translate } from './i18n';
 import { GRID_STEP } from './model/types';
@@ -118,9 +124,19 @@ export function App() {
     return () => cancelAnimationFrame(frameId);
   }, [simActive]);
 
-  // Initial document bootstrap: URL #circuit=... takes priority (starts in Simulation mode), otherwise local autosave recovery
+  // Initial document bootstrap: OS launchQueue file > URL #circuit=... > PWA shortcut > local autosave recovery
   useEffect(() => {
     let cancelled = false;
+    let launchedFromFile = false;
+
+    registerLaunchQueueHandler(async (files) => {
+      const firstHandle = files[0];
+      if (!firstHandle || cancelled) {
+        return;
+      }
+      launchedFromFile = true;
+      await openDocumentFromFileHandle(firstHandle);
+    });
 
     const loadFromHash = async (hash: string): Promise<boolean> => {
       if (!hasCircuitHash(hash)) {
@@ -148,16 +164,27 @@ export function App() {
     };
 
     const bootstrap = async () => {
+      const shortcutAction = consumePwaShortcutAction();
       const loadedHash = await loadFromHash(window.location.hash);
-      if (!loadedHash) {
-        const record = await loadAutosave();
-        if (!cancelled && record) {
-          useDocumentStore.getState().loadDocument(record.document);
-          const ui = useUiStore.getState();
-          ui.requestFitToSheet();
-          ui.showToast(translate(ui.locale, 'notifications.autosaveRestored'), 'info');
+
+      if (!loadedHash && !launchedFromFile) {
+        if (shortcutAction === 'new') {
+          createNewDocumentAction();
+        } else {
+          const record = await loadAutosave();
+          if (!cancelled && !launchedFromFile && record) {
+            useDocumentStore.getState().loadDocument(record.document);
+            const ui = useUiStore.getState();
+            ui.requestFitToSheet();
+            ui.showToast(translate(ui.locale, 'notifications.autosaveRestored'), 'info');
+          }
         }
       }
+
+      if (!cancelled && shortcutAction === 'share') {
+        useUiStore.getState().setShareModalOpen(true);
+      }
+
       if (!cancelled) {
         autosaveReadyRef.current = true;
       }
