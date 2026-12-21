@@ -68,6 +68,7 @@
     "language": "Idioma",
     "langEs": "Español (ES)",
     "langEn": "English (EN)",
+    "githubRepo": "Repositorio en GitHub",
     "resetCamera": "Restablecer vista",
     "about": "Acerca de NeoCADe..."
   },
