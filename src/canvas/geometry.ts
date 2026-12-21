@@ -1,5 +1,5 @@
 import { getComponentSpec } from '../model/componentSpecs';
-import { getComponentWorldPins } from '../model/grid';
+import { getComponentWorldPins, snapToGrid } from '../model/grid';
 import {
   GRID_STEP,
   type ComponentInstance,
@@ -366,6 +366,67 @@ export function selectByMarquee(
   }
 
   return ids;
+}
+
+export interface WireSnapTarget {
+  readonly wireId: string;
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * Find the nearest on-grid point along an existing orthogonal wire segment within
+ * `maxDistance` world units (default: 0.6 * GRID_STEP = 6).
+ */
+export function findNearestWirePoint(
+  wires: readonly WireSegment[],
+  worldPoint: GridPoint,
+  maxDistance: number = GRID_STEP * 0.6,
+  excludeWireId?: string
+): WireSnapTarget | null {
+  let best: WireSnapTarget | null = null;
+  let bestDist = maxDistance;
+
+  for (const wire of wires) {
+    if (excludeWireId !== undefined && wire.id === excludeWireId) {
+      continue;
+    }
+
+    const dist = pointToSegmentDistance(
+      worldPoint.x,
+      worldPoint.y,
+      wire.x1,
+      wire.y1,
+      wire.x2,
+      wire.y2
+    );
+    if (dist > bestDist) {
+      continue;
+    }
+
+    let snapX: number;
+    let snapY: number;
+    if (wire.y1 === wire.y2) {
+      const minX = Math.min(wire.x1, wire.x2);
+      const maxX = Math.max(wire.x1, wire.x2);
+      const rawX = Math.max(minX, Math.min(maxX, worldPoint.x));
+      snapX = Math.max(minX, Math.min(maxX, snapToGrid(rawX, GRID_STEP)));
+      snapY = wire.y1;
+    } else if (wire.x1 === wire.x2) {
+      const minY = Math.min(wire.y1, wire.y2);
+      const maxY = Math.max(wire.y1, wire.y2);
+      const rawY = Math.max(minY, Math.min(maxY, worldPoint.y));
+      snapX = wire.x1;
+      snapY = Math.max(minY, Math.min(maxY, snapToGrid(rawY, GRID_STEP)));
+    } else {
+      continue;
+    }
+
+    bestDist = dist;
+    best = { wireId: wire.id, x: snapX, y: snapY };
+  }
+
+  return best;
 }
 
 /**

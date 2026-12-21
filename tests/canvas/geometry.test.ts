@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   findNearestPin,
+  findNearestWirePoint,
   getDefaultLabelOffset,
   hitTestSheet,
   normalizeRect,
@@ -120,5 +121,40 @@ describe('Canvas geometry, hit-testing, marquee selection, and pin magnet', () =
     expect(m1.dx).toBeLessThanOrEqual(-22);
     // 1P pilot lamp stays compact
     expect(h1.dx).toBe(-16);
+  });
+
+  it('snaps to the nearest on-grid point along existing wires and respects excludeWireId', () => {
+    const sheet = makeTestSheet();
+    // w1 is vertical: (100,120) -> (100,200)
+    // w2 is horizontal: (100,200) -> (300,200)
+    expect(findNearestWirePoint(sheet.wires, { x: 103, y: 154 })).toEqual({
+      wireId: 'w1',
+      x: 100,
+      y: 150,
+    });
+
+    expect(findNearestWirePoint(sheet.wires, { x: 187, y: 196 })).toEqual({
+      wireId: 'w2',
+      x: 190,
+      y: 200,
+    });
+
+    // Clamps to segment bounds when near an endpoint
+    expect(findNearestWirePoint(sheet.wires, { x: 304, y: 200 })).toEqual({
+      wireId: 'w2',
+      x: 300,
+      y: 200,
+    });
+
+    // Too far away from any wire
+    expect(findNearestWirePoint(sheet.wires, { x: 200, y: 220 })).toBeNull();
+
+    // Excludes the wire currently being extended
+    expect(findNearestWirePoint(sheet.wires, { x: 103, y: 154 }, undefined, 'w1')).toBeNull();
+    expect(findNearestWirePoint(sheet.wires, { x: 100, y: 198 }, undefined, 'w1')).toEqual({
+      wireId: 'w2',
+      x: 100,
+      y: 200,
+    });
   });
 });

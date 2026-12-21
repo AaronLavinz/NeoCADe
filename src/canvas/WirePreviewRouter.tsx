@@ -7,7 +7,7 @@ import {
   type WireBendMode,
   type WireTrimPlan,
 } from './wiring';
-import { normalizeRect, type MarqueeMode } from './geometry';
+import { normalizeRect, type MarqueeMode, type WireSnapTarget } from './geometry';
 
 export interface MarqueePreview {
   readonly start: GridPoint;
@@ -26,6 +26,7 @@ interface WirePreviewRouterProps {
   readonly trimPlan?: WireTrimPlan | null;
   readonly cursorPoint: GridPoint;
   readonly snappedPin: WorldPin | null;
+  readonly snappedWire?: WireSnapTarget | null;
   readonly marquee: MarqueePreview | null;
 }
 
@@ -51,6 +52,7 @@ export const WirePreviewRouter = memo(function WirePreviewRouter({
   trimPlan = null,
   cursorPoint,
   snappedPin,
+  snappedWire = null,
   marquee,
 }: WirePreviewRouterProps) {
   const ghostEntry =
@@ -65,21 +67,23 @@ export const WirePreviewRouter = memo(function WirePreviewRouter({
         : routeOrthogonalL(wireStart, cursorPoint, wireBendMode)
       : [];
 
+  const snapPoint = snappedPin ?? (!trimPlan ? snappedWire : null);
+
   return (
     <g className="neocade-preview-layer" pointerEvents="none">
-      {/* Pin magnet snap halo (green circle) */}
-      {snappedPin && (activeToolKind === 'wire' || activeToolKind === 'junction') && (
+      {/* Pin / wire magnet snap halo (green circle) */}
+      {snapPoint && (activeToolKind === 'wire' || activeToolKind === 'junction') && (
         <g>
           <circle
-            cx={snappedPin.x}
-            cy={snappedPin.y}
+            cx={snapPoint.x}
+            cy={snapPoint.y}
             r={5.5}
             fill="#22C55E"
             fillOpacity={0.2}
             stroke="#16A34A"
             strokeWidth={1.4}
           />
-          <circle cx={snappedPin.x} cy={snappedPin.y} r={1.8} fill="#15803D" />
+          <circle cx={snapPoint.x} cy={snapPoint.y} r={1.8} fill="#15803D" />
         </g>
       )}
 

@@ -24,9 +24,11 @@ import {
 } from './WirePreviewRouter';
 import {
   findNearestPin,
+  findNearestWirePoint,
   hitTestSheet,
   normalizeRect,
   selectByMarquee,
+  type WireSnapTarget,
 } from './geometry';
 import {
   findBacktrackTrimPlan,
@@ -84,7 +86,9 @@ export function SchematicCanvas() {
   const [isPanning, setIsPanning] = useState(false);
   const [isElasticDragging, setIsElasticDragging] = useState(false);
   const [wireStart, setWireStart] = useState<GridPoint | null>(null);
+  const [extendingWireId, setExtendingWireId] = useState<string | null>(null);
   const [snappedPin, setSnappedPin] = useState<WorldPin | null>(null);
+  const [snappedWire, setSnappedWire] = useState<WireSnapTarget | null>(null);
   const [marquee, setMarquee] = useState<MarqueePreview | null>(null);
   const [drawPreview, setDrawPreview] = useState<{
     readonly tool: DrawShapeTool;
@@ -123,9 +127,11 @@ export function SchematicCanvas() {
   useEffect(() => {
     if (activeTool.kind !== 'wire') {
       setWireStart(null);
+      setExtendingWireId(null);
     }
     if (activeTool.kind !== 'wire' && activeTool.kind !== 'junction') {
       setSnappedPin(null);
+      setSnappedWire(null);
     }
   }, [activeTool]);
 
@@ -153,12 +159,21 @@ export function SchematicCanvas() {
     return findBacktrackTrimPlan(sheet, wireStart, cursorGrid);
   }, [activeTool, cursorGrid, isReadOnly, sheet, wireStart]);
 
+  const finishWireExtension = useCallback(() => {
+    setWireStart(null);
+    setExtendingWireId(null);
+    setSnappedPin(null);
+    setSnappedWire(null);
+    useUiStore.getState().setActiveTool({ kind: 'pan' });
+  }, []);
+
   const handleExtendEndpoint = useCallback((endpoint: LooseWireEndpoint) => {
     const ui = useUiStore.getState();
     if (endpoint.style === 'CUSTOM' && endpoint.customColor) {
       ui.setActiveColor(endpoint.customColor);
     }
     ui.setActiveTool({ kind: 'wire', style: endpoint.style });
+    setExtendingWireId(endpoint.wireId);
     setWireStart({ x: endpoint.x, y: endpoint.y });
     setCursorGrid(endpoint.x, endpoint.y);
   }, [setCursorGrid]);
@@ -367,7 +382,9 @@ export function SchematicCanvas() {
     // Right-click cancels active wire chain or returns to Hand (pan) tool
     if (e.button === 2 && !isReadOnly) {
       e.preventDefault();
-      if (wireStart !== null) {
+      if (extendingWireId !== null) {
+        finishWireExtension();
+      } else if (wireStart !== null) {
         setWireStart(null);
       } else if (activeTool.kind !== 'pan') {
         useUiStore.getState().setActiveTool({ kind: 'pan' });
@@ -405,9 +422,19 @@ export function SchematicCanvas() {
     // 2. Wire routing tool (orthogonal L & Bus 3F)
     if (ui.activeTool.kind === 'wire') {
       const pin = findNearestPin(sheet.components, world);
+      const wireSnap = pin
+        ? null
+        : findNearestWirePoint(
+            sheet.wires,
+            world,
+            undefined,
+            extendingWireId ?? undefined
+          );
       const snapped: GridPoint = pin
         ? { x: pin.x, y: pin.y }
-        : { x: snapToGrid(world.x, GRID_STEP), y: snapToGrid(world.y, GRID_STEP) };
+        : wireSnap
+          ? { x: wireSnap.x, y: wireSnap.y }
+          : { x: snapToGrid(world.x, GRID_STEP), y: snapToGrid(world.y, GRID_STEP) };
 
       if (!wireStart) {
         setWireStart(snapped);
@@ -415,7 +442,11 @@ export function SchematicCanvas() {
       }
 
       if (snapped.x === wireStart.x && snapped.y === wireStart.y) {
-        setWireStart(null);
+        if (extendingWireId !== null) {
+          finishWireExtension();
+        } else {
+          setWireStart(null);
+        }
         return;
       }
 
@@ -423,7 +454,11 @@ export function SchematicCanvas() {
         const activeTrim = findBacktrackTrimPlan(sheet, wireStart, snapped);
         if (activeTrim) {
           doc.trimWireFromEndpoint(activeTrim);
-          setWireStart(null);
+          if (extendingWireId !== null) {
+            finishWireExtension();
+          } else {
+            setWireStart(null);
+          }
           return;
         }
       }
@@ -436,8 +471,10 @@ export function SchematicCanvas() {
         ui.activeTool.style === 'CUSTOM' ? ui.activeColor : undefined;
       doc.addWires(lines, ui.activeTool.style, customColor);
 
-      // If terminated directly on a pin (single wire), finish run; otherwise chain from corner
-      if (pin && !ui.activeTool.bus3f) {
+      if (extendingWireId !== null) {
+        finishWireExtension();
+      } else if ((pin || wireSnap) && !ui.activeTool.bus3f) {
+        // Terminated on a pin or another wire: end current chain (keep wire tool active)
         setWireStart(null);
       } else {
         setWireStart(snapped);
@@ -448,9 +485,14 @@ export function SchematicCanvas() {
     // 3. Junction tool
     if (ui.activeTool.kind === 'junction') {
       const pin = findNearestPin(sheet.components, world);
+      const wireSnap = pin
+        ? null
+        : findNearestWirePoint(sheet.wires, world);
       const snapped: GridPoint = pin
         ? { x: pin.x, y: pin.y }
-        : { x: snapToGrid(world.x, GRID_STEP), y: snapToGrid(world.y, GRID_STEP) };
+        : wireSnap
+          ? { x: wireSnap.x, y: wireSnap.y }
+          : { x: snapToGrid(world.x, GRID_STEP), y: snapToGrid(world.y, GRID_STEP) };
       doc.toggleJunction(snapped);
       return;
     }
@@ -572,9 +614,29 @@ export function SchematicCanvas() {
         (ui.activeTool.kind === 'wire' || ui.activeTool.kind === 'junction')
       ) {
         const pin = findNearestPin(sheet.components, world);
+        const rawWireSnap = pin
+          ? null
+          : findNearestWirePoint(
+              sheet.wires,
+              world,
+              undefined,
+              ui.activeTool.kind === 'wire'
+                ? (extendingWireId ?? undefined)
+                : undefined
+            );
+        const wireSnap =
+          rawWireSnap &&
+          wireStart &&
+          rawWireSnap.x === wireStart.x &&
+          rawWireSnap.y === wireStart.y
+            ? null
+            : rawWireSnap;
         setSnappedPin(pin);
+        setSnappedWire(wireSnap);
         if (pin) {
           setCursorGrid(pin.x, pin.y);
+        } else if (wireSnap) {
+          setCursorGrid(wireSnap.x, wireSnap.y);
         } else {
           setCursorGrid(snapToGrid(world.x, GRID_STEP), snapToGrid(world.y, GRID_STEP));
         }
@@ -950,6 +1012,7 @@ export function SchematicCanvas() {
               trimPlan={trimPlan}
               cursorPoint={cursorGrid}
               snappedPin={snappedPin}
+              snappedWire={snappedWire}
               marquee={marquee}
             />
           )}
