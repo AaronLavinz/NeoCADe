@@ -78,7 +78,7 @@ export function computeFitToSheet(
   viewportHeight: number,
   sheetWidth: number,
   sheetHeight: number,
-  paddingPx: number = 28
+  paddingPx: number = 8
 ): CameraState {
   const safeW = Math.max(1, viewportWidth - paddingPx * 2);
   const safeH = Math.max(1, viewportHeight - paddingPx * 2);
