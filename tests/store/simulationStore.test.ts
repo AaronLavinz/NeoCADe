@@ -184,9 +184,17 @@ describe('useSimulationStore live interactive integration', () => {
     const store = useSimulationStore.getState();
     store.clearTagTracks();
 
-    // First color in the palette is amber/yellow (#D97706)
-    expect(TAG_TRACK_PALETTE[0]).toEqual({ stroke: '#D97706', softBg: '#FEF3C7' });
-    expect(TAG_TRACK_PALETTE[1]).toEqual({ stroke: '#2563EB', softBg: '#DBEAFE' });
+    // Palette starts with amber and prioritizes high-contrast hues before neutrals
+    expect(TAG_TRACK_PALETTE).toEqual([
+      { stroke: '#D97706', softBg: '#FEF3C7' }, // Amber
+      { stroke: '#2563EB', softBg: '#DBEAFE' }, // Blue
+      { stroke: '#E11D48', softBg: '#FFE4E6' }, // Rose
+      { stroke: '#0D9488', softBg: '#CCFBF1' }, // Teal
+      { stroke: '#9333EA', softBg: '#F3E8FF' }, // Purple
+      { stroke: '#65A30D', softBg: '#ECFCCB' }, // Lime
+      { stroke: '#475569', softBg: '#E2E8F0' }, // Slate
+      { stroke: '#7C4A2D', softBg: '#F3E8E2' }, // Brown
+    ]);
 
     // Assigns first two colors and normalizes case/whitespace
     store.toggleTagTrack(' -km1 ');

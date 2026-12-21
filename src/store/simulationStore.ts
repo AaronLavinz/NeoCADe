@@ -24,12 +24,12 @@ export interface TagTrackColor {
 export const TAG_TRACK_PALETTE: readonly TagTrackColor[] = [
   { stroke: '#D97706', softBg: '#FEF3C7' }, // Amber
   { stroke: '#2563EB', softBg: '#DBEAFE' }, // Blue
-  { stroke: '#9333EA', softBg: '#F3E8FF' }, // Purple
-  { stroke: '#0D9488', softBg: '#CCFBF1' }, // Teal
   { stroke: '#E11D48', softBg: '#FFE4E6' }, // Rose
-  { stroke: '#4F46E5', softBg: '#E0E7FF' }, // Indigo
-  { stroke: '#0284C7', softBg: '#E0F2FE' }, // Sky
+  { stroke: '#0D9488', softBg: '#CCFBF1' }, // Teal
+  { stroke: '#9333EA', softBg: '#F3E8FF' }, // Purple
   { stroke: '#65A30D', softBg: '#ECFCCB' }, // Lime
+  { stroke: '#475569', softBg: '#E2E8F0' }, // Slate
+  { stroke: '#7C4A2D', softBg: '#F3E8E2' }, // Brown
 ];
 
 export function normalizeTrackTag(tag: string): string {
