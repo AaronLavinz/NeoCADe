@@ -46,11 +46,13 @@ export function MenuBar() {
   const barRef = useRef<HTMLDivElement | null>(null);
 
   const sheet = useDocumentStore((s) => s.document.sheets[s.activeSheetIndex] ?? s.document.sheets[0]);
+  const strokeWeight = useDocumentStore((s) => s.document.strokeWeight);
   const canUndo = useDocumentStore((s) => s.past.length > 0);
   const canRedo = useDocumentStore((s) => s.future.length > 0);
   const undo = useDocumentStore((s) => s.undo);
   const redo = useDocumentStore((s) => s.redo);
   const setSheetFormat = useDocumentStore((s) => s.setSheetFormat);
+  const setStrokeWeight = useDocumentStore((s) => s.setStrokeWeight);
   const toggleGrid = useDocumentStore((s) => s.toggleGrid);
 
   const simMode = useSimulationStore((s) => s.mode);
@@ -152,6 +154,10 @@ export function MenuBar() {
       { kind: 'separator' },
       { kind: 'item', label: t('menuItems.toggleGrid'), checked: sheet?.showGrid ?? true, onClick: () => runAndClose(() => toggleGrid()) },
       { kind: 'item', label: t('menuItems.toggleCrossRefs'), checked: showCrossReferences, onClick: () => runAndClose(() => toggleCrossReferences()) },
+      { kind: 'separator' },
+      { kind: 'item', label: t('menuItems.strokeWeightThin'), checked: strokeWeight === 'thin', onClick: () => runAndClose(() => setStrokeWeight('thin')) },
+      { kind: 'item', label: t('menuItems.strokeWeightNormal'), checked: strokeWeight === 'normal', onClick: () => runAndClose(() => setStrokeWeight('normal')) },
+      { kind: 'item', label: t('menuItems.strokeWeightThick'), checked: strokeWeight === 'thick', onClick: () => runAndClose(() => setStrokeWeight('thick')) },
       { kind: 'separator' },
       { kind: 'item', label: t('menuItems.navModern'), checked: navigationMode === 'modern', onClick: () => runAndClose(() => setNavigationMode('modern')) },
       { kind: 'item', label: t('menuItems.navClassic'), checked: navigationMode === 'classic', onClick: () => runAndClose(() => setNavigationMode('classic')) },

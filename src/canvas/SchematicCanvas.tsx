@@ -18,6 +18,7 @@ import { SheetFrame } from './SheetFrame';
 import { WireLayer } from './WireLayer';
 import { ComponentLayer } from './ComponentLayer';
 import { AnnotationLayer } from './AnnotationLayer';
+import { getStrokeWeightConfig, scaleStroke } from './strokeWeight';
 import {
   WirePreviewRouter,
   type MarqueePreview,
@@ -99,6 +100,8 @@ export function SchematicCanvas() {
   const sheet = useDocumentStore(
     (s) => s.document.sheets[s.activeSheetIndex] ?? s.document.sheets[0]
   );
+  const documentStrokeWeight = useDocumentStore((s) => s.document.strokeWeight);
+  const { strokeScale } = getStrokeWeightConfig(documentStrokeWeight);
   const camera = useUiStore((s) => s.camera);
   const cursorGrid = useUiStore((s) => s.cursorGrid);
   const activeTool = useUiStore((s) => s.activeTool);
@@ -920,11 +923,13 @@ export function SchematicCanvas() {
               titleBlock={sheet.titleBlock}
               readOnly={isReadOnly}
               onEditTitleBlock={() => setTitleBlockModalOpen(true)}
+              strokeWeight={documentStrokeWeight}
             />
             <AnnotationLayer
               annotations={sheet.annotations}
               selectedIds={selectedIds}
               simActive={simActive}
+              strokeWeight={documentStrokeWeight}
             />
             <WireLayer
               wires={sheet.wires}
@@ -934,6 +939,7 @@ export function SchematicCanvas() {
               onExtendEndpoint={handleExtendEndpoint}
               simActive={simActive}
               simSnapshot={simSnapshot}
+              strokeWeight={documentStrokeWeight}
             />
             <ComponentLayer
               components={sheet.components}
@@ -942,6 +948,7 @@ export function SchematicCanvas() {
               simSnapshot={simSnapshot}
               sheetFormat={sheet.sheetFormat}
               showCrossReferences={showCrossReferences}
+              strokeWeight={documentStrokeWeight}
             />
           </g>
           {!isReadOnly && drawPreview && (() => {
@@ -950,6 +957,7 @@ export function SchematicCanvas() {
             const w = Math.abs(drawPreview.current.x - drawPreview.start.x);
             const h = Math.abs(drawPreview.current.y - drawPreview.start.y);
             const dash = dashedStroke ? '4 2' : undefined;
+            const previewStrokeWidth = scaleStroke(strokeWidth, strokeScale);
             const isFilled =
               drawPreview.tool === 'filledRect' || drawPreview.tool === 'filledEllipse';
             return (
@@ -961,7 +969,7 @@ export function SchematicCanvas() {
                     x2={drawPreview.current.x}
                     y2={drawPreview.current.y}
                     stroke={activeColor}
-                    strokeWidth={strokeWidth}
+                    strokeWidth={previewStrokeWidth}
                     strokeDasharray={dash}
                   />
                 )}
@@ -974,7 +982,7 @@ export function SchematicCanvas() {
                     stroke={activeColor}
                     fill={isFilled ? activeColor : 'none'}
                     fillOpacity={isFilled ? 0.25 : undefined}
-                    strokeWidth={strokeWidth}
+                    strokeWidth={previewStrokeWidth}
                     strokeDasharray={dash}
                   />
                 )}
@@ -987,7 +995,7 @@ export function SchematicCanvas() {
                     stroke={activeColor}
                     fill={isFilled ? activeColor : 'none'}
                     fillOpacity={isFilled ? 0.25 : undefined}
-                    strokeWidth={strokeWidth}
+                    strokeWidth={previewStrokeWidth}
                     strokeDasharray={dash}
                   />
                 )}
@@ -1014,6 +1022,7 @@ export function SchematicCanvas() {
               snappedPin={snappedPin}
               snappedWire={snappedWire}
               marquee={marquee}
+              strokeWeight={documentStrokeWeight}
             />
           )}
         </g>

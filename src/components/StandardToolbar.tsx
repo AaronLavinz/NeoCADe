@@ -4,6 +4,7 @@ import { useDocumentStore } from '../store/documentStore';
 import { useSimulationStore } from '../store/simulationStore';
 import { useUiStore } from '../store/uiStore';
 import { ModeToggle } from './ModeToggle';
+import { StrokeWeightControl } from './StrokeWeightControl';
 import {
   copySelection,
   cutSelection,
@@ -184,6 +185,7 @@ export function StandardToolbar() {
           <circle cx={13} cy={13} r={1.1} />
         </svg>
       </ToolBtn>
+      <StrokeWeightControl variant="edit" />
 
       <Divider />
 

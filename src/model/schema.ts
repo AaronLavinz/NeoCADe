@@ -23,6 +23,8 @@ export const SheetFormatSchema = z.enum([
   'A3_LANDSCAPE',
 ]);
 
+export const StrokeWeightSchema = z.enum(['thin', 'normal', 'thick']);
+
 export const WireStyleSchema = z.enum([
   'PHASE',
   'NEUTRAL',
@@ -132,6 +134,7 @@ export const NeoCadeDocumentSchema = z.object({
   format: z.literal('neocade'),
   app: z.literal('NeoCADe').default('NeoCADe'),
   schemaVersion: z.literal('1.0.0'),
+  strokeWeight: StrokeWeightSchema.default('normal'),
   metadata: z.object({
     id: z.string().uuid(),
     createdAt: z.string().datetime(),
@@ -151,6 +154,7 @@ export const ClipboardPayloadSchema = z.object({
 export type Potential = z.infer<typeof PotentialSchema>;
 export type Rotation = z.infer<typeof RotationSchema>;
 export type SheetFormat = z.infer<typeof SheetFormatSchema>;
+export type StrokeWeight = z.infer<typeof StrokeWeightSchema>;
 export type WireStyle = z.infer<typeof WireStyleSchema>;
 export type TitleBlock = z.infer<typeof TitleBlockSchema>;
 export type ComponentInstance = z.infer<typeof ComponentInstanceSchema>;

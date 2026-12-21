@@ -1,7 +1,14 @@
 import { memo } from 'react';
-import type { JunctionNode, Potential, WireSegment, WireStyle } from '../model/types';
+import type {
+  JunctionNode,
+  Potential,
+  StrokeWeight,
+  WireSegment,
+  WireStyle,
+} from '../model/types';
 import type { SimulationStepResult } from '../engine';
 import type { LooseWireEndpoint } from './wiring';
+import { getStrokeWeightConfig, scaleStroke } from './strokeWeight';
 
 interface WireLayerProps {
   readonly wires: readonly WireSegment[];
@@ -11,6 +18,7 @@ interface WireLayerProps {
   readonly onExtendEndpoint?: (endpoint: LooseWireEndpoint) => void;
   readonly simActive?: boolean;
   readonly simSnapshot?: SimulationStepResult | null;
+  readonly strokeWeight?: StrokeWeight;
 }
 
 interface WireStrokeSpec {
@@ -85,8 +93,10 @@ export const WireLayer = memo(function WireLayer({
   onExtendEndpoint,
   simActive = false,
   simSnapshot = null,
+  strokeWeight = 'normal',
 }: WireLayerProps) {
   const selectedSet = new Set(selectedIds);
+  const { strokeScale, junctionRadius } = getStrokeWeightConfig(strokeWeight);
 
   return (
     <g className="neocade-wire-layer">
@@ -96,6 +106,7 @@ export const WireLayer = memo(function WireLayer({
         const style = simActive
           ? getSimWireStroke(potentials, isFaulted)
           : getEditWireStroke(wire);
+        const scaledWidth = scaleStroke(style.width, strokeScale);
         const isSelected = !simActive && selectedSet.has(wire.id);
 
         return (
@@ -107,7 +118,7 @@ export const WireLayer = memo(function WireLayer({
                 x2={wire.x2}
                 y2={wire.y2}
                 stroke="#EF4444"
-                strokeWidth={8}
+                strokeWidth={scaleStroke(8, strokeScale)}
                 strokeLinecap="round"
                 className="neocade-fault-halo"
               />
@@ -120,7 +131,7 @@ export const WireLayer = memo(function WireLayer({
                 y2={wire.y2}
                 stroke="#3B82F6"
                 strokeOpacity={0.35}
-                strokeWidth={style.width + 5}
+                strokeWidth={scaledWidth + 5}
                 strokeLinecap="round"
               />
             )}
@@ -131,7 +142,7 @@ export const WireLayer = memo(function WireLayer({
                 x2={wire.x2}
                 y2={wire.y2}
                 stroke={style.secondaryColor}
-                strokeWidth={style.width}
+                strokeWidth={scaledWidth}
                 strokeLinecap="square"
               />
             )}
@@ -141,7 +152,7 @@ export const WireLayer = memo(function WireLayer({
               x2={wire.x2}
               y2={wire.y2}
               stroke={style.color}
-              strokeWidth={style.width}
+              strokeWidth={scaledWidth}
               strokeDasharray={style.dash}
               strokeLinecap="square"
             />
@@ -167,10 +178,10 @@ export const WireLayer = memo(function WireLayer({
             <circle
               cx={j.x}
               cy={j.y}
-              r={2.6}
+              r={junctionRadius}
               fill="#111827"
               stroke="#FFFFFF"
-              strokeWidth={0.5}
+              strokeWidth={scaleStroke(0.5, strokeScale)}
             />
           </g>
         );

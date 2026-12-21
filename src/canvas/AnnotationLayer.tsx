@@ -1,19 +1,23 @@
 import { memo } from 'react';
-import type { GraphicAnnotation } from '../model/types';
+import type { GraphicAnnotation, StrokeWeight } from '../model/types';
 import { getAnnotationBounds } from './geometry';
+import { getStrokeWeightConfig, scaleStroke } from './strokeWeight';
 
 interface AnnotationLayerProps {
   readonly annotations: readonly GraphicAnnotation[];
   readonly selectedIds?: readonly string[];
   readonly simActive?: boolean;
+  readonly strokeWeight?: StrokeWeight;
 }
 
 export const AnnotationLayer = memo(function AnnotationLayer({
   annotations,
   selectedIds = [],
   simActive = false,
+  strokeWeight = 'normal',
 }: AnnotationLayerProps) {
   const selectedSet = new Set(selectedIds);
+  const { strokeScale } = getStrokeWeightConfig(strokeWeight);
 
   return (
     <g className="neocade-annotation-layer">
@@ -63,6 +67,7 @@ export const AnnotationLayer = memo(function AnnotationLayer({
         }
 
         const dash = ann.dashed ? '4 2' : undefined;
+        const scaledWidth = scaleStroke(ann.strokeWidth, strokeScale);
         const x = Math.min(ann.x1, ann.x2);
         const y = Math.min(ann.y1, ann.y2);
         const width = Math.abs(ann.x2 - ann.x1);
@@ -92,7 +97,7 @@ export const AnnotationLayer = memo(function AnnotationLayer({
                 x2={ann.x2}
                 y2={ann.y2}
                 stroke={ann.strokeColor}
-                strokeWidth={ann.strokeWidth}
+                strokeWidth={scaledWidth}
                 strokeDasharray={dash}
                 strokeLinecap="round"
               />
@@ -106,7 +111,7 @@ export const AnnotationLayer = memo(function AnnotationLayer({
                 stroke={ann.strokeColor}
                 fill={ann.fillColor ?? 'none'}
                 fillOpacity={ann.fillColor ? 0.25 : undefined}
-                strokeWidth={ann.strokeWidth}
+                strokeWidth={scaledWidth}
                 strokeDasharray={dash}
               />
             )}
@@ -119,7 +124,7 @@ export const AnnotationLayer = memo(function AnnotationLayer({
                 stroke={ann.strokeColor}
                 fill={ann.fillColor ?? 'none'}
                 fillOpacity={ann.fillColor ? 0.25 : undefined}
-                strokeWidth={ann.strokeWidth}
+                strokeWidth={scaledWidth}
                 strokeDasharray={dash}
               />
             )}

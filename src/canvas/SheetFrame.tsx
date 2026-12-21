@@ -1,6 +1,12 @@
 import { memo } from 'react';
-import { GRID_STEP, type SheetFormat, type TitleBlock } from '../model/types';
+import {
+  GRID_STEP,
+  type SheetFormat,
+  type StrokeWeight,
+  type TitleBlock,
+} from '../model/types';
 import { getSheetMetrics } from './sheetMetrics';
+import { getStrokeWeightConfig, scaleStroke } from './strokeWeight';
 import { useTranslation } from '../i18n/useTranslation';
 
 interface SheetFrameProps {
@@ -9,6 +15,7 @@ interface SheetFrameProps {
   readonly titleBlock: TitleBlock;
   readonly readOnly: boolean;
   readonly onEditTitleBlock: () => void;
+  readonly strokeWeight?: StrokeWeight;
 }
 
 const FRAME_COLOR = '#52525B';
@@ -19,8 +26,11 @@ export const SheetFrame = memo(function SheetFrame({
   titleBlock,
   readOnly,
   onEditTitleBlock,
+  strokeWeight = 'normal',
 }: SheetFrameProps) {
   const { t } = useTranslation();
+  const { strokeScale } = getStrokeWeightConfig(strokeWeight);
+  const sw = (base: number) => scaleStroke(base, strokeScale);
   const metrics = getSheetMetrics(format);
   const { width, height, margin, titleBlockHeight, columns, rows } = metrics;
 
@@ -68,7 +78,7 @@ export const SheetFrame = memo(function SheetFrame({
         height={height}
         fill="#FFFFFF"
         stroke={FRAME_COLOR}
-        strokeWidth={1.6}
+        strokeWidth={sw(1.6)}
       />
 
       {/* Interior dot grid */}
@@ -103,7 +113,7 @@ export const SheetFrame = memo(function SheetFrame({
         height={innerH}
         fill="none"
         stroke={FRAME_COLOR}
-        strokeWidth={1.4}
+        strokeWidth={sw(1.4)}
       />
 
       {/* Column dividers and letters (A..H / A..L) */}
@@ -114,14 +124,14 @@ export const SheetFrame = memo(function SheetFrame({
           <g key={`col-${col}`}>
             {idx > 0 && (
               <>
-                <line x1={x} y1={0} x2={x} y2={innerY} stroke={FRAME_COLOR} strokeWidth={0.8} />
+                <line x1={x} y1={0} x2={x} y2={innerY} stroke={FRAME_COLOR} strokeWidth={sw(0.8)} />
                 <line
                   x1={x}
                   y1={innerY + innerH}
                   x2={x}
                   y2={height}
                   stroke={FRAME_COLOR}
-                  strokeWidth={0.8}
+                  strokeWidth={sw(0.8)}
                 />
               </>
             )}
@@ -159,14 +169,14 @@ export const SheetFrame = memo(function SheetFrame({
           <g key={`row-${row}`}>
             {idx > 0 && (
               <>
-                <line x1={0} y1={y} x2={innerX} y2={y} stroke={FRAME_COLOR} strokeWidth={0.8} />
+                <line x1={0} y1={y} x2={innerX} y2={y} stroke={FRAME_COLOR} strokeWidth={sw(0.8)} />
                 <line
                   x1={innerX + innerW}
                   y1={y}
                   x2={width}
                   y2={y}
                   stroke={FRAME_COLOR}
-                  strokeWidth={0.8}
+                  strokeWidth={sw(0.8)}
                 />
               </>
             )}
@@ -197,7 +207,7 @@ export const SheetFrame = memo(function SheetFrame({
       })}
 
       {/* IEC centering marks */}
-      <g stroke={FRAME_COLOR} strokeWidth={1.6}>
+      <g stroke={FRAME_COLOR} strokeWidth={sw(1.6)}>
         <line x1={width / 2} y1={0} x2={width / 2} y2={innerY + 4} />
         <line x1={width / 2} y1={height} x2={width / 2} y2={height - margin - 4} />
         <line x1={0} y1={height / 2} x2={innerX + 4} y2={height / 2} />
@@ -224,12 +234,12 @@ export const SheetFrame = memo(function SheetFrame({
           height={tbH}
           fill="#FAFAFA"
           stroke={FRAME_COLOR}
-          strokeWidth={1.3}
+          strokeWidth={sw(1.3)}
         />
 
         {/* Horizontal divider */}
-        <line x1={tbX} y1={midY} x2={c4} y2={midY} stroke={FRAME_COLOR} strokeWidth={0.9} />
-        <line x1={c5} y1={midY} x2={c6} y2={midY} stroke={FRAME_COLOR} strokeWidth={0.9} />
+        <line x1={tbX} y1={midY} x2={c4} y2={midY} stroke={FRAME_COLOR} strokeWidth={sw(0.9)} />
+        <line x1={c5} y1={midY} x2={c6} y2={midY} stroke={FRAME_COLOR} strokeWidth={sw(0.9)} />
 
         {/* Vertical dividers */}
         {[c1, c2, c3, c4, c5, c6].map((x, i) => (
@@ -240,7 +250,7 @@ export const SheetFrame = memo(function SheetFrame({
             x2={x}
             y2={tbY + tbH}
             stroke={FRAME_COLOR}
-            strokeWidth={0.9}
+            strokeWidth={sw(0.9)}
           />
         ))}
 

@@ -8,6 +8,7 @@ import {
   type Rotation,
   type SheetDocument,
   type SheetFormat,
+  type StrokeWeight,
   type TitleBlock,
   type WireSegment,
   type WireStyle,
@@ -47,6 +48,7 @@ function createEmptyDocument(): NeoCadeDocument {
     format: 'neocade',
     app: 'NeoCADe',
     schemaVersion: '1.0.0',
+    strokeWeight: 'normal',
     metadata: {
       id: '00000000-0000-4000-8000-000000000001',
       createdAt: now,
@@ -182,6 +184,7 @@ interface DocumentStoreState {
   newDocument: () => void;
   loadDocument: (raw: unknown) => boolean;
   setSheetFormat: (format: SheetFormat) => void;
+  setStrokeWeight: (strokeWeight: StrokeWeight) => void;
   toggleGrid: () => void;
   setShowGrid: (showGrid: boolean) => void;
   updateTitleBlock: (patch: Partial<TitleBlock>) => void;
@@ -304,6 +307,28 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => {
       commitMutation((sheet) =>
         sheet.sheetFormat === format ? sheet : { ...sheet, sheetFormat: format }
       );
+    },
+
+    setStrokeWeight: (strokeWeight: StrokeWeight) => {
+      set((state) => {
+        if (state.document.strokeWeight === strokeWeight) {
+          return state;
+        }
+        const nextDoc: NeoCadeDocument = {
+          ...state.document,
+          strokeWeight,
+          metadata: {
+            ...state.document.metadata,
+            updatedAt: new Date().toISOString(),
+          },
+        };
+        return {
+          document: nextDoc,
+          past: pushToPast(state.past, state.document),
+          future: [],
+          draftSnapshot: null,
+        };
+      });
     },
 
     toggleGrid: () => {

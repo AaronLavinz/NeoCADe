@@ -1,5 +1,11 @@
 import { memo } from 'react';
-import type { GridPoint, Rotation, WireStyle, WorldPin } from '../model/types';
+import type {
+  GridPoint,
+  Rotation,
+  StrokeWeight,
+  WireStyle,
+  WorldPin,
+} from '../model/types';
 import { getCatalogEntry } from '../catalog/registry';
 import {
   routeBus3F,
@@ -8,6 +14,11 @@ import {
   type WireTrimPlan,
 } from './wiring';
 import { normalizeRect, type MarqueeMode, type WireSnapTarget } from './geometry';
+import {
+  getStrokeWeightConfig,
+  scaleStroke,
+  scaleSvgStrokeWidth,
+} from './strokeWeight';
 
 export interface MarqueePreview {
   readonly start: GridPoint;
@@ -28,6 +39,7 @@ interface WirePreviewRouterProps {
   readonly snappedPin: WorldPin | null;
   readonly snappedWire?: WireSnapTarget | null;
   readonly marquee: MarqueePreview | null;
+  readonly strokeWeight?: StrokeWeight;
 }
 
 const PREVIEW_COLORS: Readonly<Record<WireStyle, string>> = {
@@ -54,7 +66,9 @@ export const WirePreviewRouter = memo(function WirePreviewRouter({
   snappedPin,
   snappedWire = null,
   marquee,
+  strokeWeight = 'normal',
 }: WirePreviewRouterProps) {
+  const { strokeScale, junctionRadius } = getStrokeWeightConfig(strokeWeight);
   const ghostEntry =
     activeToolKind === 'place_component' && componentType
       ? getCatalogEntry(componentType)
@@ -133,7 +147,7 @@ export const WirePreviewRouter = memo(function WirePreviewRouter({
                   x2={line.x2}
                   y2={line.y2}
                   stroke={strokeColor}
-                  strokeWidth={1.8}
+                  strokeWidth={scaleStroke(1.8, strokeScale)}
                   strokeDasharray={wireStyle === 'PE' ? '4 2' : '5 3'}
                   strokeOpacity={0.85}
                   strokeLinecap="square"
@@ -149,7 +163,7 @@ export const WirePreviewRouter = memo(function WirePreviewRouter({
         <circle
           cx={cursorPoint.x}
           cy={cursorPoint.y}
-          r={3.2}
+          r={junctionRadius + 0.5}
           fill="#111827"
           fillOpacity={0.65}
           stroke="#16A34A"
@@ -165,7 +179,7 @@ export const WirePreviewRouter = memo(function WirePreviewRouter({
           }`}
           opacity={0.62}
         >
-          {ghostEntry.render({})}
+          {scaleSvgStrokeWidth(ghostEntry.render({}), strokeScale)}
           {ghostEntry.spec.pins.map((p) => (
             <circle
               key={p.id}

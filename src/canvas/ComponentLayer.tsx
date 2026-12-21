@@ -1,5 +1,10 @@
 import { memo, useMemo, type PointerEvent as ReactPointerEvent } from 'react';
-import type { ComponentInstance, ComponentSpec, SheetFormat } from '../model/types';
+import type {
+  ComponentInstance,
+  ComponentSpec,
+  SheetFormat,
+  StrokeWeight,
+} from '../model/types';
 import type { ComponentSnapshot, SimulationStepResult } from '../engine';
 import { getCatalogEntry } from '../catalog/registry';
 import {
@@ -13,6 +18,7 @@ import {
   type CrossReferenceEntry,
 } from './crossReferences';
 import { getComponentBounds, getDefaultLabelOffset } from './geometry';
+import { getStrokeWeightConfig, scaleSvgStrokeWidth } from './strokeWeight';
 
 function isInteractiveInSimulation(spec: ComponentSpec): boolean {
   const kind = spec.role.kind;
@@ -64,6 +70,7 @@ interface ComponentItemProps {
   readonly trackColor?: TagTrackColor;
   readonly hoverPreview: boolean;
   readonly crossRefs?: readonly CrossReferenceEntry[];
+  readonly strokeWeight: StrokeWeight;
 }
 
 const ComponentItem = memo(function ComponentItem({
@@ -75,11 +82,14 @@ const ComponentItem = memo(function ComponentItem({
   trackColor,
   hoverPreview,
   crossRefs,
+  strokeWeight,
 }: ComponentItemProps) {
   const entry = getCatalogEntry(component.type);
   if (!entry) {
     return null;
   }
+
+  const { strokeScale, pinRadius } = getStrokeWeightConfig(strokeWeight);
 
   const transformParts = [
     `translate(${component.position.x} ${component.position.y})`,
@@ -212,17 +222,20 @@ const ComponentItem = memo(function ComponentItem({
       )}
 
       <g transform={transformParts.join(' ')}>
-        {entry.render({
-          props: component.props,
-          ...(sim !== undefined ? { sim } : {}),
-          simTimeMs,
-          ...(trackColor !== undefined ? { trackColor } : {}),
-        })}
+        {scaleSvgStrokeWidth(
+          entry.render({
+            props: component.props,
+            ...(sim !== undefined ? { sim } : {}),
+            simTimeMs,
+            ...(trackColor !== undefined ? { trackColor } : {}),
+          }),
+          strokeScale
+        )}
 
         {/* Pin terminals */}
         {entry.spec.pins.map((p) => (
           <g key={p.id}>
-            <circle cx={p.dx} cy={p.dy} r={1.4} fill="#1E293B" />
+            <circle cx={p.dx} cy={p.dy} r={pinRadius} fill="#1E293B" />
             {entry.spec.role.kind !== 'source' && (
               <text
                 x={p.dx + 2.5}
@@ -381,6 +394,7 @@ interface ComponentLayerProps {
   readonly simSnapshot?: SimulationStepResult | null;
   readonly sheetFormat?: SheetFormat;
   readonly showCrossReferences?: boolean;
+  readonly strokeWeight?: StrokeWeight;
 }
 
 export const ComponentLayer = memo(function ComponentLayer({
@@ -390,6 +404,7 @@ export const ComponentLayer = memo(function ComponentLayer({
   simSnapshot = null,
   sheetFormat = 'A4_LANDSCAPE',
   showCrossReferences = false,
+  strokeWeight = 'normal',
 }: ComponentLayerProps) {
   const selectedSet = new Set(selectedIds);
   const simTimeMs = simSnapshot?.timeMs ?? 0;
@@ -424,6 +439,7 @@ export const ComponentLayer = memo(function ComponentLayer({
             {...(trackColor !== undefined ? { trackColor } : {})}
             hoverPreview={hoverPreview}
             {...(crossRefs !== undefined ? { crossRefs } : {})}
+            strokeWeight={strokeWeight}
           />
         );
       })}

@@ -270,6 +270,12 @@ export const SheetFormatSchema = z.enum([
   'A3_LANDSCAPE',
 ]);
 
+export const StrokeWeightSchema = z.enum([
+  'thin',
+  'normal',
+  'thick',
+]);
+
 export const WireStyleSchema = z.enum([
   'PHASE',
   'NEUTRAL',
@@ -370,6 +376,7 @@ export const NeoCadeDocumentSchema = z.object({
   format: z.literal('neocade'),
   app: z.literal('NeoCADe').default('NeoCADe'),
   schemaVersion: z.literal('1.0.0'),
+  strokeWeight: StrokeWeightSchema.default('normal'),
   metadata: z.object({
     id: z.string().uuid(),
     createdAt: z.string().datetime(),
