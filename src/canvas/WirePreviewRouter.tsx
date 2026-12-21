@@ -43,7 +43,7 @@ interface WirePreviewRouterProps {
 }
 
 const PREVIEW_COLORS: Readonly<Record<WireStyle, string>> = {
-  PHASE: '#7C2D12',
+  PHASE: '#A0522D',
   NEUTRAL: '#2563EB',
   PE: '#16A34A',
   DC_POS: '#DC2626',
@@ -137,7 +137,7 @@ export const WirePreviewRouter = memo(function WirePreviewRouter({
           ) : (
             previewLines.map((line, idx) => {
               const strokeColor = wireBus3f
-                ? (BUS_3F_COLORS[Math.floor(idx / (previewLines.length / 3 || 1)) % 3] ?? '#7C2D12')
+                ? (BUS_3F_COLORS[Math.floor(idx / (previewLines.length / 3 || 1)) % 3] ?? '#A0522D')
                 : PREVIEW_COLORS[wireStyle];
               return (
                 <line

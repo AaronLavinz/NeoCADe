@@ -14,12 +14,12 @@ interface WireToolItem {
 }
 
 const WIRE_TOOLS: readonly WireToolItem[] = [
-  { id: 'wire_phase', labelKey: 'symbols.wire_phase', tool: { kind: 'wire', style: 'PHASE' }, color: '#7C2D12' },
+  { id: 'wire_phase', labelKey: 'symbols.wire_phase', tool: { kind: 'wire', style: 'PHASE' }, color: '#A0522D' },
   { id: 'wire_neutral', labelKey: 'symbols.wire_neutral', tool: { kind: 'wire', style: 'NEUTRAL' }, color: '#2563EB' },
   { id: 'wire_pe', labelKey: 'symbols.wire_pe', tool: { kind: 'wire', style: 'PE' }, color: '#16A34A', dash: '3 2' },
   { id: 'wire_dc_pos', labelKey: 'symbols.wire_dc_pos', tool: { kind: 'wire', style: 'DC_POS' }, color: '#DC2626' },
   { id: 'wire_dc_neg', labelKey: 'symbols.wire_dc_neg', tool: { kind: 'wire', style: 'DC_NEG' }, color: '#1E3A8A' },
-  { id: 'wire_bus_3f', labelKey: 'symbols.wire_bus_3f', tool: { kind: 'wire', style: 'PHASE', bus3f: true }, color: '#7C2D12', triple: true },
+  { id: 'wire_bus_3f', labelKey: 'symbols.wire_bus_3f', tool: { kind: 'wire', style: 'PHASE', bus3f: true }, color: '#A0522D', triple: true },
   { id: 'junction_node', labelKey: 'symbols.junction_node', tool: { kind: 'junction' }, color: '#111827', junction: true },
 ];
 

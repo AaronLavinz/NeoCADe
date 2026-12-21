@@ -36,7 +36,7 @@ function getEditWireStroke(wire: WireSegment): WireStrokeSpec {
   const byStyle: Readonly<
     Record<Exclude<WireStyle, 'CUSTOM'>, WireStrokeSpec>
   > = {
-    PHASE: { color: '#7C2D12', width: 1.7 },
+    PHASE: { color: '#A0522D', width: 1.7 },
     NEUTRAL: { color: '#2563EB', width: 1.6 },
     PE: { color: '#16A34A', width: 1.6, dash: '4 2' },
     DC_POS: { color: '#DC2626', width: 1.7 },
