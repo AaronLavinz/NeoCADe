@@ -70,6 +70,7 @@
     "langEn": "English (EN)",
     "githubRepo": "GitHub repository",
     "resetCamera": "Reset view",
+    "keyboardShortcuts": "Keyboard shortcuts...",
     "about": "About NeoCADe..."
   },
   "toolbar": {
@@ -407,6 +408,75 @@
       "load": "Load",
       "loadAndSim": "Load & Simulate",
       "close": "Close"
+    },
+    "shortcuts": {
+      "heading": "Keyboard Shortcuts",
+      "subtitle": "Complete reference of keyboard and mouse shortcuts available in NeoCADe.",
+      "macHint": "On macOS you can use ⌘ instead of Ctrl.",
+      "close": "Close",
+      "keys": {
+        "space": "Space",
+        "del": "Del",
+        "backspace": "Backspace",
+        "wheel": "Wheel",
+        "drag": "Drag",
+        "click": "Click",
+        "rightClick": "Right-click",
+        "middleClick": "Middle button",
+        "middleDoubleClick": "Middle double-click"
+      },
+      "sections": {
+        "file": "File & General",
+        "edit": "Editing & Selection",
+        "transform": "Transform & Move",
+        "tools": "Tools & Wiring",
+        "view": "Camera & View",
+        "simulation": "Simulation"
+      },
+      "items": {
+        "openFile": "Open .ncad file",
+        "saveFile": "Save .ncad file",
+        "printSheet": "Print sheet (PDF)",
+        "toggleShortcuts": "Open / close keyboard shortcuts",
+        "undo": "Undo (or cancel active elastic move)",
+        "redo": "Redo",
+        "cut": "Cut selection",
+        "copy": "Copy selection",
+        "paste": "Paste",
+        "duplicate": "Duplicate selection",
+        "selectAll": "Select all",
+        "delete": "Delete selection",
+        "properties": "Properties of selected element",
+        "toggleSelectItem": "Add or remove element from selection",
+        "rotate": "Rotate +90° / −90° (selection or ghost symbol)",
+        "rotateElastic": "Rotate +90° / −90° with connected wires (elastic)",
+        "nudge": "Nudge selection 1 grid step (10 px)",
+        "nudgeFast": "Nudge selection 5 grid steps (50 px)",
+        "moveElasticKeys": "Move selection with connected wires (elastic)",
+        "moveElasticDrag": "Drag component stretching wires (elastic)",
+        "escapeTool": "Cancel current action / Return to Hand tool",
+        "toggleSelectTool": "Toggle Select marquee and Hand tool",
+        "wirePhase": "Phase wire",
+        "wireBus3f": "3-Phase bus wire (3F)",
+        "wireNeutral": "Neutral wire",
+        "wirePe": "Protective earth wire (PE)",
+        "junction": "Junction node",
+        "textAnnotation": "Text annotation",
+        "flipWireBend": "Flip wire L-bend while routing",
+        "cancelWireRightClick": "Finish wire chain or return to Hand",
+        "zoomInOut": "Zoom in / Zoom out",
+        "fitToSheet": "Fit sheet to window",
+        "toggleGrid": "Show / hide grid",
+        "wheelZoom": "Zoom at cursor (Modern / Classic)",
+        "horizontalScroll": "Horizontal scroll",
+        "freePan": "Free pan",
+        "middleDoubleClickFit": "Fit sheet to window",
+        "simStart": "Start simulation",
+        "simStop": "Stop simulation (return to Edit)",
+        "simPause": "Pause / resume simulation",
+        "simStep": "Step forward (+50 ms)",
+        "simBlowFuse": "Blow 1 fuse pole (phase-loss test)"
+      }
     }
   }
 }

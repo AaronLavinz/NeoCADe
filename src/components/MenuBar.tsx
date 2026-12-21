@@ -74,6 +74,7 @@ export function MenuBar() {
   const setNavigationMode = useUiStore((s) => s.setNavigationMode);
   const setTitleBlockModalOpen = useUiStore((s) => s.setTitleBlockModalOpen);
   const setAboutModalOpen = useUiStore((s) => s.setAboutModalOpen);
+  const setShortcutsModalOpen = useUiStore((s) => s.setShortcutsModalOpen);
   const setShareModalOpen = useUiStore((s) => s.setShareModalOpen);
   const setExamplesModalOpen = useUiStore((s) => s.setExamplesModalOpen);
   const setEditingComponentId = useUiStore((s) => s.setEditingComponentId);
@@ -182,6 +183,8 @@ export function MenuBar() {
       { kind: 'item', label: t('menuItems.langEn'), checked: locale === 'en', onClick: () => runAndClose(() => setLocale('en')) },
     ],
     help: [
+      { kind: 'item', label: t('menuItems.keyboardShortcuts'), shortcut: '?', onClick: () => runAndClose(() => setShortcutsModalOpen(true)) },
+      { kind: 'separator' },
       { kind: 'item', label: t('menuItems.about'), onClick: () => runAndClose(() => setAboutModalOpen(true)) },
     ],
   };

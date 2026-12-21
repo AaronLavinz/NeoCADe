@@ -95,6 +95,7 @@ interface UiStoreState {
   visibleBars: VisibleBarsState;
   titleBlockModalOpen: boolean;
   aboutModalOpen: boolean;
+  shortcutsModalOpen: boolean;
   shareModalOpen: boolean;
   examplesModalOpen: boolean;
   editingComponentId: string | null;
@@ -132,6 +133,7 @@ interface UiStoreState {
   toggleBar: (bar: keyof VisibleBarsState) => void;
   setTitleBlockModalOpen: (open: boolean) => void;
   setAboutModalOpen: (open: boolean) => void;
+  setShortcutsModalOpen: (open: boolean) => void;
   setShareModalOpen: (open: boolean) => void;
   setExamplesModalOpen: (open: boolean) => void;
   setEditingComponentId: (id: string | null) => void;
@@ -168,6 +170,7 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   },
   titleBlockModalOpen: false,
   aboutModalOpen: false,
+  shortcutsModalOpen: false,
   shareModalOpen: false,
   examplesModalOpen: false,
   editingComponentId: null,
@@ -294,6 +297,8 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   setTitleBlockModalOpen: (titleBlockModalOpen) => set({ titleBlockModalOpen }),
 
   setAboutModalOpen: (aboutModalOpen) => set({ aboutModalOpen }),
+
+  setShortcutsModalOpen: (shortcutsModalOpen) => set({ shortcutsModalOpen }),
 
   setShareModalOpen: (shareModalOpen) => set({ shareModalOpen }),
 

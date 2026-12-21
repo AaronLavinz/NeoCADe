@@ -70,6 +70,7 @@
     "langEn": "English (EN)",
     "githubRepo": "Repositorio en GitHub",
     "resetCamera": "Restablecer vista",
+    "keyboardShortcuts": "Atajos de teclado...",
     "about": "Acerca de NeoCADe..."
   },
   "toolbar": {
@@ -407,6 +408,75 @@
       "load": "Cargar",
       "loadAndSim": "Cargar y Simular",
       "close": "Cerrar"
+    },
+    "shortcuts": {
+      "heading": "Atajos de teclado",
+      "subtitle": "Referencia completa de atajos de teclado y ratón disponibles en NeoCADe.",
+      "macHint": "En macOS puedes usar ⌘ en lugar de Ctrl.",
+      "close": "Cerrar",
+      "keys": {
+        "space": "Espacio",
+        "del": "Supr",
+        "backspace": "Retroceso",
+        "wheel": "Rueda",
+        "drag": "Arrastrar",
+        "click": "Clic",
+        "rightClick": "Clic der.",
+        "middleClick": "Botón central",
+        "middleDoubleClick": "Doble clic central"
+      },
+      "sections": {
+        "file": "Archivo y general",
+        "edit": "Edición y selección",
+        "transform": "Transformar y mover",
+        "tools": "Herramientas y cableado",
+        "view": "Cámara y vista",
+        "simulation": "Simulación"
+      },
+      "items": {
+        "openFile": "Abrir archivo .ncad",
+        "saveFile": "Guardar archivo .ncad",
+        "printSheet": "Imprimir hoja (PDF)",
+        "toggleShortcuts": "Abrir / cerrar atajos de teclado",
+        "undo": "Deshacer (o cancelar movimiento elástico)",
+        "redo": "Rehacer",
+        "cut": "Cortar selección",
+        "copy": "Copiar selección",
+        "paste": "Pegar",
+        "duplicate": "Duplicar selección",
+        "selectAll": "Seleccionar todo",
+        "delete": "Eliminar selección",
+        "properties": "Propiedades del elemento seleccionado",
+        "toggleSelectItem": "Añadir o quitar elemento de la selección",
+        "rotate": "Rotar +90° / −90° (selección o símbolo)",
+        "rotateElastic": "Rotar +90° / −90° arrastrando cables (elástico)",
+        "nudge": "Mover selección 1 paso de rejilla (10 px)",
+        "nudgeFast": "Mover selección 5 pasos de rejilla (50 px)",
+        "moveElasticKeys": "Mover selección arrastrando cables (elástico)",
+        "moveElasticDrag": "Arrastrar componente estirando cables (elástico)",
+        "escapeTool": "Cancelar acción actual / Volver a Mano",
+        "toggleSelectTool": "Alternar entre Recuadro de selección y Mano",
+        "wirePhase": "Cable de fase",
+        "wireBus3f": "Manguera trifásica (3F)",
+        "wireNeutral": "Cable neutro",
+        "wirePe": "Cable de protección (PE)",
+        "junction": "Nodo de empalme",
+        "textAnnotation": "Anotación de texto",
+        "flipWireBend": "Invertir codo del cable al cablear",
+        "cancelWireRightClick": "Terminar cable o volver a Mano",
+        "zoomInOut": "Acercar / Alejar zoom",
+        "fitToSheet": "Ajustar hoja a la ventana",
+        "toggleGrid": "Mostrar / ocultar rejilla",
+        "wheelZoom": "Zoom al cursor (Moderna / Clásica)",
+        "horizontalScroll": "Desplazamiento horizontal",
+        "freePan": "Paneo libre",
+        "middleDoubleClickFit": "Ajustar hoja a la ventana",
+        "simStart": "Iniciar simulación",
+        "simStop": "Detener simulación (volver a Edición)",
+        "simPause": "Pausar / reanudar simulación",
+        "simStep": "Avanzar 1 paso (+50 ms)",
+        "simBlowFuse": "Fundir 1 polo de fusible (prueba falta de fase)"
+      }
     }
   }
 }

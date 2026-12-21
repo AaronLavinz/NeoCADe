@@ -10,6 +10,7 @@ import { StatusBar } from './components/StatusBar';
 import { ToastBanner } from './components/ToastBanner';
 import { TitleBlockModal } from './components/modals/TitleBlockModal';
 import { AboutModal } from './components/modals/AboutModal';
+import { KeyboardShortcutsModal } from './components/modals/KeyboardShortcutsModal';
 import { ComponentPropertiesModal } from './components/modals/ComponentPropertiesModal';
 import { AnnotationPropertiesModal } from './components/modals/AnnotationPropertiesModal';
 import { ShareUrlModal } from './components/modals/ShareUrlModal';
@@ -343,12 +344,24 @@ export function App() {
       if (
         ui.titleBlockModalOpen ||
         ui.aboutModalOpen ||
+        ui.shortcutsModalOpen ||
         ui.shareModalOpen ||
         ui.examplesModalOpen ||
         ui.editingComponentId !== null ||
         ui.editingAnnotationId !== null ||
         ui.pendingTextPosition !== null
       ) {
+        return;
+      }
+
+      // Keyboard shortcuts modal (? or F1) — available in both Edit and Simulation modes
+      if (
+        e.key === 'F1' ||
+        (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey)
+      ) {
+        e.preventDefault();
+        commitElasticSession();
+        ui.setShortcutsModalOpen(true);
         return;
       }
 
@@ -700,6 +713,7 @@ export function App() {
       <AnnotationPropertiesModal />
       <ShareUrlModal />
       <ExamplesGalleryModal />
+      <KeyboardShortcutsModal />
       <AboutModal />
     </div>
   );
