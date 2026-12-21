@@ -11,7 +11,11 @@ import {
 } from '../model/types';
 import { getComponentSpec } from '../model/componentSpecs';
 import { normalizeTag } from '../engine/tagNormalizer';
-import { allocateNextTagForExisting } from './tagGenerator';
+import {
+  allocateNextTagForExisting,
+  FIXED_SUPPLY_TAGS,
+  isPowerContactorType,
+} from './tagGenerator';
 import { snapToGrid } from '../model/grid';
 
 /**
@@ -59,84 +63,204 @@ export function parseClipboardPayload(rawText: string): ClipboardPayload | null 
   }
 }
 
+export interface InstantiateClipboardOptions {
+  /**
+   * When `false` (default, used by Ctrl+C / Ctrl+V), preserves all tags verbatim.
+   * When `true` (used by Ctrl+D duplicate), auto-increments tags by family
+   * (matching palette placement rules) and rebinds slave contacts included in
+   * the same duplicated block to their renamed master (coils, phase relays,
+   * thermal relays, and motor breakers).
+   */
+  readonly autoRename?: boolean;
+}
+
 export interface InstantiatedClipboardBlock {
   readonly components: ComponentInstance[];
   readonly wires: WireSegment[];
   readonly junctions: JunctionNode[];
   readonly annotations: GraphicAnnotation[];
   readonly newIds: string[];
-  readonly renamedCoilTags: Readonly<Record<string, string>>;
+  readonly renamedTags: Readonly<Record<string, string>>;
+}
+
+function isCoilMaster(type: string): boolean {
+  const spec = getComponentSpec(type);
+  return spec?.role.kind === 'coil' || spec?.role.kind === 'phase_relay';
+}
+
+function isThermalMaster(type: string): boolean {
+  const spec = getComponentSpec(type);
+  return (
+    spec?.role.kind === 'thermal_relay' ||
+    (spec?.role.kind === 'protection' && spec.role.drivesThermalContacts === true)
+  );
 }
 
 /**
  * Instantiate a clipboard payload onto a sheet with a grid-snapped offset:
  * - Preserves all relative coordinates between components, wires, junctions, and annotations.
  * - Generates fresh IDs for every pasted element.
- * - Smart coil auto-renaming: if the block contains a coil (`-KM1`, `-KT1`, etc.) whose tag
- *   already exists on the sheet, increments it (`-KM2`) and updates all slave contacts
- *   (and power contactors) inside the SAME pasted block that referenced that coil tag.
+ * - When `options.autoRename` is `true` (Ctrl+D duplicate):
+ *   - Fixed single-pole supplies (`L1`, `L2`, `L3`, `N`, `PE`, `+`, `-`) stay unchanged.
+ *   - Coils / phase relays increment within the coil family; thermal relays / motor breakers
+ *     and all other independent components increment within the general family; standalone
+ *     power contactors increment within the power contactor family.
+ *   - Slave contacts inside the SAME block follow their renamed master; standalone auxiliary
+ *     contacts keep their original tag.
+ *   - Tags without a trailing number (e.g. `BOMBA`) are preserved verbatim.
  */
 export function instantiateClipboardPayload(
   payload: ClipboardPayload,
   existingComponents: readonly ComponentInstance[],
   offset: GridPoint,
-  createId: (prefix: string) => string
+  createId: (prefix: string) => string,
+  options?: InstantiateClipboardOptions
 ): InstantiatedClipboardBlock {
   const dx = snapToGrid(offset.x, GRID_STEP);
   const dy = snapToGrid(offset.y, GRID_STEP);
+  const autoRename = options?.autoRename === true;
 
-  // Collect all normalized tags currently used by coils or components on the sheet
-  const usedTags = new Set<string>();
-  const existingCoilTags = new Set<string>();
-  for (const comp of existingComponents) {
-    const norm = normalizeTag(comp.tag);
-    if (norm) {
-      usedTags.add(norm);
+  const renamedTags: Record<string, string> = {};
+  const assignedTags: (string | undefined)[] = new Array<string | undefined>(
+    payload.components.length
+  );
+
+  if (autoRename) {
+    // Collect existing tags scoped by family (matching generateNextTag rules)
+    const usedCoilTags = new Set<string>();
+    const usedContactorTags = new Set<string>();
+    const usedGeneralTags = new Set<string>();
+
+    for (const comp of existingComponents) {
+      const norm = normalizeTag(comp.tag);
+      if (!norm) {
+        continue;
+      }
       const spec = getComponentSpec(comp.type);
-      if (spec?.role.kind === 'coil') {
-        existingCoilTags.add(norm);
+      if (!spec) {
+        usedGeneralTags.add(norm);
+        continue;
+      }
+      if (isCoilMaster(comp.type)) {
+        usedCoilTags.add(norm);
+      } else if (isPowerContactorType(comp.type)) {
+        usedContactorTags.add(norm);
+      } else if (spec.role.kind !== 'slave_contact') {
+        usedGeneralTags.add(norm);
       }
     }
-  }
 
-  // Build smart rename map for coils inside the pasted block
-  const renameMap = new Map<string, string>();
-  const renamedCoilTags: Record<string, string> = {};
+    const allocateForFamily = (
+      rawTag: string,
+      familyUsed: Set<string>
+    ): string => {
+      const norm = normalizeTag(rawTag);
+      if (!norm) {
+        return rawTag;
+      }
+      if (familyUsed.has(norm)) {
+        const nextTag = allocateNextTagForExisting(rawTag, familyUsed);
+        const nextNorm = normalizeTag(nextTag);
+        if (nextNorm) {
+          familyUsed.add(nextNorm);
+        }
+        if (nextTag !== rawTag) {
+          renamedTags[rawTag] = nextTag;
+        }
+        return nextTag;
+      }
+      familyUsed.add(norm);
+      return rawTag;
+    };
 
-  for (const comp of payload.components) {
-    const spec = getComponentSpec(comp.type);
-    if (spec?.role.kind !== 'coil') {
-      continue;
+    const coilRenameMap = new Map<string, string>();
+    const thermalRenameMap = new Map<string, string>();
+
+    // Pass 1: Allocate tags for masters (coils/phase relays & thermal masters)
+    // so slave contacts in the same duplicated block can follow them.
+    for (let i = 0; i < payload.components.length; i++) {
+      const comp = payload.components[i];
+      if (!comp) {
+        continue;
+      }
+      const norm = normalizeTag(comp.tag);
+      if (isCoilMaster(comp.type)) {
+        const nextTag = allocateForFamily(comp.tag, usedCoilTags);
+        assignedTags[i] = nextTag;
+        if (norm && nextTag !== comp.tag && !coilRenameMap.has(norm)) {
+          coilRenameMap.set(norm, nextTag);
+        }
+      } else if (isThermalMaster(comp.type)) {
+        const nextTag = allocateForFamily(comp.tag, usedGeneralTags);
+        assignedTags[i] = nextTag;
+        if (norm && nextTag !== comp.tag && !thermalRenameMap.has(norm)) {
+          thermalRenameMap.set(norm, nextTag);
+        }
+      }
     }
-    const norm = normalizeTag(comp.tag);
-    if (!norm || renameMap.has(norm)) {
-      continue;
-    }
-    if (existingCoilTags.has(norm)) {
-      const nextTag = allocateNextTagForExisting(comp.tag, usedTags);
-      const nextNorm = normalizeTag(nextTag);
-      usedTags.add(nextNorm);
-      existingCoilTags.add(nextNorm);
-      renameMap.set(norm, nextTag);
-      renamedCoilTags[comp.tag] = nextTag;
-    } else {
-      usedTags.add(norm);
-      existingCoilTags.add(norm);
+
+    // Pass 2: Allocate tags for remaining components (slaves + independent devices)
+    for (let i = 0; i < payload.components.length; i++) {
+      if (assignedTags[i] !== undefined) {
+        continue;
+      }
+      const comp = payload.components[i];
+      if (!comp) {
+        continue;
+      }
+      const spec = getComponentSpec(comp.type);
+      if (!spec) {
+        assignedTags[i] = allocateForFamily(comp.tag, usedGeneralTags);
+        continue;
+      }
+
+      // Single-pole fixed supplies (`L1`, `L2`, `L3`, `N`, `PE`, `+`, `-`) never rename
+      if (FIXED_SUPPLY_TAGS.has(spec.defaultTag)) {
+        assignedTags[i] = comp.tag;
+        continue;
+      }
+
+      const norm = normalizeTag(comp.tag);
+
+      if (spec.role.kind === 'slave_contact') {
+        if (spec.role.driver === 'thermal') {
+          assignedTags[i] =
+            norm && thermalRenameMap.has(norm)
+              ? (thermalRenameMap.get(norm) ?? comp.tag)
+              : comp.tag;
+        } else if (isPowerContactorType(comp.type)) {
+          if (norm && coilRenameMap.has(norm)) {
+            const followedTag = coilRenameMap.get(norm) ?? comp.tag;
+            const followedNorm = normalizeTag(followedTag);
+            if (followedNorm) {
+              usedContactorTags.add(followedNorm);
+            }
+            assignedTags[i] = followedTag;
+          } else {
+            assignedTags[i] = allocateForFamily(comp.tag, usedContactorTags);
+          }
+        } else {
+          // Auxiliary contact (13-14, 21-22, 67-68, etc.)
+          assignedTags[i] =
+            norm && coilRenameMap.has(norm)
+              ? (coilRenameMap.get(norm) ?? comp.tag)
+              : comp.tag;
+        }
+        continue;
+      }
+
+      // All other independent components (motors, pushbuttons, protections, indicators,
+      // multipole supplies like X0, terminal blocks, power drives, resistors, etc.)
+      assignedTags[i] = allocateForFamily(comp.tag, usedGeneralTags);
     }
   }
 
   const newIds: string[] = [];
 
-  const components: ComponentInstance[] = payload.components.map((comp) => {
+  const components: ComponentInstance[] = payload.components.map((comp, i) => {
     const id = createId('cmp');
     newIds.push(id);
-    const norm = normalizeTag(comp.tag);
-    const spec = getComponentSpec(comp.type);
-    const shouldRename =
-      norm !== '' &&
-      renameMap.has(norm) &&
-      (spec?.role.kind === 'coil' || spec?.role.kind === 'slave_contact');
-    const tag = shouldRename ? (renameMap.get(norm) ?? comp.tag) : comp.tag;
+    const tag = autoRename ? (assignedTags[i] ?? comp.tag) : comp.tag;
 
     return {
       ...comp,
@@ -202,6 +326,6 @@ export function instantiateClipboardPayload(
     junctions,
     annotations,
     newIds,
-    renamedCoilTags,
+    renamedTags,
   };
 }

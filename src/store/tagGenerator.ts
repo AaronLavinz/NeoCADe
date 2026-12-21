@@ -1,7 +1,23 @@
 import { getComponentSpec } from '../model/componentSpecs';
 import type { ComponentInstance } from '../model/types';
 
-const FIXED_SUPPLY_TAGS = new Set(['L1', 'L2', 'L3', 'N', 'PE', '+', '-']);
+export const FIXED_SUPPLY_TAGS: ReadonlySet<string> = new Set([
+  'L1',
+  'L2',
+  'L3',
+  'N',
+  'PE',
+  '+',
+  '-',
+]);
+
+export function isPowerContactorType(componentType: string): boolean {
+  return (
+    componentType === 'contactor_1p' ||
+    componentType === 'contactor_3p' ||
+    componentType === 'contactor_4p'
+  );
+}
 
 export interface ParsedTag {
   readonly prefix: string;
@@ -11,7 +27,7 @@ export interface ParsedTag {
 
 export function parseNumberedTag(rawTag: string): ParsedTag | null {
   const trimmed = rawTag.trim();
-  const match = /^([-=+/]?[A-Za-z]+)(\d+)$/.exec(trimmed);
+  const match = /^([-=+/]?[A-Za-z][A-Za-z0-9_-]*?)(\d+)$/.exec(trimmed);
   if (!match || !match[1] || !match[2]) {
     return null;
   }
@@ -54,10 +70,7 @@ export function generateNextTag(
   // Slave contacts (auxiliary contacts & contactor power poles):
   // - Auxiliary contacts (13-14, 21-22, 67-68, 95-96) default to the spec defaultTag.
   // - Power contactors (`contactor_1p`, `contactor_3p`, `contactor_4p`) increment among power contactors.
-  const isPowerContactor =
-    componentType === 'contactor_1p' ||
-    componentType === 'contactor_3p' ||
-    componentType === 'contactor_4p';
+  const isPowerContactor = isPowerContactorType(componentType);
 
   if (spec.role.kind === 'slave_contact' && !isPowerContactor) {
     return defaultTag;
@@ -81,11 +94,7 @@ export function generateNextTag(
       continue;
     }
     if (isPowerContactor) {
-      const existingIsContactor =
-        existing.type === 'contactor_1p' ||
-        existing.type === 'contactor_3p' ||
-        existing.type === 'contactor_4p';
-      if (!existingIsContactor) {
+      if (!isPowerContactorType(existing.type)) {
         continue;
       }
     }

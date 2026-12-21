@@ -26,7 +26,10 @@ import {
 } from '../canvas/wiring';
 import { applyElasticMove, applyElasticRotate } from '../canvas/rubberBand';
 import { generateNextTag } from './tagGenerator';
-import { instantiateClipboardPayload } from './clipboard';
+import {
+  instantiateClipboardPayload,
+  type InstantiateClipboardOptions,
+} from './clipboard';
 
 export const MAX_UNDO_HISTORY = 100;
 
@@ -225,7 +228,11 @@ interface DocumentStoreState {
     options?: { readonly draft?: boolean; readonly cleanup?: boolean }
   ) => void;
   mirrorComponents: (ids: readonly string[]) => void;
-  pasteClipboard: (payload: ClipboardPayload, offset: GridPoint) => string[];
+  pasteClipboard: (
+    payload: ClipboardPayload,
+    offset: GridPoint,
+    options?: InstantiateClipboardOptions
+  ) => string[];
   addAnnotation: (annotation: NewGraphicAnnotation) => GraphicAnnotation;
   updateAnnotation: (id: string, patch: AnnotationPatch) => void;
   updateAnnotationsStyle: (
@@ -782,13 +789,18 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => {
       }));
     },
 
-    pasteClipboard: (payload: ClipboardPayload, offset: GridPoint) => {
+    pasteClipboard: (
+      payload: ClipboardPayload,
+      offset: GridPoint,
+      options?: InstantiateClipboardOptions
+    ) => {
       const sheet = get().getActiveSheet();
       const block = instantiateClipboardPayload(
         payload,
         sheet.components,
         offset,
-        createUniqueId
+        createUniqueId,
+        options
       );
       if (block.newIds.length === 0) {
         return [];

@@ -5,7 +5,11 @@ import {
   buildClipboardPayload,
   parseClipboardPayload,
 } from '../../src/store/clipboard';
-import { duplicateSelection } from '../../src/store/editActions';
+import {
+  copySelection,
+  duplicateSelection,
+  pasteFromClipboard,
+} from '../../src/store/editActions';
 import { getComponentSpec } from '../../src/model/componentSpecs';
 import { getComponentWorldPins, isOnGrid } from '../../src/model/grid';
 import { GRID_STEP } from '../../src/model/types';
@@ -159,7 +163,7 @@ describe('Phase 3 document editing, transactional undo/redo, and smart clipboard
     expect(dupWires).toHaveLength(originalSheet.wires.length);
     expect(dupJunctions).toHaveLength(originalSheet.junctions.length);
 
-    // Smart coil auto-renaming: duplicated coil, contact, and power contactor all become -KM2!
+    // Smart auto-renaming on Ctrl+D: coil, its slaves in the block, AND independent components increment!
     const dupCoil = dupComponents.find((c) => c.type === 'coil_contactor')!;
     const dupContact = dupComponents.find((c) => c.type === 'contact_no')!;
     const dupPower = dupComponents.find((c) => c.type === 'contactor_3p')!;
@@ -168,7 +172,7 @@ describe('Phase 3 document editing, transactional undo/redo, and smart clipboard
     expect(dupCoil.tag).toBe('-KM2');
     expect(dupContact.tag).toBe('-KM2');
     expect(dupPower.tag).toBe('-KM2');
-    expect(dupS1.tag).toBe('-S1');
+    expect(dupS1.tag).toBe('-S2');
 
     // Original block tags are untouched
     expect(nextSheet.components.find((c) => c.id === km1Coil.id)?.tag).toBe('-KM1');
@@ -204,6 +208,116 @@ describe('Phase 3 document editing, transactional undo/redo, and smart clipboard
       x: dupS1Out.x,
       y: dupS1Out.y + 20,
     });
+  });
+
+  it('copies and pastes verbatim without renaming any tags (Ctrl+C / Ctrl+V)', async () => {
+    const doc = useDocumentStore.getState();
+    const coil = doc.addComponent('coil_contactor', { x: 100, y: 100 })!;
+    const contact = doc.addComponent('contact_no', { x: 160, y: 100 })!;
+    const motor = doc.addComponent('motor_3ph_3t', { x: 220, y: 100 })!;
+    const btn = doc.addComponent('pushbutton_no', { x: 280, y: 100 })!;
+
+    useUiStore.getState().setSelectedIds([coil.id, contact.id, motor.id, btn.id]);
+    expect(copySelection()).toBe(true);
+    expect(await pasteFromClipboard()).toBe(true);
+
+    const sheet = useDocumentStore.getState().getActiveSheet();
+    const pastedIds = new Set(useUiStore.getState().selectedIds);
+    const pasted = sheet.components.filter((c) => pastedIds.has(c.id));
+
+    expect(pasted).toHaveLength(4);
+    expect(pasted.find((c) => c.type === 'coil_contactor')?.tag).toBe('-KM1');
+    expect(pasted.find((c) => c.type === 'contact_no')?.tag).toBe('-KM1');
+    expect(pasted.find((c) => c.type === 'motor_3ph_3t')?.tag).toBe('-M1');
+    expect(pasted.find((c) => c.type === 'pushbutton_no')?.tag).toBe('-S1');
+  });
+
+  it('applies family-scoped smart auto-renaming on Ctrl+D for all component types', () => {
+    const doc = useDocumentStore.getState();
+
+    // 1. Thermal relay + thermal contact duplicated together both become -F2
+    const f1 = doc.addComponent('thermal_relay_3p', { x: 100, y: 100 })!;
+    const f1Contact = doc.addComponent('contact_thermal_nc', { x: 160, y: 100 })!;
+    useUiStore.getState().setSelectedIds([f1.id, f1Contact.id]);
+    expect(duplicateSelection()).toBe(true);
+    {
+      const sheet = useDocumentStore.getState().getActiveSheet();
+      const dupIds = new Set(useUiStore.getState().selectedIds);
+      const dups = sheet.components.filter((c) => dupIds.has(c.id));
+      expect(dups.find((c) => c.type === 'thermal_relay_3p')?.tag).toBe('-F2');
+      expect(dups.find((c) => c.type === 'contact_thermal_nc')?.tag).toBe('-F2');
+    }
+
+    // 2. Motor breaker + thermal contact duplicated together both become -QM2
+    const qm1 = doc.addComponent('motor_breaker_3p', { x: 100, y: 200 })!;
+    const qm1Contact = doc.addComponent('contact_thermal_nc', { x: 160, y: 200 })!;
+    doc.updateComponent(qm1Contact.id, { tag: '-QM1' });
+    useUiStore.getState().setSelectedIds([qm1.id, qm1Contact.id]);
+    expect(duplicateSelection()).toBe(true);
+    {
+      const sheet = useDocumentStore.getState().getActiveSheet();
+      const dupIds = new Set(useUiStore.getState().selectedIds);
+      const dups = sheet.components.filter((c) => dupIds.has(c.id));
+      expect(dups.find((c) => c.type === 'motor_breaker_3p')?.tag).toBe('-QM2');
+      expect(dups.find((c) => c.type === 'contact_thermal_nc')?.tag).toBe('-QM2');
+    }
+
+    // 3. Standalone auxiliary contact keeps its tag; standalone power contactor scopes to contactor family
+    doc.addComponent('coil_contactor', { x: 300, y: 100 }); // -KM1
+    doc.addComponent('coil_contactor', { x: 340, y: 100 }); // -KM2
+    const km1Power = doc.addComponent('contactor_3p', { x: 300, y: 200 })!; // -KM1
+    const km1Aux = doc.addComponent('contact_no', { x: 360, y: 200 })!; // -KM1
+
+    useUiStore.getState().setSelectedIds([km1Power.id]);
+    expect(duplicateSelection()).toBe(true);
+    {
+      const sheet = useDocumentStore.getState().getActiveSheet();
+      const dupId = useUiStore.getState().selectedIds[0]!;
+      // Even though coils -KM1 and -KM2 exist, standalone power contactor gets -KM2 (matching coil -KM2)
+      expect(sheet.components.find((c) => c.id === dupId)?.tag).toBe('-KM2');
+    }
+
+    useUiStore.getState().setSelectedIds([km1Aux.id]);
+    expect(duplicateSelection()).toBe(true);
+    {
+      const sheet = useDocumentStore.getState().getActiveSheet();
+      const dupId = useUiStore.getState().selectedIds[0]!;
+      expect(sheet.components.find((c) => c.id === dupId)?.tag).toBe('-KM1');
+    }
+
+    // 4. Single-pole supplies stay fixed; multipole supply X0 increments to X1
+    const l1 = doc.addComponent('supply_l1', { x: 40, y: 40 })!;
+    const x0 = doc.addComponent('supply_3ph', { x: 100, y: 40 })!;
+    useUiStore.getState().setSelectedIds([l1.id, x0.id]);
+    expect(duplicateSelection()).toBe(true);
+    {
+      const sheet = useDocumentStore.getState().getActiveSheet();
+      const dupIds = new Set(useUiStore.getState().selectedIds);
+      const dups = sheet.components.filter((c) => dupIds.has(c.id));
+      expect(dups.find((c) => c.type === 'supply_l1')?.tag).toBe('L1');
+      expect(dups.find((c) => c.type === 'supply_3ph')?.tag).toBe('X1');
+    }
+
+    // 5. Gap filling (-S1 & -S3 -> -S2), custom numbered prefix (BOMBA1 -> BOMBA2), and non-numbered tag (BOMBA -> BOMBA)
+    const s1 = doc.addComponent('pushbutton_no', { x: 40, y: 300 })!;
+    const s3 = doc.addComponent('pushbutton_no', { x: 80, y: 300 })!;
+    doc.updateComponent(s3.id, { tag: '-S3' });
+    const mCustomNum = doc.addComponent('motor_3ph_3t', { x: 140, y: 300 })!;
+    doc.updateComponent(mCustomNum.id, { tag: 'BOMBA1' });
+    const mCustomPlain = doc.addComponent('motor_3ph_3t', { x: 220, y: 300 })!;
+    doc.updateComponent(mCustomPlain.id, { tag: 'BOMBA' });
+
+    useUiStore.getState().setSelectedIds([s1.id, mCustomNum.id, mCustomPlain.id]);
+    expect(duplicateSelection()).toBe(true);
+    {
+      const sheet = useDocumentStore.getState().getActiveSheet();
+      const dupIds = new Set(useUiStore.getState().selectedIds);
+      const dups = sheet.components.filter((c) => dupIds.has(c.id));
+      expect(dups.find((c) => c.type === 'pushbutton_no')?.tag).toBe('-S2');
+      const dupMotors = dups.filter((c) => c.type === 'motor_3ph_3t').map((c) => c.tag);
+      expect(dupMotors).toContain('BOMBA2');
+      expect(dupMotors).toContain('BOMBA');
+    }
   });
 
   it('auto-increments IEC tags on placement and preserves fixed supply labels', () => {

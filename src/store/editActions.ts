@@ -116,7 +116,9 @@ export async function pasteFromClipboard(): Promise<boolean> {
     }
   }
 
-  const newIds = useDocumentStore.getState().pasteClipboard(payload, offset);
+  const newIds = useDocumentStore
+    .getState()
+    .pasteClipboard(payload, offset, { autoRename: false });
   if (newIds.length === 0) {
     return false;
   }
@@ -135,7 +137,11 @@ export function duplicateSelection(): boolean {
   const payload = buildClipboardPayload(sheet, new Set(ui.selectedIds));
   const newIds = useDocumentStore
     .getState()
-    .pasteClipboard(payload, { x: GRID_STEP * 2, y: GRID_STEP * 2 });
+    .pasteClipboard(
+      payload,
+      { x: GRID_STEP * 2, y: GRID_STEP * 2 },
+      { autoRename: true }
+    );
   if (newIds.length === 0) {
     return false;
   }
