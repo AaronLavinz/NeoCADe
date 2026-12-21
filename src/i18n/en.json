@@ -16,8 +16,8 @@
   },
   "menuItems": {
     "newSheet": "New schematic",
-    "openFile": "Open .ncade...",
-    "saveFile": "Save .ncade",
+    "openFile": "Open .ncad...",
+    "saveFile": "Save .ncad",
     "loadSampleDirect": "Example 01: Direct-on-line starter",
     "loadSampleReversing": "Example 02: Reversing starter",
     "loadSampleStarDelta": "Example 03: Star-Delta starter",

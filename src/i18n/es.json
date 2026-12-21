@@ -16,8 +16,8 @@
   },
   "menuItems": {
     "newSheet": "Nuevo esquema",
-    "openFile": "Abrir .ncade...",
-    "saveFile": "Guardar .ncade",
+    "openFile": "Abrir .ncad...",
+    "saveFile": "Guardar .ncad",
     "loadSampleDirect": "Ejemplo 01: Arranque directo",
     "loadSampleReversing": "Ejemplo 02: Inversión de giro",
     "loadSampleStarDelta": "Ejemplo 03: Estrella-Triángulo",

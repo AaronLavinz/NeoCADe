@@ -78,25 +78,25 @@ function isAbortError(error: unknown): boolean {
 function normalizeFileName(name: string): string {
   const trimmed = name.trim();
   if (!trimmed) {
-    return 'esquema.ncade';
+    return 'esquema.ncad';
   }
-  if (trimmed.toLowerCase().endsWith('.ncade')) {
+  if (trimmed.toLowerCase().endsWith('.ncad')) {
     return trimmed;
   }
   if (trimmed.toLowerCase().endsWith('.neocade.json')) {
-    return `${trimmed.slice(0, -'.neocade.json'.length)}.ncade`;
+    return `${trimmed.slice(0, -'.neocade.json'.length)}.ncad`;
   }
   if (trimmed.toLowerCase().endsWith('.json')) {
-    return `${trimmed.slice(0, -'.json'.length)}.ncade`;
+    return `${trimmed.slice(0, -'.json'.length)}.ncad`;
   }
-  return `${trimmed}.ncade`;
+  return `${trimmed}.ncad`;
 }
 
 function openViaFileInput(): Promise<OpenedDocumentFile | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.ncade,.neocade.json,.json,application/json';
+    input.accept = '.ncad,.neocade.json,.json,application/json';
     input.style.display = 'none';
 
     let settled = false;
@@ -144,15 +144,15 @@ function saveViaDownloadBlob(rawJson: string, suggestedName: string): SavedDocum
 
 const NEOCADE_OPEN_PICKER_TYPES: readonly FilePickerAcceptType[] = [
   {
-    description: 'NeoCADe Schematic (.ncade)',
-    accept: { 'application/vnd.neocade+json': ['.ncade', '.json'] },
+    description: 'NeoCADe Schematic (.ncad)',
+    accept: { 'application/vnd.neocade+json': ['.ncad', '.json'] },
   },
 ];
 
 const NEOCADE_SAVE_PICKER_TYPES: readonly FilePickerAcceptType[] = [
   {
-    description: 'NeoCADe Schematic (.ncade)',
-    accept: { 'application/vnd.neocade+json': ['.ncade'] },
+    description: 'NeoCADe Schematic (.ncad)',
+    accept: { 'application/vnd.neocade+json': ['.ncad'] },
   },
 ];
 

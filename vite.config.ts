@@ -52,7 +52,7 @@ export default defineConfig({
           {
             action: './',
             accept: {
-              'application/vnd.neocade+json': ['.ncade'],
+              'application/vnd.neocade+json': ['.ncad'],
               'application/x-cadesimu': ['.cad'],
             },
           },

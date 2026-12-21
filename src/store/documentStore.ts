@@ -67,7 +67,7 @@ function createEmptyDocument(): NeoCadeDocument {
           firm: '',
           entity: 'NeoCADe',
           title: 'Esquema sin título',
-          fileName: 'esquema.ncade',
+          fileName: 'esquema.ncad',
           sheetNumber: '1 de 1',
         },
         components: [],
