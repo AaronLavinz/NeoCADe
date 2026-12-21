@@ -119,7 +119,7 @@ export async function saveDocumentAction(
   const ui = useUiStore.getState();
   const docStore = useDocumentStore.getState();
   const sheet = docStore.getActiveSheet();
-  const suggestedName = sheet.titleBlock.fileName || 'esquema.neocade.json';
+  const suggestedName = sheet.titleBlock.fileName || 'esquema.ncade';
   const rawJson = serializeNeoCadeJson(docStore.document);
 
   const saved = await adapter.saveDocument(rawJson, suggestedName, activeFileHandle);

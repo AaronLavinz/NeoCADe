@@ -78,19 +78,25 @@ function isAbortError(error: unknown): boolean {
 function normalizeFileName(name: string): string {
   const trimmed = name.trim();
   if (!trimmed) {
-    return 'esquema.neocade.json';
+    return 'esquema.ncade';
   }
-  if (trimmed.toLowerCase().endsWith('.neocade.json') || trimmed.toLowerCase().endsWith('.json')) {
+  if (trimmed.toLowerCase().endsWith('.ncade')) {
     return trimmed;
   }
-  return `${trimmed}.neocade.json`;
+  if (trimmed.toLowerCase().endsWith('.neocade.json')) {
+    return `${trimmed.slice(0, -'.neocade.json'.length)}.ncade`;
+  }
+  if (trimmed.toLowerCase().endsWith('.json')) {
+    return `${trimmed.slice(0, -'.json'.length)}.ncade`;
+  }
+  return `${trimmed}.ncade`;
 }
 
 function openViaFileInput(): Promise<OpenedDocumentFile | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.neocade.json,.json,application/json';
+    input.accept = '.ncade,.neocade.json,.json,application/json';
     input.style.display = 'none';
 
     let settled = false;
@@ -136,10 +142,17 @@ function saveViaDownloadBlob(rawJson: string, suggestedName: string): SavedDocum
   return { fileName };
 }
 
-const NEOCADE_PICKER_TYPES: readonly FilePickerAcceptType[] = [
+const NEOCADE_OPEN_PICKER_TYPES: readonly FilePickerAcceptType[] = [
   {
-    description: 'NeoCADe Schematic (.neocade.json)',
-    accept: { 'application/json': ['.neocade.json', '.json'] },
+    description: 'NeoCADe Schematic (.ncade)',
+    accept: { 'application/vnd.neocade+json': ['.ncade', '.json'] },
+  },
+];
+
+const NEOCADE_SAVE_PICKER_TYPES: readonly FilePickerAcceptType[] = [
+  {
+    description: 'NeoCADe Schematic (.ncade)',
+    accept: { 'application/vnd.neocade+json': ['.ncade'] },
   },
 ];
 
@@ -150,7 +163,7 @@ export const webFileAdapter: FileStorageAdapter = {
       try {
         const handles = await win.showOpenFilePicker({
           multiple: false,
-          types: NEOCADE_PICKER_TYPES,
+          types: NEOCADE_OPEN_PICKER_TYPES,
         });
         const handle = handles[0];
         if (!handle) {
@@ -195,7 +208,7 @@ export const webFileAdapter: FileStorageAdapter = {
       try {
         const handle = await win.showSaveFilePicker({
           suggestedName: fileName,
-          types: NEOCADE_PICKER_TYPES,
+          types: NEOCADE_SAVE_PICKER_TYPES,
         });
         const writable = await handle.createWritable();
         await writable.write(rawJson);

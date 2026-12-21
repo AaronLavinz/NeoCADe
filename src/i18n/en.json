@@ -16,8 +16,8 @@
   },
   "menuItems": {
     "newSheet": "New schematic",
-    "openFile": "Open .neocade.json...",
-    "saveFile": "Save .neocade.json",
+    "openFile": "Open .ncade...",
+    "saveFile": "Save .ncade",
     "loadSampleDirect": "Example 01: Direct-on-line starter",
     "loadSampleReversing": "Example 02: Reversing starter",
     "loadSampleStarDelta": "Example 03: Star-Delta starter",

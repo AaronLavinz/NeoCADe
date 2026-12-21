@@ -46,7 +46,7 @@ export const TitleBlockSchema = z.object({
   firm: z.string().max(80).default(''),
   entity: z.string().max(120).default(''),
   title: z.string().max(160).default('Esquema sin título'),
-  fileName: z.string().max(120).default('esquema.neocade.json'),
+  fileName: z.string().max(120).default('esquema.ncade'),
   sheetNumber: z.string().max(24).default('1 de 1'),
 });
 

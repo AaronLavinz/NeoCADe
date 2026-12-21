@@ -16,8 +16,8 @@
   },
   "menuItems": {
     "newSheet": "Nuevo esquema",
-    "openFile": "Abrir .neocade.json...",
-    "saveFile": "Guardar .neocade.json",
+    "openFile": "Abrir .ncade...",
+    "saveFile": "Guardar .ncade",
     "loadSampleDirect": "Ejemplo 01: Arranque directo",
     "loadSampleReversing": "Ejemplo 02: Inversión de giro",
     "loadSampleStarDelta": "Ejemplo 03: Estrella-Triángulo",

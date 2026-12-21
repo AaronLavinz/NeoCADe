@@ -4,6 +4,7 @@ import type { SheetFormat } from '../model/types';
 function stripBaseExtension(fileName: string): string {
   const cleaned = fileName.trim() || 'esquema';
   return cleaned
+    .replace(/\.ncade$/i, '')
     .replace(/\.neocade\.json$/i, '')
     .replace(/\.json$/i, '')
     .replace(/\.svg$/i, '')

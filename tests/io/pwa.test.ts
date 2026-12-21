@@ -79,33 +79,33 @@ describe('PWA integration (shortcuts and file handlers)', () => {
     expect(consumer).not.toBeNull();
 
     const fakeHandle: LaunchFileHandleLike = {
-      name: 'motor.neocade.json',
-      getFile: async () => ({ name: 'motor.neocade.json', text: async () => '{}' }),
+      name: 'motor.ncade',
+      getFile: async () => ({ name: 'motor.ncade', text: async () => '{}' }),
     };
     consumer!({ files: [fakeHandle] });
     consumer!({ targetURL: 'https://neocade.lavinz.net/?action=new' });
     consumer!({ targetURL: 'https://neocade.lavinz.net/?action=share' });
 
-    expect(receivedFiles).toEqual(['motor.neocade.json']);
+    expect(receivedFiles).toEqual(['motor.ncade']);
     expect(receivedActions).toEqual([null, 'new', 'share']);
   });
 
-  it('opens a valid .neocade.json file handle and informs clearly for .cad files', async () => {
+  it('opens a valid .ncade file handle and informs clearly for .cad files', async () => {
     useDocumentStore.getState().newDocument();
     const doc = structuredClone(useDocumentStore.getState().document);
     doc.sheets[0]!.titleBlock.title = 'Launched Circuit';
     const rawJson = serializeNeoCadeJson(doc);
 
-    const jsonHandle: LaunchFileHandleLike = {
-      name: 'launched.neocade.json',
-      getFile: async () => ({ name: 'launched.neocade.json', text: async () => rawJson }),
+    const ncadeHandle: LaunchFileHandleLike = {
+      name: 'launched.ncade',
+      getFile: async () => ({ name: 'launched.ncade', text: async () => rawJson }),
     };
 
-    const openedJson = await openDocumentFromFileHandle(jsonHandle);
-    expect(openedJson).toBe(true);
+    const openedNcade = await openDocumentFromFileHandle(ncadeHandle);
+    expect(openedNcade).toBe(true);
     expect(useDocumentStore.getState().getActiveSheet().titleBlock.title).toBe('Launched Circuit');
     expect(useDocumentStore.getState().getActiveSheet().titleBlock.fileName).toBe(
-      'launched.neocade.json'
+      'launched.ncade'
     );
 
     const cadHandle: LaunchFileHandleLike = {
