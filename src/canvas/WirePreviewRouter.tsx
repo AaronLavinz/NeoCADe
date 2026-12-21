@@ -66,7 +66,7 @@ export const WirePreviewRouter = memo(function WirePreviewRouter({
   snappedPin,
   snappedWire = null,
   marquee,
-  strokeWeight = 'normal',
+  strokeWeight = 'thin',
 }: WirePreviewRouterProps) {
   const { strokeScale, junctionRadius } = getStrokeWeightConfig(strokeWeight);
   const ghostEntry =

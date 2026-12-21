@@ -48,7 +48,7 @@ function createEmptyDocument(): NeoCadeDocument {
     format: 'neocade',
     app: 'NeoCADe',
     schemaVersion: '1.0.0',
-    strokeWeight: 'normal',
+    strokeWeight: 'thin',
     metadata: {
       id: '00000000-0000-4000-8000-000000000001',
       createdAt: now,

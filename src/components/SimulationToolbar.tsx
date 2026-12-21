@@ -8,7 +8,6 @@ import {
 } from '../store/simulationStore';
 import { useUiStore } from '../store/uiStore';
 import { ModeToggle } from './ModeToggle';
-import { StrokeWeightControl } from './StrokeWeightControl';
 
 interface SimBtnProps {
   readonly title: string;
@@ -216,7 +215,6 @@ export function SimulationToolbar() {
           <circle cx={13} cy={13} r={1.1} />
         </svg>
       </SimBtn>
-      <StrokeWeightControl variant={isPaused ? 'sim-paused' : 'sim'} />
 
       <Divider paused={isPaused} />
 

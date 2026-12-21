@@ -10,18 +10,22 @@ import { useDocumentStore } from '../../src/store/documentStore';
 import { decodeCircuitFromHash, encodeCircuitToHash } from '../../src/io/urlCodec';
 
 describe('Document-wide strokeWeight', () => {
-  it('defines monotonically increasing stroke configs for thin < normal < thick', () => {
+  it('defines monotonically increasing stroke configs for extra_thin < thin < normal < thick', () => {
+    const extraThin = getStrokeWeightConfig('extra_thin');
     const thin = getStrokeWeightConfig('thin');
     const normal = getStrokeWeightConfig('normal');
     const thick = getStrokeWeightConfig('thick');
 
+    expect(extraThin.strokeScale).toBeLessThan(thin.strokeScale);
     expect(thin.strokeScale).toBeLessThan(normal.strokeScale);
     expect(normal.strokeScale).toBe(1);
     expect(thick.strokeScale).toBeGreaterThan(normal.strokeScale);
 
+    expect(extraThin.junctionRadius).toBeLessThan(thin.junctionRadius);
     expect(thin.junctionRadius).toBeLessThan(normal.junctionRadius);
     expect(thick.junctionRadius).toBeGreaterThan(normal.junctionRadius);
 
+    expect(extraThin.pinRadius).toBeLessThan(thin.pinRadius);
     expect(thin.pinRadius).toBeLessThan(normal.pinRadius);
     expect(thick.pinRadius).toBeGreaterThan(normal.pinRadius);
   });
@@ -62,7 +66,7 @@ describe('Document-wide strokeWeight', () => {
     }
   });
 
-  it('defaults strokeWeight to normal in NeoCadeDocumentSchema and validates all 3 levels', () => {
+  it('defaults strokeWeight to thin in NeoCadeDocumentSchema and validates all 4 levels', () => {
     const base = {
       format: 'neocade',
       app: 'NeoCADe',
@@ -88,11 +92,14 @@ describe('Document-wide strokeWeight', () => {
     };
 
     const parsedDefault = NeoCadeDocumentSchema.parse(base);
-    expect(parsedDefault.strokeWeight).toBe('normal');
+    expect(parsedDefault.strokeWeight).toBe('thin');
 
     expect(
-      NeoCadeDocumentSchema.parse({ ...base, strokeWeight: 'thin' }).strokeWeight
-    ).toBe('thin');
+      NeoCadeDocumentSchema.parse({ ...base, strokeWeight: 'extra_thin' }).strokeWeight
+    ).toBe('extra_thin');
+    expect(
+      NeoCadeDocumentSchema.parse({ ...base, strokeWeight: 'normal' }).strokeWeight
+    ).toBe('normal');
     expect(
       NeoCadeDocumentSchema.parse({ ...base, strokeWeight: 'thick' }).strokeWeight
     ).toBe('thick');
@@ -104,24 +111,24 @@ describe('Document-wide strokeWeight', () => {
   it('updates document strokeWeight in documentStore with undo/redo and URL round-trip', async () => {
     const store = useDocumentStore.getState();
     store.newDocument();
-    expect(useDocumentStore.getState().document.strokeWeight).toBe('normal');
-
-    useDocumentStore.getState().setStrokeWeight('thin');
     expect(useDocumentStore.getState().document.strokeWeight).toBe('thin');
+
+    useDocumentStore.getState().setStrokeWeight('extra_thin');
+    expect(useDocumentStore.getState().document.strokeWeight).toBe('extra_thin');
 
     // URL codec preserves document strokeWeight
     const hash = await encodeCircuitToHash(useDocumentStore.getState().document);
     const decoded = await decodeCircuitFromHash(hash);
     expect(decoded.ok).toBe(true);
     if (decoded.ok) {
-      expect(decoded.document.strokeWeight).toBe('thin');
+      expect(decoded.document.strokeWeight).toBe('extra_thin');
     }
 
     // Undo / Redo restores strokeWeight cleanly
     useDocumentStore.getState().undo();
-    expect(useDocumentStore.getState().document.strokeWeight).toBe('normal');
+    expect(useDocumentStore.getState().document.strokeWeight).toBe('thin');
 
     useDocumentStore.getState().redo();
-    expect(useDocumentStore.getState().document.strokeWeight).toBe('thin');
+    expect(useDocumentStore.getState().document.strokeWeight).toBe('extra_thin');
   });
 });

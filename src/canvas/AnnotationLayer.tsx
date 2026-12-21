@@ -14,7 +14,7 @@ export const AnnotationLayer = memo(function AnnotationLayer({
   annotations,
   selectedIds = [],
   simActive = false,
-  strokeWeight = 'normal',
+  strokeWeight = 'thin',
 }: AnnotationLayerProps) {
   const selectedSet = new Set(selectedIds);
   const { strokeScale } = getStrokeWeightConfig(strokeWeight);

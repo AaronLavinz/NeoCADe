@@ -93,7 +93,7 @@ export const WireLayer = memo(function WireLayer({
   onExtendEndpoint,
   simActive = false,
   simSnapshot = null,
-  strokeWeight = 'normal',
+  strokeWeight = 'thin',
 }: WireLayerProps) {
   const selectedSet = new Set(selectedIds);
   const { strokeScale, junctionRadius } = getStrokeWeightConfig(strokeWeight);

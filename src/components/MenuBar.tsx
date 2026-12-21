@@ -155,6 +155,7 @@ export function MenuBar() {
       { kind: 'item', label: t('menuItems.toggleGrid'), checked: sheet?.showGrid ?? true, onClick: () => runAndClose(() => toggleGrid()) },
       { kind: 'item', label: t('menuItems.toggleCrossRefs'), checked: showCrossReferences, onClick: () => runAndClose(() => toggleCrossReferences()) },
       { kind: 'separator' },
+      { kind: 'item', label: t('menuItems.strokeWeightExtraThin'), checked: strokeWeight === 'extra_thin', onClick: () => runAndClose(() => setStrokeWeight('extra_thin')) },
       { kind: 'item', label: t('menuItems.strokeWeightThin'), checked: strokeWeight === 'thin', onClick: () => runAndClose(() => setStrokeWeight('thin')) },
       { kind: 'item', label: t('menuItems.strokeWeightNormal'), checked: strokeWeight === 'normal', onClick: () => runAndClose(() => setStrokeWeight('normal')) },
       { kind: 'item', label: t('menuItems.strokeWeightThick'), checked: strokeWeight === 'thick', onClick: () => runAndClose(() => setStrokeWeight('thick')) },

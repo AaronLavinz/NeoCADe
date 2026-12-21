@@ -1,7 +1,12 @@
 import { cloneElement, isValidElement, type ReactNode } from 'react';
 import type { StrokeWeight } from '../model/types';
 
-export const STROKE_WEIGHTS: readonly StrokeWeight[] = ['thin', 'normal', 'thick'];
+export const STROKE_WEIGHTS: readonly StrokeWeight[] = [
+  'extra_thin',
+  'thin',
+  'normal',
+  'thick',
+];
 
 export interface StrokeWeightConfig {
   /** Multiplier applied to wires, IEC symbols, sheet frame lines, and graphic shapes. */
@@ -13,6 +18,11 @@ export interface StrokeWeightConfig {
 }
 
 export const STROKE_WEIGHT_CONFIG: Readonly<Record<StrokeWeight, StrokeWeightConfig>> = {
+  extra_thin: {
+    strokeScale: 0.4,
+    junctionRadius: 1.5,
+    pinRadius: 0.8,
+  },
   thin: {
     strokeScale: 0.62,
     junctionRadius: 1.9,

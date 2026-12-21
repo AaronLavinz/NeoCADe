@@ -271,6 +271,7 @@ export const SheetFormatSchema = z.enum([
 ]);
 
 export const StrokeWeightSchema = z.enum([
+  'extra_thin',
   'thin',
   'normal',
   'thick',
@@ -376,7 +377,7 @@ export const NeoCadeDocumentSchema = z.object({
   format: z.literal('neocade'),
   app: z.literal('NeoCADe').default('NeoCADe'),
   schemaVersion: z.literal('1.0.0'),
-  strokeWeight: StrokeWeightSchema.default('normal'),
+  strokeWeight: StrokeWeightSchema.default('thin'),
   metadata: z.object({
     id: z.string().uuid(),
     createdAt: z.string().datetime(),

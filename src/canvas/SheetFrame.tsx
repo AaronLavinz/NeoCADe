@@ -26,7 +26,7 @@ export const SheetFrame = memo(function SheetFrame({
   titleBlock,
   readOnly,
   onEditTitleBlock,
-  strokeWeight = 'normal',
+  strokeWeight = 'thin',
 }: SheetFrameProps) {
   const { t } = useTranslation();
   const { strokeScale } = getStrokeWeightConfig(strokeWeight);
