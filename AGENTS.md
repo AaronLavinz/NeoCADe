@@ -32,6 +32,6 @@ npm run build
 ```
 
 ## 5. Disciplina de Git
-- Hacer **siempre y automáticamente** commits **limpios, atómicos y descriptivos** (formato Conventional Commits: `feat(engine): ...`, `fix(canvas): ...`, `test(circuits): ...`, `docs: ...`) al completar cada fase o cambio verificado, **sin pedir confirmación ni esperar a que el usuario lo solicite**.
+- **No hacer commits automáticos.** Al completar cada fase o cambio verificado, **dejar al usuario el comando `git add ... && git commit -m "..."` listo para copiar y pegar**, usando commits **limpios, atómicos y descriptivos** (formato Conventional Commits: `feat(engine): ...`, `fix(canvas): ...`, `test(circuits): ...`, `docs: ...`), para que el usuario decida si comitear o no.
 - **No mezclar nunca** refactorizaciones grandes con nuevas funcionalidades en el mismo commit.
 - No subir artefactos generados (`dist/`, `node_modules/`, `coverage/`, `src-tauri/target/`).
