@@ -52,21 +52,27 @@ describe('PWA integration (shortcuts and file handlers)', () => {
     expect(consumePwaShortcutAction()).toBeNull();
   });
 
-  it('registers launchQueue consumer and delivers launched file handles', () => {
-    let consumer: ((params: { files?: readonly LaunchFileHandleLike[] }) => void) | null = null;
+  it('registers launchQueue consumer and delivers both files and focus-existing shortcut actions', () => {
+    let consumer:
+      | ((params: { targetURL?: string; files?: readonly LaunchFileHandleLike[] }) => void)
+      | null = null;
     vi.stubGlobal('window', {
       launchQueue: {
-        setConsumer(fn: (params: { files?: readonly LaunchFileHandleLike[] }) => void) {
+        setConsumer(
+          fn: (params: { targetURL?: string; files?: readonly LaunchFileHandleLike[] }) => void
+        ) {
           consumer = fn;
         },
       },
     });
 
-    const received: string[] = [];
-    const registered = registerLaunchQueueHandler((files) => {
+    const receivedFiles: string[] = [];
+    const receivedActions: Array<string | null> = [];
+    const registered = registerLaunchQueueHandler(({ files, action }) => {
       for (const f of files) {
-        received.push(f.name);
+        receivedFiles.push(f.name);
       }
+      receivedActions.push(action);
     });
 
     expect(registered).toBe(true);
@@ -77,7 +83,11 @@ describe('PWA integration (shortcuts and file handlers)', () => {
       getFile: async () => ({ name: 'motor.neocade.json', text: async () => '{}' }),
     };
     consumer!({ files: [fakeHandle] });
-    expect(received).toEqual(['motor.neocade.json']);
+    consumer!({ targetURL: 'https://neocade.lavinz.net/?action=new' });
+    consumer!({ targetURL: 'https://neocade.lavinz.net/?action=share' });
+
+    expect(receivedFiles).toEqual(['motor.neocade.json']);
+    expect(receivedActions).toEqual([null, 'new', 'share']);
   });
 
   it('opens a valid .neocade.json file handle and informs clearly for .cad files', async () => {

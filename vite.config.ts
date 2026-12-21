@@ -14,7 +14,7 @@ export default defineConfig({
         id: './',
         name: 'NeoCADe',
         short_name: 'NeoCADe',
-        description: '',
+        description: 'CAD y simulador electrotécnico',
         theme_color: '#18181B',
         background_color: '#F4F4F5',
         display: 'standalone',
@@ -45,11 +45,15 @@ export default defineConfig({
             type: 'image/svg+xml',
           },
         ],
+        launch_handler: {
+          client_mode: ['focus-existing', 'auto'],
+        },
         file_handlers: [
           {
             action: './',
             accept: {
-              'application/vnd.neocade+json': ['.neocade.json'],
+              'application/json': ['.json'],
+              'application/vnd.neocade': ['.neocade'],
               'application/x-cadesimu': ['.cad'],
             },
           },

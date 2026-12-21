@@ -33,6 +33,7 @@ interface LaunchQueueLike {
 
 interface WindowWithPwaApis extends Window {
   readonly launchQueue?: LaunchQueueLike;
+  __neocadeDeferredPrompt?: BeforeInstallPromptEvent | null;
 }
 
 interface NavigatorWithStandalone extends Navigator {
@@ -46,6 +47,11 @@ export interface PwaInstallSnapshot {
 }
 
 export type PwaShortcutAction = 'new' | 'share';
+
+export interface PwaLaunchEvent {
+  readonly files: readonly LaunchFileHandleLike[];
+  readonly action: PwaShortcutAction | null;
+}
 
 let deferredPrompt: BeforeInstallPromptEvent | null = null;
 let installedInSession = false;
@@ -99,16 +105,24 @@ export function initPwaInstallListener(): void {
     return;
   }
   initialized = true;
+
+  const win = window as WindowWithPwaApis;
+  if (win.__neocadeDeferredPrompt) {
+    deferredPrompt = win.__neocadeDeferredPrompt;
+    win.__neocadeDeferredPrompt = null;
+  }
   updateSnapshot();
 
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     deferredPrompt = event as BeforeInstallPromptEvent;
+    win.__neocadeDeferredPrompt = null;
     updateSnapshot();
   });
 
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
+    win.__neocadeDeferredPrompt = null;
     installedInSession = true;
     updateSnapshot();
   });
@@ -153,12 +167,22 @@ export async function promptPwaInstall(): Promise<'accepted' | 'dismissed' | 'un
   }
 }
 
+export function parsePwaShortcutActionFromUrl(targetUrl: string): PwaShortcutAction | null {
+  try {
+    const parsed = new URL(targetUrl, 'http://localhost');
+    const raw = parsed.searchParams.get('action');
+    return raw === 'new' || raw === 'share' ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Registers a consumer for OS file launches (`file_handlers` in manifest).
- * Returns true if `window.launchQueue` is supported by the current browser.
+ * Registers a consumer for OS file launches (`file_handlers`) and
+ * existing-window shortcut launches (`launch_handler: focus-existing`).
  */
 export function registerLaunchQueueHandler(
-  onFiles: (files: readonly LaunchFileHandleLike[]) => void | Promise<void>
+  onLaunch: (event: PwaLaunchEvent) => void | Promise<void>
 ): boolean {
   if (typeof window === 'undefined') {
     return false;
@@ -168,9 +192,12 @@ export function registerLaunchQueueHandler(
     return false;
   }
   win.launchQueue.setConsumer((launchParams) => {
-    const files = launchParams.files;
-    if (files && files.length > 0) {
-      void onFiles(files);
+    const files = launchParams.files ?? [];
+    const action = launchParams.targetURL
+      ? parsePwaShortcutActionFromUrl(launchParams.targetURL)
+      : null;
+    if (files.length > 0 || action !== null) {
+      void onLaunch({ files, action });
     }
   });
   return true;

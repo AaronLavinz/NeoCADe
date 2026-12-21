@@ -124,18 +124,47 @@ export function App() {
     return () => cancelAnimationFrame(frameId);
   }, [simActive]);
 
-  // Initial document bootstrap: OS launchQueue file > URL #circuit=... > PWA shortcut > local autosave recovery
+  // Initial document bootstrap: OS launchQueue (files & focus-existing shortcuts) > URL #circuit=... > PWA shortcut > local autosave recovery
   useEffect(() => {
     let cancelled = false;
-    let launchedFromFile = false;
+    const launchState: {
+      launchedFromFile: boolean;
+      initialShortcutHandled: 'new' | 'share' | null;
+      bootstrapDone: boolean;
+    } = {
+      launchedFromFile: false,
+      initialShortcutHandled: null,
+      bootstrapDone: false,
+    };
 
-    registerLaunchQueueHandler(async (files) => {
-      const firstHandle = files[0];
-      if (!firstHandle || cancelled) {
+    const applyShortcutAction = (action: 'new' | 'share') => {
+      if (action === 'new') {
+        createNewDocumentAction();
+      } else {
+        useUiStore.getState().setShareModalOpen(true);
+      }
+    };
+
+    registerLaunchQueueHandler(async ({ files, action }) => {
+      if (cancelled) {
         return;
       }
-      launchedFromFile = true;
-      await openDocumentFromFileHandle(firstHandle);
+      const firstHandle = files[0];
+      if (firstHandle) {
+        launchState.launchedFromFile = true;
+        await openDocumentFromFileHandle(firstHandle);
+        return;
+      }
+      if (action) {
+        // Avoid double-running when cold-start bootstrap already consumed the same URL action
+        if (!launchState.bootstrapDone && launchState.initialShortcutHandled === action) {
+          return;
+        }
+        if (!launchState.bootstrapDone) {
+          launchState.initialShortcutHandled = action;
+        }
+        applyShortcutAction(action);
+      }
     });
 
     const loadFromHash = async (hash: string): Promise<boolean> => {
@@ -163,16 +192,27 @@ export function App() {
       return true;
     };
 
+    const hasPendingNewShortcut = (): boolean =>
+      launchState.initialShortcutHandled === 'new';
+
     const bootstrap = async () => {
       const shortcutAction = consumePwaShortcutAction();
+      if (shortcutAction) {
+        launchState.initialShortcutHandled = shortcutAction;
+      }
       const loadedHash = await loadFromHash(window.location.hash);
 
-      if (!loadedHash && !launchedFromFile) {
-        if (shortcutAction === 'new') {
+      if (!loadedHash && !launchState.launchedFromFile) {
+        if (shortcutAction === 'new' || hasPendingNewShortcut()) {
           createNewDocumentAction();
         } else {
           const record = await loadAutosave();
-          if (!cancelled && !launchedFromFile && record) {
+          if (
+            !cancelled &&
+            !launchState.launchedFromFile &&
+            !hasPendingNewShortcut() &&
+            record
+          ) {
             useDocumentStore.getState().loadDocument(record.document);
             const ui = useUiStore.getState();
             ui.requestFitToSheet();
@@ -186,6 +226,7 @@ export function App() {
       }
 
       if (!cancelled) {
+        launchState.bootstrapDone = true;
         autosaveReadyRef.current = true;
       }
     };
