@@ -12,10 +12,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       manifest: {
         id: './',
-        name: 'NeoCADe — Simulador Electrotécnico',
+        name: 'NeoCADe',
         short_name: 'NeoCADe',
-        description:
-          'Clon moderno, rápido y 100 % offline de CADe_SIMU para diseño y simulación electrotécnica IEC 60617.',
+        description: '',
         theme_color: '#18181B',
         background_color: '#F4F4F5',
         display: 'standalone',
