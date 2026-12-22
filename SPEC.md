@@ -229,7 +229,7 @@ La cámara se modela mediante `{ panX: number, panY: number, zoom: number }` con
 | `Ctrl + C` / `Ctrl + X` / `Ctrl + V` | Copiar / Cortar / Pegar selección |
 | `Ctrl + D` | Duplicar selección |
 | `Ctrl + A` | Seleccionar todo el esquema |
-| `Ctrl + S` / `Ctrl + O` | Guardar `.neocade.json` / Abrir `.neocade.json` |
+| `Ctrl + S` / `Ctrl + Shift + S` / `Ctrl + O` | Guardar `.ncad` / Guardar como... / Abrir `.ncad` |
 | `Ctrl + P` | Imprimir hoja vectorial A4/A3 (PDF) |
 | `Ctrl + 0` / `Ctrl + +` / `Ctrl + -` | Ajustar hoja en ventana / Zoom + / Zoom - |
 | `Ctrl + Arrastrar` (`Cmd` en macOS) | Arrastre elástico ortogonal: mover componentes, empalmes o cables manteniendo los cables conectados pegados |
@@ -380,6 +380,7 @@ export const NeoCadeDocumentSchema = z.object({
   strokeWeight: StrokeWeightSchema.default('thin'),
   metadata: z.object({
     id: z.string().uuid(),
+    title: z.string().max(160).default('Nuevo circuito'),
     createdAt: z.string().datetime(),
     updatedAt: z.string().datetime(),
   }),
