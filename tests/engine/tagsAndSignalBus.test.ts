@@ -161,4 +161,128 @@ describe('Tag Normalization, Didactic Linting & SignalBus Coupling', () => {
     });
     expect(res.components.get('sq1')?.contactClosed).toEqual([true]);
   });
+
+  it('couples breakers sharing the same normalized tag and drives auxiliary NO/NC contacts', () => {
+    const sheet: SheetDocument = {
+      id: 'breaker-coupling',
+      name: 'BreakerCoupling',
+      sheetFormat: 'A4_LANDSCAPE',
+      showGrid: true,
+      titleBlock: {
+        drawnBy: '',
+        checkedBy: '',
+        date: '',
+        checkedDate: '',
+        firm: '',
+        checkedFirm: '',
+        entity: '',
+        title: 'Breaker Coupling',
+        fileName: 'bc.neocade.json',
+        sheetNumber: '1 de 1',
+      },
+      components: [
+        { id: 'l1', type: 'supply_l1', tag: 'L1', position: { x: 40, y: 20 }, rotation: 0, mirrorX: false, props: {} },
+        { id: 'n', type: 'supply_n', tag: 'N', position: { x: 40, y: 180 }, rotation: 0, mirrorX: false, props: {} },
+        { id: 'qm1-3p', type: 'motor_breaker_3p', tag: '-QM1', position: { x: 200, y: 60 }, rotation: 0, mirrorX: false, props: {} },
+        { id: 'qm1-1p', type: 'motor_breaker_1p', tag: 'QM1', position: { x: 40, y: 60 }, rotation: 0, mirrorX: false, props: {} },
+        { id: 'qm1-no', type: 'contact_no', tag: 'qm1', position: { x: 100, y: 60 }, rotation: 0, mirrorX: false, props: {} },
+        { id: 'qm1-nc', type: 'contact_nc', tag: '-QM1', position: { x: 140, y: 60 }, rotation: 0, mirrorX: false, props: {} },
+        { id: 'h1', type: 'pilot_lamp', tag: '-H1', position: { x: 40, y: 120 }, rotation: 0, mirrorX: false, props: {} },
+        { id: 'h2', type: 'pilot_lamp', tag: '-H2', position: { x: 100, y: 120 }, rotation: 0, mirrorX: false, props: {} },
+        { id: 'h3', type: 'pilot_lamp', tag: '-H3', position: { x: 140, y: 120 }, rotation: 0, mirrorX: false, props: {} },
+      ],
+      wires: [
+        { id: 'w1', x1: 40, y1: 20, x2: 140, y2: 20, style: 'PHASE' },
+        { id: 'w2', x1: 40, y1: 20, x2: 40, y2: 40, style: 'PHASE' },
+        { id: 'w3', x1: 100, y1: 20, x2: 100, y2: 40, style: 'PHASE' },
+        { id: 'w4', x1: 140, y1: 20, x2: 140, y2: 40, style: 'PHASE' },
+        { id: 'w5', x1: 40, y1: 80, x2: 40, y2: 100, style: 'PHASE' },
+        { id: 'w6', x1: 100, y1: 80, x2: 100, y2: 100, style: 'PHASE' },
+        { id: 'w7', x1: 140, y1: 80, x2: 140, y2: 100, style: 'PHASE' },
+        { id: 'w8', x1: 40, y1: 140, x2: 40, y2: 180, style: 'NEUTRAL' },
+        { id: 'w9', x1: 100, y1: 140, x2: 100, y2: 180, style: 'NEUTRAL' },
+        { id: 'w10', x1: 140, y1: 140, x2: 140, y2: 180, style: 'NEUTRAL' },
+        { id: 'w11', x1: 40, y1: 180, x2: 140, y2: 180, style: 'NEUTRAL' },
+      ],
+      junctions: [],
+      annotations: [],
+    };
+
+    // No false ORPHAN_CONTACT_TAG warning for auxiliary contacts driven by -QM1
+    const lintWarnings = lintComponentTags(sheet.components);
+    expect(lintWarnings.some((w) => w.code === 'ORPHAN_CONTACT_TAG' && w.tag === 'QM1')).toBe(false);
+
+    // Initially open: H1 off, H2 (NO) off, H3 (NC) on
+    let res = stepSimulation(sheet, createInitialRuntimeState(sheet));
+    expect(res.components.get('qm1-3p')?.closed).toBe(false);
+    expect(res.components.get('qm1-1p')?.closed).toBe(false);
+    expect(res.components.get('qm1-no')?.contactClosed).toEqual([false]);
+    expect(res.components.get('qm1-nc')?.contactClosed).toEqual([true]);
+    expect(res.components.get('h1')?.energized).toBe(false);
+    expect(res.components.get('h2')?.energized).toBe(false);
+    expect(res.components.get('h3')?.energized).toBe(true);
+
+    // Toggle only qm1-3p by componentId -> qm1-1p, qm1-no, and qm1-nc all switch together
+    res = stepSimulation(sheet, res.state, {
+      actions: [{ type: 'TOGGLE_BREAKER', componentId: 'qm1-3p' }],
+    });
+    expect(res.components.get('qm1-3p')?.closed).toBe(true);
+    expect(res.components.get('qm1-1p')?.closed).toBe(true);
+    expect(res.components.get('qm1-no')?.contactClosed).toEqual([true]);
+    expect(res.components.get('qm1-nc')?.contactClosed).toEqual([false]);
+    expect(res.components.get('h1')?.energized).toBe(true);
+    expect(res.components.get('h2')?.energized).toBe(true);
+    expect(res.components.get('h3')?.energized).toBe(false);
+
+    // Toggle back via qm1-1p -> all return to open
+    res = stepSimulation(sheet, res.state, {
+      actions: [{ type: 'TOGGLE_BREAKER', componentId: 'qm1-1p' }],
+    });
+    expect(res.components.get('qm1-3p')?.closed).toBe(false);
+    expect(res.components.get('qm1-1p')?.closed).toBe(false);
+    expect(res.components.get('qm1-no')?.contactClosed).toEqual([false]);
+    expect(res.components.get('qm1-nc')?.contactClosed).toEqual([true]);
+  });
+
+  it('trips sibling breakers and opens auxiliary contacts on short circuit', () => {
+    const sheet: SheetDocument = {
+      id: 'breaker-sc-coupling',
+      name: 'BreakerScCoupling',
+      sheetFormat: 'A4_LANDSCAPE',
+      showGrid: true,
+      titleBlock: {
+        drawnBy: '',
+        checkedBy: '',
+        date: '',
+        checkedDate: '',
+        firm: '',
+        checkedFirm: '',
+        entity: '',
+        title: 'Breaker SC Coupling',
+        fileName: 'bsc.neocade.json',
+        sheetNumber: '1 de 1',
+      },
+      components: [
+        { id: 'l1', type: 'supply_l1', tag: 'L1', position: { x: 40, y: 20 }, rotation: 0, mirrorX: false, props: {} },
+        { id: 'n', type: 'supply_n', tag: 'N', position: { x: 40, y: 120 }, rotation: 0, mirrorX: false, props: {} },
+        { id: 'q1-main', type: 'mcb_1p', tag: '-Q1', position: { x: 40, y: 60 }, rotation: 0, mirrorX: false, props: { initialClosed: true } },
+        { id: 'q1-aux', type: 'mcb_1p', tag: 'Q1', position: { x: 120, y: 60 }, rotation: 0, mirrorX: false, props: { initialClosed: true } },
+        { id: 'q1-no', type: 'contact_no', tag: '-Q1', position: { x: 180, y: 60 }, rotation: 0, mirrorX: false, props: {} },
+      ],
+      wires: [
+        { id: 'w1', x1: 40, y1: 20, x2: 40, y2: 40, style: 'PHASE' },
+        { id: 'w2', x1: 40, y1: 80, x2: 40, y2: 120, style: 'PHASE' },
+      ],
+      junctions: [],
+      annotations: [],
+    };
+
+    const res = stepSimulation(sheet, createInitialRuntimeState(sheet));
+    expect(res.status).toBe('RUNNING');
+    expect(res.components.get('q1-main')?.tripped).toBe(true);
+    expect(res.components.get('q1-main')?.closed).toBe(false);
+    expect(res.components.get('q1-aux')?.tripped).toBe(true);
+    expect(res.components.get('q1-aux')?.closed).toBe(false);
+    expect(res.components.get('q1-no')?.contactClosed).toEqual([false]);
+  });
 });

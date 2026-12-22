@@ -431,16 +431,116 @@ function matchesActionTarget(
   return false;
 }
 
+function resolveActionTargets(
+  sheet: SheetDocument,
+  action: { readonly componentId?: string; readonly tag?: string },
+  coupleByTag: boolean
+): ComponentInstance[] {
+  if (action.componentId !== undefined) {
+    const primary = sheet.components.find((c) => c.id === action.componentId);
+    if (!primary) {
+      return [];
+    }
+    if (!coupleByTag) {
+      return [primary];
+    }
+    const normTag = normalizeTag(primary.tag);
+    if (!normTag) {
+      return [primary];
+    }
+    const targets: ComponentInstance[] = [primary];
+    for (const comp of sheet.components) {
+      if (comp.id !== primary.id && normalizeTag(comp.tag) === normTag) {
+        targets.push(comp);
+      }
+    }
+    return targets;
+  }
+  if (action.tag !== undefined) {
+    const normTarget = normalizeTag(action.tag);
+    if (!normTarget) {
+      return [];
+    }
+    return sheet.components.filter((c) => normalizeTag(c.tag) === normTarget);
+  }
+  return [];
+}
+
 function applyActions(
   sheet: SheetDocument,
   devices: Map<string, DeviceRuntimeState>,
   actions: readonly SimulationAction[]
 ): void {
   for (const action of actions) {
-    for (const comp of sheet.components) {
-      if (!matchesActionTarget(comp, action)) {
+    const coupleByTag = action.type !== 'BLOW_FUSE_POLE';
+    const targets = resolveActionTargets(sheet, action, coupleByTag);
+    if (targets.length === 0) {
+      continue;
+    }
+
+    if (action.type === 'TOGGLE_BREAKER') {
+      const primaryProt = targets
+        .map((c) => devices.get(c.id)?.protection)
+        .find((p): p is ProtectionState => p !== undefined);
+      if (!primaryProt) {
         continue;
       }
+      const shouldReset = primaryProt.tripped;
+      const nextClosed = shouldReset ? false : !primaryProt.closed;
+      for (const comp of targets) {
+        const existing = devices.get(comp.id);
+        if (!existing?.protection) {
+          continue;
+        }
+        if (shouldReset) {
+          devices.set(comp.id, {
+            ...existing,
+            protection: {
+              ...existing.protection,
+              tripped: false,
+              closed: false,
+              blownPoles: new Set<number>(),
+            },
+          });
+        } else {
+          const canClose = !existing.protection.tripped;
+          devices.set(comp.id, {
+            ...existing,
+            protection: {
+              ...existing.protection,
+              closed: nextClosed ? canClose : false,
+            },
+          });
+        }
+      }
+      continue;
+    }
+
+    if (action.type === 'TOGGLE_SWITCH') {
+      const primarySw = targets
+        .map((c) => devices.get(c.id)?.manualSwitch)
+        .find((m): m is ManualSwitchState => m !== undefined);
+      if (!primarySw) {
+        continue;
+      }
+      const nextActuated = !primarySw.actuated;
+      for (const comp of targets) {
+        const existing = devices.get(comp.id);
+        if (!existing?.manualSwitch) {
+          continue;
+        }
+        devices.set(comp.id, {
+          ...existing,
+          manualSwitch: {
+            ...existing.manualSwitch,
+            actuated: nextActuated,
+          },
+        });
+      }
+      continue;
+    }
+
+    for (const comp of targets) {
       const existing = devices.get(comp.id);
       if (!existing) {
         continue;
@@ -457,30 +557,6 @@ function applyActions(
                 closed: action.closed ? canClose : false,
               },
             });
-          }
-          break;
-        }
-        case 'TOGGLE_BREAKER': {
-          if (existing.protection) {
-            if (existing.protection.tripped) {
-              devices.set(comp.id, {
-                ...existing,
-                protection: {
-                  ...existing.protection,
-                  tripped: false,
-                  closed: false,
-                  blownPoles: new Set<number>(),
-                },
-              });
-            } else {
-              devices.set(comp.id, {
-                ...existing,
-                protection: {
-                  ...existing.protection,
-                  closed: !existing.protection.closed,
-                },
-              });
-            }
           }
           break;
         }
@@ -558,18 +634,6 @@ function applyActions(
                   action.position3 !== undefined
                     ? action.position3
                     : existing.manualSwitch.position3,
-              },
-            });
-          }
-          break;
-        }
-        case 'TOGGLE_SWITCH': {
-          if (existing.manualSwitch) {
-            devices.set(comp.id, {
-              ...existing,
-              manualSwitch: {
-                ...existing.manualSwitch,
-                actuated: !existing.manualSwitch.actuated,
               },
             });
           }
@@ -870,6 +934,7 @@ export function stepSimulation(
   }> = [];
   const netLinkVerticesByTag = new Map<string, number[]>();
   const ownedCoilTags = new Set<string>();
+  const ownedProtectionTags = new Set<string>();
 
   for (const comp of sheet.components) {
     const spec = getComponentSpec(comp.type);
@@ -894,6 +959,8 @@ export function stepSimulation(
       ) {
         ownedCoilTags.add(norm);
       }
+    } else if (spec.role.kind === 'protection' && spec.role.manualSwitch) {
+      if (norm) ownedProtectionTags.add(norm);
     } else if (spec.role.kind === 'power_converter') {
       converterSpecs.push({ comp, role: spec.role });
     } else if (spec.role.kind === 'diode') {
@@ -921,6 +988,7 @@ export function stepSimulation(
   let iterations = 0;
   let lastDsu = new DisjointSetUnion(topology.vertices.length);
   let lastNetPotentials = new Map<number, Set<Potential>>();
+  let lastClosedProtectionByTag = new Map<string, boolean>();
   const lastContactClosedByComp = new Map<string, boolean[]>();
   const changedTagsPerIter: Set<string>[] = [];
 
@@ -947,6 +1015,20 @@ export function stepSimulation(
         }
       }
     }
+
+    // 1c. Snapshot closed manual protection devices by tag so auxiliary contacts follow breakers
+    const closedProtectionByTag = new Map<string, boolean>();
+    for (const comp of sheet.components) {
+      const spec = getComponentSpec(comp.type);
+      if (spec?.role.kind === 'protection' && spec.role.manualSwitch) {
+        const normTag = normalizeTag(comp.tag);
+        const prot = devices.get(comp.id)?.protection;
+        if (normTag && prot && prot.closed && !prot.tripped) {
+          closedProtectionByTag.set(normTag, true);
+        }
+      }
+    }
+    lastClosedProtectionByTag = closedProtectionByTag;
 
     // 2. Add closed zero-impedance component branches (NEVER loads!)
     lastContactClosedByComp.clear();
@@ -1058,7 +1140,9 @@ export function stepSimulation(
               case 'coil':
                 driven = ownedCoilTags.has(normTag)
                   ? (energizedCoilsByTag.get(normTag) ?? false)
-                  : signalBus.getBoolean(normTag);
+                  : ownedProtectionTags.has(normTag)
+                    ? (closedProtectionByTag.get(normTag) ?? false)
+                    : signalBus.getBoolean(normTag);
                 break;
               case 'ton':
                 driven = tonActiveByTag.get(normTag) ?? false;
@@ -1446,13 +1530,36 @@ export function stepSimulation(
               },
             });
 
-            if (
-              compObj &&
-              compSpec?.role.kind === 'protection' &&
-              compSpec.role.drivesThermalContacts
-            ) {
+            if (compObj) {
               const norm = normalizeTag(compObj.tag);
-              if (norm) {
+              if (norm && allPolesBlown) {
+                for (const sib of sheet.components) {
+                  if (sib.id === trip.componentId || normalizeTag(sib.tag) !== norm) {
+                    continue;
+                  }
+                  const sibSpec = getComponentSpec(sib.type);
+                  const sibDev = devices.get(sib.id);
+                  if (
+                    sibSpec?.role.kind === 'protection' &&
+                    sibSpec.role.manualSwitch &&
+                    sibDev?.protection
+                  ) {
+                    devices.set(sib.id, {
+                      ...sibDev,
+                      protection: {
+                        ...sibDev.protection,
+                        closed: false,
+                        tripped: true,
+                      },
+                    });
+                  }
+                }
+              }
+              if (
+                compSpec?.role.kind === 'protection' &&
+                compSpec.role.drivesThermalContacts &&
+                norm
+              ) {
                 thermalTrippedByTag.set(norm, true);
               }
             }
@@ -2379,7 +2486,11 @@ export function stepSimulation(
         const contactClosed = lastContactClosedByComp.get(comp.id);
         const energized =
           spec.role.driver === 'coil'
-            ? (energizedCoilsByTag.get(normTag) ?? false)
+            ? ownedCoilTags.has(normTag)
+              ? (energizedCoilsByTag.get(normTag) ?? false)
+              : ownedProtectionTags.has(normTag)
+                ? (lastClosedProtectionByTag.get(normTag) ?? false)
+                : signalBus.getBoolean(normTag)
             : spec.role.driver === 'ton'
               ? (tonActiveByTag.get(normTag) ?? false)
               : spec.role.driver === 'tof'

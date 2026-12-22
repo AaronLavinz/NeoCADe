@@ -57,11 +57,15 @@ export function lintComponentTags(
       spec.role.kind === 'power_drive'
     ) {
       coilMasters.add(tag);
-    } else if (
-      spec.role.kind === 'thermal_relay' ||
-      (spec.role.kind === 'protection' && spec.role.drivesThermalContacts)
-    ) {
+    } else if (spec.role.kind === 'thermal_relay') {
       thermalMasters.add(tag);
+    } else if (spec.role.kind === 'protection') {
+      if (spec.role.manualSwitch) {
+        coilMasters.add(tag);
+      }
+      if (spec.role.drivesThermalContacts) {
+        thermalMasters.add(tag);
+      }
     } else if (spec.role.kind === 'slave_contact') {
       const key = `${spec.role.driver}:${tag}`;
       const existing = slaveContactsByDriverAndTag.get(key);

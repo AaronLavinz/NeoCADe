@@ -81,13 +81,21 @@ export function computeCrossReferences(
       const list = mastersByTag.get(normTag) ?? [];
       list.push({ id: comp.id, driverGroup: 'coil' });
       mastersByTag.set(normTag, list);
-    } else if (
-      spec.role.kind === 'thermal_relay' ||
-      (spec.role.kind === 'protection' && spec.role.drivesThermalContacts)
-    ) {
+    } else if (spec.role.kind === 'thermal_relay') {
       const list = mastersByTag.get(normTag) ?? [];
       list.push({ id: comp.id, driverGroup: 'thermal' });
       mastersByTag.set(normTag, list);
+    } else if (spec.role.kind === 'protection') {
+      if (spec.role.manualSwitch || spec.role.drivesThermalContacts) {
+        const list = mastersByTag.get(normTag) ?? [];
+        if (spec.role.manualSwitch) {
+          list.push({ id: comp.id, driverGroup: 'coil' });
+        }
+        if (spec.role.drivesThermalContacts) {
+          list.push({ id: comp.id, driverGroup: 'thermal' });
+        }
+        mastersByTag.set(normTag, list);
+      }
     }
   }
 
