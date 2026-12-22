@@ -5,7 +5,7 @@ import {
   type StrokeWeight,
   type TitleBlock,
 } from '../model/types';
-import { getSheetMetrics } from './sheetMetrics';
+import { getSheetMetrics, getTitleBlockRect } from './sheetMetrics';
 import { getStrokeWeightConfig, scaleStroke } from './strokeWeight';
 import { useTranslation } from '../i18n/useTranslation';
 
@@ -32,7 +32,7 @@ export const SheetFrame = memo(function SheetFrame({
   const { strokeScale } = getStrokeWeightConfig(strokeWeight);
   const sw = (base: number) => scaleStroke(base, strokeScale);
   const metrics = getSheetMetrics(format);
-  const { width, height, margin, titleBlockHeight, columns, rows } = metrics;
+  const { width, height, margin, columns, rows } = metrics;
 
   const innerX = margin;
   const innerY = margin;
@@ -42,19 +42,18 @@ export const SheetFrame = memo(function SheetFrame({
   const colW = innerW / columns.length;
   const rowH = innerH / rows.length;
 
-  // Title block sits along the bottom inside the inner frame
-  const tbX = innerX;
-  const tbY = innerY + innerH - titleBlockHeight;
-  const tbW = innerW;
-  const tbH = titleBlockHeight;
+  // Fixed ISO 7200 / ISO 5457 title block anchored to bottom-right of inner frame
+  const { x: tbX, y: tbY, width: tbW, height: tbH } = getTitleBlockRect(metrics);
 
-  // Proportional column splits matching CADe_SIMU title block
-  const c1 = tbX + tbW * 0.11; // Labels (Dibujado / Comprob.)
-  const c2 = tbX + tbW * 0.21; // Date
-  const c3 = tbX + tbW * 0.35; // Names
-  const c4 = tbX + tbW * 0.45; // Signatures
-  const c5 = tbX + tbW * 0.67; // Entity
-  const c6 = tbX + tbW * 0.90; // Title / File
+  // Fixed column offsets inside the 550 x 50 u. title block
+  const c1 = tbX + 50;  // Labels (Dibujado / Comprob.)
+  const c2 = tbX + 108; // Dates (date / checkedDate)
+  const c3 = tbX + 190; // Names (drawnBy / checkedBy)
+  const c4 = tbX + 245; // Signatures (firm / checkedFirm)
+  const c5 = tbX + 360; // Entity
+  const c6 = tbX + 495; // Title / File
+  const headerY = tbY + 12;
+  const rowSplitY = tbY + 31;
   const midY = tbY + tbH / 2;
 
   const patternId = `neocade-grid-${format}`;
@@ -98,7 +97,7 @@ export const SheetFrame = memo(function SheetFrame({
             x={innerX}
             y={innerY}
             width={innerW}
-            height={innerH - titleBlockHeight}
+            height={innerH}
             fill={`url(#${patternId})`}
             className="neocade-grid neocade-no-print"
           />
@@ -237,8 +236,9 @@ export const SheetFrame = memo(function SheetFrame({
           strokeWidth={sw(1.3)}
         />
 
-        {/* Horizontal divider */}
-        <line x1={tbX} y1={midY} x2={c4} y2={midY} stroke={FRAME_COLOR} strokeWidth={sw(0.9)} />
+        {/* Horizontal dividers */}
+        <line x1={tbX} y1={headerY} x2={c4} y2={headerY} stroke={FRAME_COLOR} strokeWidth={sw(0.8)} />
+        <line x1={tbX} y1={rowSplitY} x2={c4} y2={rowSplitY} stroke={FRAME_COLOR} strokeWidth={sw(0.9)} />
         <line x1={c5} y1={midY} x2={c6} y2={midY} stroke={FRAME_COLOR} strokeWidth={sw(0.9)} />
 
         {/* Vertical dividers */}
@@ -254,83 +254,110 @@ export const SheetFrame = memo(function SheetFrame({
           />
         ))}
 
-        {/* Row 1 & 2 left labels */}
-        <text x={tbX + 5} y={tbY + 17} fontSize={7.5} fontWeight={600} fill={FRAME_COLOR} fontFamily="sans-serif">
-          {t('sheet.titleBlock.drawnBy')}
-        </text>
-        <text x={tbX + 5} y={midY + 17} fontSize={7.5} fontWeight={600} fill={FRAME_COLOR} fontFamily="sans-serif">
-          {t('sheet.titleBlock.checkedBy')}
-        </text>
-
-        {/* Date */}
-        <text x={c1 + 4} y={tbY + 9} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
+        {/* Left table header strip: Fecha | Nombre | Firmas */}
+        <text x={c1 + 4} y={tbY + 8.5} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
           {t('sheet.titleBlock.date')}
         </text>
-        <text x={c1 + 4} y={tbY + 21} fontSize={8} fill="#18181B" fontFamily="monospace">
-          {titleBlock.date}
+        <text x={c2 + 4} y={tbY + 8.5} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
+          {t('sheet.titleBlock.name')}
         </text>
-
-        {/* Drawn by / Checked by values */}
-        <text x={c2 + 5} y={tbY + 17} fontSize={8.5} fill="#18181B" fontFamily="sans-serif">
-          {titleBlock.drawnBy}
-        </text>
-        <text x={c2 + 5} y={midY + 17} fontSize={8.5} fill="#18181B" fontFamily="sans-serif">
-          {titleBlock.checkedBy}
-        </text>
-
-        {/* Signatures */}
-        <text x={c3 + 4} y={tbY + 9} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
+        <text x={c3 + 4} y={tbY + 8.5} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
           {t('sheet.titleBlock.firm')}
         </text>
-        <text x={c3 + 4} y={tbY + 21} fontSize={8} fill="#18181B" fontFamily="sans-serif">
-          {titleBlock.firm}
+
+        {/* Row 1 (Dibujado): role, date, drawnBy, firm */}
+        <text x={tbX + 4} y={headerY + 12.5} fontSize={7} fontWeight={600} fill={FRAME_COLOR} fontFamily="sans-serif">
+          {t('sheet.titleBlock.drawnBy')}
         </text>
+        <svg x={c1 + 1} y={headerY} width={c2 - c1 - 2} height={19} overflow="hidden">
+          <text x={3} y={12.5} fontSize={7.2} fill="#18181B" fontFamily="monospace">
+            {titleBlock.date}
+          </text>
+        </svg>
+        <svg x={c2 + 1} y={headerY} width={c3 - c2 - 2} height={19} overflow="hidden">
+          <text x={3} y={12.5} fontSize={7.8} fill="#18181B" fontFamily="sans-serif">
+            {titleBlock.drawnBy}
+          </text>
+        </svg>
+        <svg x={c3 + 1} y={headerY} width={c4 - c3 - 2} height={19} overflow="hidden">
+          <text x={3} y={12.5} fontSize={7.5} fill="#18181B" fontFamily="sans-serif">
+            {titleBlock.firm}
+          </text>
+        </svg>
+
+        {/* Row 2 (Comprobado): role, checkedDate, checkedBy, checkedFirm */}
+        <text x={tbX + 4} y={rowSplitY + 12.5} fontSize={7} fontWeight={600} fill={FRAME_COLOR} fontFamily="sans-serif">
+          {t('sheet.titleBlock.checkedBy')}
+        </text>
+        <svg x={c1 + 1} y={rowSplitY} width={c2 - c1 - 2} height={19} overflow="hidden">
+          <text x={3} y={12.5} fontSize={7.2} fill="#18181B" fontFamily="monospace">
+            {titleBlock.checkedDate}
+          </text>
+        </svg>
+        <svg x={c2 + 1} y={rowSplitY} width={c3 - c2 - 2} height={19} overflow="hidden">
+          <text x={3} y={12.5} fontSize={7.8} fill="#18181B" fontFamily="sans-serif">
+            {titleBlock.checkedBy}
+          </text>
+        </svg>
+        <svg x={c3 + 1} y={rowSplitY} width={c4 - c3 - 2} height={19} overflow="hidden">
+          <text x={3} y={12.5} fontSize={7.5} fill="#18181B" fontFamily="sans-serif">
+            {titleBlock.checkedFirm}
+          </text>
+        </svg>
 
         {/* Entity */}
-        <text x={c4 + 5} y={tbY + 10} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
+        <text x={c4 + 4} y={tbY + 8.5} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
           {t('sheet.titleBlock.entity')}
         </text>
-        <text
-          x={c4 + (c5 - c4) / 2}
-          y={tbY + 34}
-          textAnchor="middle"
-          fontSize={10.5}
-          fontWeight={700}
-          fill="#18181B"
-          fontFamily="sans-serif"
-        >
-          {titleBlock.entity}
-        </text>
+        <svg x={c4 + 2} y={tbY + 12} width={c5 - c4 - 4} height={tbH - 13} overflow="hidden">
+          <text
+            x={(c5 - c4 - 4) / 2}
+            y={20}
+            textAnchor="middle"
+            fontSize={9.5}
+            fontWeight={700}
+            fill="#18181B"
+            fontFamily="sans-serif"
+          >
+            {titleBlock.entity}
+          </text>
+        </svg>
 
         {/* Title (top) & File (bottom) */}
-        <text x={c5 + 5} y={tbY + 9} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
+        <text x={c5 + 4} y={tbY + 8.5} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
           {t('sheet.titleBlock.title')}
         </text>
-        <text x={c5 + 5} y={tbY + 21} fontSize={8.5} fontWeight={700} fill="#18181B" fontFamily="sans-serif">
-          {titleBlock.title}
-        </text>
-        <text x={c5 + 5} y={midY + 9} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
+        <svg x={c5 + 2} y={tbY + 10} width={c6 - c5 - 4} height={14} overflow="hidden">
+          <text x={2} y={10.5} fontSize={8} fontWeight={700} fill="#18181B" fontFamily="sans-serif">
+            {titleBlock.title}
+          </text>
+        </svg>
+        <text x={c5 + 4} y={midY + 8.5} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
           {t('sheet.titleBlock.fileName')}
         </text>
-        <text x={c5 + 5} y={midY + 21} fontSize={7.5} fill="#3F3F46" fontFamily="monospace">
-          {titleBlock.fileName}
-        </text>
+        <svg x={c5 + 2} y={midY + 10} width={c6 - c5 - 4} height={14} overflow="hidden">
+          <text x={2} y={10.5} fontSize={7.2} fill="#3F3F46" fontFamily="monospace">
+            {titleBlock.fileName}
+          </text>
+        </svg>
 
         {/* Sheet number */}
-        <text x={c6 + 5} y={tbY + 10} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
+        <text x={c6 + 4} y={tbY + 8.5} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
           {t('sheet.titleBlock.sheetNumber')}
         </text>
-        <text
-          x={c6 + (tbX + tbW - c6) / 2}
-          y={tbY + 35}
-          textAnchor="middle"
-          fontSize={9.5}
-          fontWeight={700}
-          fill="#18181B"
-          fontFamily="sans-serif"
-        >
-          {titleBlock.sheetNumber}
-        </text>
+        <svg x={c6 + 2} y={tbY + 12} width={tbX + tbW - c6 - 4} height={tbH - 13} overflow="hidden">
+          <text
+            x={(tbX + tbW - c6 - 4) / 2}
+            y={20}
+            textAnchor="middle"
+            fontSize={9}
+            fontWeight={700}
+            fill="#18181B"
+            fontFamily="sans-serif"
+          >
+            {titleBlock.sheetNumber}
+          </text>
+        </svg>
       </g>
     </g>
   );

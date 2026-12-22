@@ -16,7 +16,9 @@ export function TitleBlockModal() {
     drawnBy: sheet?.titleBlock.drawnBy ?? '',
     checkedBy: sheet?.titleBlock.checkedBy ?? '',
     date: sheet?.titleBlock.date ?? '',
+    checkedDate: sheet?.titleBlock.checkedDate ?? '',
     firm: sheet?.titleBlock.firm ?? '',
+    checkedFirm: sheet?.titleBlock.checkedFirm ?? '',
     entity: sheet?.titleBlock.entity ?? '',
     title: sheet?.titleBlock.title ?? '',
     fileName: sheet?.titleBlock.fileName ?? '',
@@ -55,7 +57,7 @@ export function TitleBlockModal() {
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-lg overflow-hidden rounded-md border border-zinc-300 bg-white shadow-xl"
+        className="w-full max-w-xl overflow-hidden rounded-md border border-zinc-300 bg-white shadow-xl"
       >
         <div className="flex items-center justify-between border-b-2 border-amber-600/80 bg-zinc-900 px-4 py-2.5 text-zinc-100">
           <h2 className="text-sm font-semibold">{t('modals.titleBlock.heading')}</h2>
@@ -68,8 +70,8 @@ export function TitleBlockModal() {
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 p-4 text-xs">
-          <label className="col-span-2 flex flex-col gap-1">
+        <div className="grid grid-cols-1 gap-3 p-4 text-xs sm:grid-cols-3">
+          <label className="flex flex-col gap-1 sm:col-span-3">
             <span className="font-medium text-zinc-700">{t('modals.titleBlock.title')}</span>
             <input
               type="text"
@@ -80,7 +82,7 @@ export function TitleBlockModal() {
             />
           </label>
 
-          <label className="col-span-2 flex flex-col gap-1">
+          <label className="flex flex-col gap-1 sm:col-span-3">
             <span className="font-medium text-zinc-700">{t('modals.titleBlock.entity')}</span>
             <input
               type="text"
@@ -98,17 +100,6 @@ export function TitleBlockModal() {
               maxLength={80}
               value={form.drawnBy}
               onChange={(e) => setForm((f) => ({ ...f, drawnBy: e.target.value }))}
-              className="rounded border border-zinc-300 px-2 py-1.5 focus:border-amber-600 focus:outline-none"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1">
-            <span className="font-medium text-zinc-700">{t('modals.titleBlock.checkedBy')}</span>
-            <input
-              type="text"
-              maxLength={80}
-              value={form.checkedBy}
-              onChange={(e) => setForm((f) => ({ ...f, checkedBy: e.target.value }))}
               className="rounded border border-zinc-300 px-2 py-1.5 focus:border-amber-600 focus:outline-none"
             />
           </label>
@@ -136,6 +127,39 @@ export function TitleBlockModal() {
           </label>
 
           <label className="flex flex-col gap-1">
+            <span className="font-medium text-zinc-700">{t('modals.titleBlock.checkedBy')}</span>
+            <input
+              type="text"
+              maxLength={80}
+              value={form.checkedBy}
+              onChange={(e) => setForm((f) => ({ ...f, checkedBy: e.target.value }))}
+              className="rounded border border-zinc-300 px-2 py-1.5 focus:border-amber-600 focus:outline-none"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1">
+            <span className="font-medium text-zinc-700">{t('modals.titleBlock.checkedDate')}</span>
+            <input
+              type="text"
+              maxLength={32}
+              value={form.checkedDate}
+              onChange={(e) => setForm((f) => ({ ...f, checkedDate: e.target.value }))}
+              className="rounded border border-zinc-300 px-2 py-1.5 font-mono focus:border-amber-600 focus:outline-none"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1">
+            <span className="font-medium text-zinc-700">{t('modals.titleBlock.checkedFirm')}</span>
+            <input
+              type="text"
+              maxLength={80}
+              value={form.checkedFirm}
+              onChange={(e) => setForm((f) => ({ ...f, checkedFirm: e.target.value }))}
+              className="rounded border border-zinc-300 px-2 py-1.5 focus:border-amber-600 focus:outline-none"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1">
             <span className="font-medium text-zinc-700">{t('modals.titleBlock.fileName')}</span>
             <input
               type="text"
@@ -157,7 +181,7 @@ export function TitleBlockModal() {
             />
           </label>
 
-          <label className="col-span-2 flex flex-col gap-1">
+          <label className="flex flex-col gap-1">
             <span className="font-medium text-zinc-700">{t('modals.titleBlock.sheetFormat')}</span>
             <select
               value={format}

@@ -263,6 +263,7 @@
     "titleBlock": {
       "drawnBy": "Drawn",
       "checkedBy": "Checked",
+      "name": "Name",
       "date": "Date",
       "firm": "Sign",
       "entity": "Entity",
@@ -338,12 +339,14 @@
   },
   "modals": {
     "titleBlock": {
-      "heading": "Title Block Properties (IEC 61082)",
+      "heading": "Title Block Properties (ISO 7200 / IEC 61082)",
       "sheetFormat": "Sheet format",
       "drawnBy": "Drawn by",
       "checkedBy": "Checked by",
-      "date": "Date",
-      "firm": "Signatures",
+      "date": "Date (drawn)",
+      "checkedDate": "Date (checked)",
+      "firm": "Signature (drawn)",
+      "checkedFirm": "Signature (checked)",
       "entity": "Entity / School",
       "title": "Schematic title",
       "fileName": "File name",

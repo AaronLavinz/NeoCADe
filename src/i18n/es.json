@@ -263,6 +263,7 @@
     "titleBlock": {
       "drawnBy": "Dibujado",
       "checkedBy": "Comprob.",
+      "name": "Nombre",
       "date": "Fecha",
       "firm": "Firmas",
       "entity": "Entidad",
@@ -338,12 +339,14 @@
   },
   "modals": {
     "titleBlock": {
-      "heading": "Propiedades del Cajetín (IEC 61082)",
+      "heading": "Propiedades del Cajetín (ISO 7200 / IEC 61082)",
       "sheetFormat": "Formato de hoja",
       "drawnBy": "Dibujado por",
       "checkedBy": "Comprobado por",
-      "date": "Fecha",
-      "firm": "Firmas",
+      "date": "Fecha (dibujado)",
+      "checkedDate": "Fecha (comprobado)",
+      "firm": "Firma (dibujado)",
+      "checkedFirm": "Firma (comprobado)",
       "entity": "Entidad / Centro educativo",
       "title": "Título del esquema",
       "fileName": "Nombre de archivo",
