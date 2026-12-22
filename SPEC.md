@@ -225,7 +225,7 @@ La cámara se modela mediante `{ panX: number, panY: number, zoom: number }` con
 | `F7` / `F8` | Pausar simulación / Avanzar 1 paso (`dt = 50 ms`) |
 | `Supr` / `Backspace` | Eliminar elementos seleccionados |
 | `Ctrl + Z` | Deshacer última operación atómica |
-| `Ctrl + Y` / `Ctrl + Shift + Z` | Rehacer operación |
+| `Ctrl + Y` | Rehacer operación |
 | `Ctrl + C` / `Ctrl + X` / `Ctrl + V` | Copiar / Cortar / Pegar selección |
 | `Ctrl + D` | Duplicar selección |
 | `Ctrl + A` | Seleccionar todo el esquema |
