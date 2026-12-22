@@ -432,7 +432,7 @@ export interface CadExportResult {
 
 ### 5.4 Autoguardado Local, Exportaciones (SVG/PNG/CSV) y Referencias Cruzadas
 
-- **Autoguardado local (`src/io/autosave.ts`, Fase 4):** Persiste automáticamente el documento activo con *debounce* en `IndexedDB` / `localStorage` para ofrecer recuperación instantánea tras un cierre accidental del navegador, sin enviar datos fuera del equipo.
+- **Autoguardado local aislado por sesión (`src/io/autosave.ts`, Fase 4):** Persiste automáticamente el documento de cada pestaña/ventana con *debounce* bajo un `sessionId` propio (`sessionStorage` + borradores `draft:<sessionId>` en `IndexedDB` / `neocade:autosave:v2:<sessionId>` en `localStorage`, con índice podado a 10 borradores y migración automática desde la clave legada `v1`). Coordina sesiones activas vía `BroadcastChannel` para evitar sobrescrituras entre ventanas, duplicar de forma segura pestañas clonadas y permitir múltiples ventanas independientes en la PWA (`launch_handler.client_mode: ['navigate-new', 'auto']`), sin enviar datos fuera del equipo.
 - **Exportación de imagen (`src/io/exporters.ts`, Fase 5):** Exporta la hoja normalizada limpia (sin rejilla ni barras de UI) a **SVG vectorial** y **PNG de alta resolución** (`2x`/`3x`) para memorias de prácticas e informes técnicos.
 - **Referencias cruzadas IEC 61082 (Fase 5/6):** Calcula y muestra automáticamente bajo cada bobina (`-KM1`, `-KT1`, `-KA1`) la tabla de contactos asociados (tipo NA/NC, bornes y coordenada de hoja/columna, p. ej. `13-14 / B2`, `21-22 / C3`), actualizada en tiempo real al mover componentes.
 - **Lista de materiales / BOM (Fase 6):** Genera automáticamente el listado agrupado de aparamenta del esquema (tag, descripción, tipo, cantidad) con exportación directa a **CSV**.
