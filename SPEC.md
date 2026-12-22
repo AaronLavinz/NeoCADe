@@ -143,7 +143,7 @@ La pantalla principal en modo editor reproduce fielmente las **7 regiones clási
   - `A4_PORTRAIT`: `59 × 84` pasos de rejilla (`590 × 840` u.), zonas `A..F` × `1..7`.
   - `A3_LANDSCAPE`: `119 × 84` pasos de rejilla (`1190 × 840` u.), zonas `A..L` (12 columnas) × `1..7` (7 filas).
 - **Estética clásica:** Marco doble verde (`#15803D`) con marcas de centrado, letras/números de coordenada en el margen y rejilla interior de puntos sutiles (conmutable con `G` o botón `:::`, oculta automáticamente al imprimir).
-- **Cajetín editable:** Doble clic sobre cualquier celda del cajetín abre el diálogo rápido de propiedades de documento (`Dibujado`, `Comprobado`, `Fecha`, `Nombre`, `Firmas`, `Entidad / Centro Educativo`, `Título`, `Archivo`, `Hoja X de Y`).
+- **Cajetín normalizado fijo (ISO 7200 / ISO 5457 / IEC 61082):** Cuadro de rotulación de tamaño único invariante (`550 × 50` u., múltiplo exacto de `GRID_STEP = 10` equivalente a los ~180 mm útiles de un `A4_PORTRAIT`) anclado siempre en la **esquina inferior derecha** del recuadro interior, dejando libre el resto del área con rejilla en `A4_LANDSCAPE` y `A3_LANDSCAPE`. Doble clic sobre el cajetín abre el diálogo rápido de propiedades con las dos filas completas compatibles con CADe_SIMU (`Dibujado`: nombre, fecha y firma; `Comprobado`: nombre, fecha y firma; más `Entidad / Centro Educativo`, `Título`, `Archivo` y `Hoja X de Y`).
 
 ---
 
@@ -290,10 +290,12 @@ export const TitleBlockSchema = z.object({
   drawnBy: z.string().max(80).default(''),
   checkedBy: z.string().max(80).default(''),
   date: z.string().max(32).default(''),
+  checkedDate: z.string().max(32).default(''),
   firm: z.string().max(80).default(''),
+  checkedFirm: z.string().max(80).default(''),
   entity: z.string().max(120).default(''),
   title: z.string().max(160).default('Esquema sin título'),
-  fileName: z.string().max(120).default('esquema.neocade.json'),
+  fileName: z.string().max(120).default('esquema.ncad'),
   sheetNumber: z.string().max(24).default('1 de 1'),
 });
 
