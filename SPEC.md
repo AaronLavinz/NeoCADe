@@ -597,43 +597,53 @@ Para soportar todas las funcionalidades avanzadas de CADe_SIMU sin contaminar el
 
 ---
 
-## 7. Catálogo de Componentes del MVP (Mapeo de Barras y Bornes IEC)
+## 7. Catálogo Eléctrico Completo (Paridad CADe_SIMU v4.x, 12 Barras / 187 Elementos)
 
-Todos los símbolos del MVP usan coordenadas de pines múltiplos enteros de `GRID_STEP` (`10`) y designadores IEC por defecto auto-incrementales:
+Todos los símbolos cableables del catálogo ubican el 100 % de sus bornes sobre múltiplos enteros de `GRID_STEP = 10` en las 4 rotaciones (`0°`, `90°`, `180°`, `270°`), con designadores IEC 81346 auto-incrementales:
 
 | Categoría (Barra CADe_SIMU) | `type` en Catálogo | Nombre UI | Tag Base | Bornes Normalizados IEC | Rol en Motor |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **1. Alimentación** | `supply_l1`, `supply_l2`, `supply_l3` | Alimentación Fase L1 / L2 / L3 | `L1..L3` | `1` | Fuente `L1` / `L2` / `L3` |
-| | `supply_n`, `supply_pe` | Alimentación Neutro N / Tierra PE | `N`, `PE` | `1` | Fuente `N` / `PE` |
-| | `supply_1ph_n` | Alimentación Monofásica `L + N` | `X0` | `L`, `N` (paso 2) | Fuente múltiple |
-| | `supply_3ph` | Alimentación Trifásica `L1-L2-L3` | `X0` | `L1`, `L2`, `L3` (paso 2) | Fuente trifásica |
-| | `supply_3ph_n_pe` | Alimentación `L1-L2-L3-N-PE` | `X0` | `L1`, `L2`, `L3`, `N`, `PE` | Fuente completa |
-| | `supply_dc_pos`, `supply_dc_neg`, `supply_dc_pair` | Alimentación `+24V` / `0V` / `+-` | `+`, `-` | `+`, `-` | Fuente DC |
-| **2. Fusibles / Secc.** | `fuse_1p`, `fuse_3p` | Fusible 1P / 3P | `-F1` | `1-2` (+ `3-4`, `5-6`) | Protección ($Z=0$ sano) |
-| | `fuse_disconnector_1p`, `fuse_disconnector_3p` | Seccionador portafusibles 1P / 3P | `-Q1` | `1-2` (+ `3-4`, `5-6`) | Seccionador + Fusible |
-| **3. Automáticos** | `mcb_1p`, `mcb_1p_n`, `mcb_2p`, `mcb_3p`, `mcb_4p` | Magnetotérmico PIA 1P / 1P+N / 2P / 3P / 4P | `-Q1` | `1-2`, `3-4`, `5-6`, `7-8` | Protección manual + corto |
-| | `rcd_2p`, `rcd_4p` | Interruptor Diferencial 2P / 4P | `-QD1` | `1-2`, `3-4` (+ `5-6`, `7-8`) | Protección manual + `PE` |
-| | `motor_breaker_3p` | Disyuntor Guardamotor 3P | `-QM1` | `1-2`, `3-4`, `5-6` | Protección corto + térmico |
-| | `thermal_relay_3p` | Relé Térmico Bimetálico 3P | `-F1` | `1-2`, `3-4`, `5-6` | Sensor sobrecarga / test |
-| **4. Contactores** | `contactor_1p`, `contactor_3p`, `contactor_4p` | Contactor de Potencia 1P / 3P / 4P | `-KM1` | `1-2`, `3-4`, `5-6` (+ `7-8`) | Polos esclavos de tag `KM` |
-| | `switch_rotary_3p` | Interruptor Seccionador Manual 3P | `-QS1` | `1-2`, `3-4`, `5-6` | Conmutación manual mantenida |
-| **5. Motores** | `motor_3ph_3t` | Motor Trifásico Jaula Ardilla (3B + PE) | `-M1` | `U1`, `V1`, `W1`, `PE` | Carga motor 3 bornes |
-| | `motor_3ph_6t` | Motor Trifásico 6 Bornes ($Y/\Delta$ + PE) | `-M1` | Sup: `U1,V1,W1` · Inf: `W2,U2,V2` + `PE` | Carga motor Estrella-Triángulo |
-| | `motor_1ph` | Motor Monofásico AC | `-M1` | `U1`, `U2`, `PE` | Carga motor monofásico |
-| **7. Contactos** | `contact_no`, `contact_nc`, `contact_no_nc`, `contact_changeover` | Contacto Auxiliar NA / NC / NA+NC / Conmutado | `-KM1` | `13-14` / `21-22` / `11-12-14` | Esclavo instantáneo por tag |
-| | `contact_ton_no`, `contact_ton_nc`, `contact_ton_changeover` | Contacto Temporizado a la Conexión (TON) | `-KT1` | `67-68` / `55-56` / `15-16-18` | Esclavo temporizado `TON` |
-| | `contact_tof_no`, `contact_tof_nc`, `contact_tof_changeover` | Contacto Temporizado a la Desconexión (TOF) | `-KT1` | `57-58` / `65-66` / `15-16-18` | Esclavo temporizado `TOF` |
-| | `contact_thermal_nc`, `contact_thermal_no`, `contact_thermal_no_nc` | Contacto Auxiliar de Relé Térmico NC / NA / NC+NA | `-F1` | `95-96` (NC) / `97-98` (NA) | Esclavo de relé térmico / `QM` |
-| **8. Accionamientos** | `pushbutton_no`, `pushbutton_nc`, `pushbutton_no_nc` | Pulsador Momentáneo NA / NC / NA+NC | `-S1` | `3-4` (NA) / `1-2` (NC) | Actuador momentáneo (`pointerDown`) |
-| | `emergency_stop_nc` | Pulsador Seta de Emergencia con Enclavamiento | `-S0` | `1-2` | Actuador mantenido (`toggle`) |
-| | `selector_no`, `selector_changeover`, `selector_3pos` | Interruptor / Selector Rotativo 2 y 3 Posiciones | `-S2` | `3-4` / `1-2-4` | Actuador mantenido |
-| | `limit_switch_no`, `limit_switch_nc` | Final de Carrera Mecánico NA / NC | `-SQ1` | `3-4` / `1-2` | Actuador clicable en simulación |
-| **10. Bobinas y Señal.** | `coil_contactor` | Bobina de Contactor / Relé Auxiliar | `-KM1` | `A1`, `A2` | Carga maestra instantánea |
-| | `coil_ton` | Bobina Temporizador a la Conexión (`TON`) | `-KT1` | `A1`, `A2` (`props.delaySec = 5`) | Carga maestra `TON` |
-| | `coil_tof` | Bobina Temporizador a la Desconexión (`TOF`) | `-KT1` | `A1`, `A2` (`props.delaySec = 5`) | Carga maestra `TOF` |
-| | `pilot_lamp` | Piloto Luminoso (`verde/rojo/ámbar/azul/blanco`) | `-H1` | `X1`, `X2` | Carga visual luminosa |
-| | `buzzer` | Avisador Acústico / Zumbador | `-HA1` | `X1`, `X2` | Carga visual de alarma |
-| **18. Cables y Conex.** | *(Herramientas de trazado)* | Cable Fase, Neutro, PE, DC+, DC-, Bus 3F, Empalme, Borna | `-X1` | Coordenadas de rejilla | Conductores $Z=0$ |
+| **1. Alimentación** | `supply_l1..l3`, `supply_n`, `supply_pe`, `supply_pe_ground` | Fases `L1..L3`, Neutro `N`, Tierra `PE` / Protección `⏚` | `L1..PE` | `1` | Fuentes unipolares |
+| | `supply_1ph_n`, `supply_1ph_n_pe` | Alimentación `L+N` / `L+N+PE` | `X0` | `L`, `N` (+ `PE`) | Fuente monofásica |
+| | `supply_3ph`, `supply_3ph_pe`, `supply_3ph_n`, `supply_3ph_n_pe` | Alimentación `3F` / `3F+PE` / `3F+N` / `3F+N+PE` | `X0` | `L1`, `L2`, `L3` (+ `N`, `PE`) | Fuente trifásica |
+| | `supply_dc_pos`, `supply_dc_neg`, `supply_dc_pair`, `battery_dc` | Alimentación `+24V` / `0V` / `+-` / Batería CC | `+`, `-`, `-G1` | `+`, `-` | Fuentes DC |
+| | `transformer_1ph`, `transformer_3ph`, `rectifier_bridge`, `psu_ac_dc_1ph`, `psu_ac_dc_3ph`, `diode`, `socket_outlet_1ph` | Transformadores 1F/3F, Puente rectificador, Fuentes AC/DC 1F/3F, Diodo, Toma de corriente | `-T1`, `-G1`, `-V1`, `-X1` | Primario/Secundario aislados | Conversión AC/DC, diodo y enchufe |
+| **2. Fusibles / Secc.** | `fuse_1p`, `fuse_1p_n`, `fuse_2p`, `fuse_3p`, `fuse_3p_n` | Fusible `1P` / `1P+N` / `2P` / `3P` / `3P+N` | `-F1` | `1-2` .. `7-8` | Protección fusible ($Z=0$ sano) |
+| | `fuse_disconnector_1p`, `1p_n`, `2p`, `3p`, `3p_n` | Seccionador portafusibles `1P` / `1P+N` / `2P` / `3P` / `3P+N` | `-Q1` | `1-2` .. `7-8` | Seccionador + Fusible |
+| **3. Automáticos** | `mcb_1p`, `mcb_1p_n`, `mcb_2p`, `mcb_3p`, `mcb_4p` | Magnetotérmico PIA `1P` / `1P+N` / `2P` / `3P` / `4P` | `-Q1` | `1-2` .. `7-8` | Protección manual + corto |
+| | `rcd_2p`, `rcd_4p` | Interruptor Diferencial `2P` / `4P` | `-QD1` | `1-2`, `3-4` (+ `5-6`, `7-8`) | Protección manual + `PE` |
+| | `thermal_relay_3p` | Relé Térmico Bimetálico `3P` | `-F1` | `1-2`, `3-4`, `5-6` | Sensor sobrecarga / falta fase |
+| | `motor_breaker_1p`, `1p_n`, `2p`, `3p`, `4p` | Disyuntor / Guardamotor `1P` .. `4P` | `-QM1` | `1-2` .. `7-8` | Protección corto + térmico |
+| | `spd_1p_n`, `spd_3p_n` | Limitador de sobretensiones `1N` / `3N` | `-FA1` | Líneas + `PE` | Descargador sobretensiones |
+| **4. Contactores** | `contactor_1p`, `contactor_2p`, `contactor_3p`, `contactor_4p`, `contactor_3p_arc` | Contactor de Potencia `1P` / `2P` / `3P` / `4P` / `Contactor III` | `-KM1` | `1-2` .. `7-8` | Polos esclavos de tag `KM` |
+| | `switch_rotary_1p`, `2p`, `3p`, `4p` | Interruptor Seccionador Manual `1P` .. `4P` | `-QS1` | `1-2` .. `7-8` | Conmutación manual mantenida |
+| | `mechanical_interlock` | Enclavamiento Mecánico (`--▽--`) | `-KM1,-KM2` | *(Acoplamiento mecánico)* | Bloqueo mutuo entre contactores |
+| **5. Motores** | `motor_3ph_3t`, `motor_3ph_6t` | Motor Trifásico `3B` y `6B (Y/Δ)` | `-M1` | `U1,V1,W1` (+ `W2,U2,V2`), `PE` | Motores 3F directo y $Y/\Delta$ |
+| | `motor_1ph`, `motor_1ph_cap`, `motor_3ph_steinmetz` | Motor 1F, 1F Condensador y 3F como Monofásico | `-M1` | `U1,U2` (+ `Z1,Z2`), `PE` | Motores monofásicos / Steinmetz |
+| | `motor_3ph_dahlander`, `motor_3ph_2speed`, `motor_3ph_wound_rotor` | Motor Dahlander ($\Delta/YY$), 2 Velocidades y Rotor Bobinado | `-M1` | `1U,1V,1W` / `2U,2V,2W` (`K,L,M`) | Motores 2 vel. y anillos rozantes |
+| | `motor_dc_pm`, `motor_dc_shunt`, `motor_stepper_unipolar`, `motor_stepper_bipolar`, `motor_brake`, `linear_actuator` | Motores CC (imán perm. y excit. ind.), Paso a Paso (unipolar/bipolar), Freno y Actuador Lineal | `-M1`, `-YB1` | `A1,A2` (+ `F1,F2`), `A..D`, `1,2` | Motores DC, PAP, freno y lineal (`0..100%` + `SignalBus`) |
+| **6. Potencia** | `resistor_1p`, `resistor_3p`, `capacitor_bank_3p` | Resistencias `1P` / `3P` y Batería de Condensadores `3P` | `-R1`, `-C1` | `1-2` .. `5-6` | Pasivos y compensación |
+| | `soft_starter_power_3p`, `soft_starter_ctrl_1d/2d`, `vfd_power_1ph/3ph`, `vfd_ctrl_ac`, `soft_starter_3p`, `vfd_3p` | Arrancadores electrónicos y Variadores CA (etapas separadas Fuerza + `CONT` y bloques compactos) | `-U1` | Fuerza `L..U,V,W` + Mando `I1,I2,C` | Electrónica de potencia AC |
+| | `dc_drive_1ph/3ph_2w/4w`, `dc_drive_ctrl`, `stepper_driver_basic/2clk/clk_dir` | Variadores CC (`2B` / `4B` + `CONT`) y Controladores Motor Paso a Paso (`2 CLK`, `CLK/DIR`) | `-U1` | Fuerza `L..M1,M2,F1,F2` + `CONT` | Convertidores DC y drivers PAP |
+| **7. Contactos** | `contact_no`, `nc`, `no_nc`, `changeover` | Contacto Auxiliar `NA` / `NC` / `NA+NC` / `Conmutado` | `-KM1` | `13-14` / `21-22` / `11-12-14` | Esclavo instantáneo por tag |
+| | `contact_ton_no`, `nc`, `no_nc`, `changeover` | Contacto Temporizado Conexión (`TON`) | `-KT1` | `67-68` / `55-56` / `15-16-18` | Esclavo temporizado `TON` |
+| | `contact_tof_no`, `nc`, `no_nc`, `changeover` | Contacto Temporizado Desconexión (`TOF`) | `-KT1` | `57-58` / `65-66` / `15-16-18` | Esclavo temporizado `TOF` |
+| | `contact_ton_tof_no`, `nc`, `no_nc`, `changeover` | Contacto Temporizado Conexión/Desconexión (`TON/TOF`) | `-KT1` | `67-68` / `55-56` / `15-16-18` | Esclavo temporizado `TON+TOF` |
+| **8. Accionamientos** | `pushbutton_pad`, `pushbutton_no`, `nc`, `no_nc`, `changeover` | Botón Pulsador visual y Pulsadores `NA` / `NC` / `NA+NC` / `Conmutado` | `-S1`, `-S0` | `3-4` / `1-2` / `1-2-4` | Actuadores momentáneos |
+| | `emergency_stop_no`, `nc`, `no_nc`, `changeover` | Pulsadores Seta `NA` / `NC` / `NA+NC` / `Conmutada` | `-S0` | `3-4` / `1-2` / `1-2-4` | Setas con enclavamiento |
+| | `selector_no`, `nc`, `no_nc`, `changeover`, `selector_3pos`, `selector_3way`, `crossover_switch` | Interruptores, Selectores `2/3 Pos.`, Conmutador `I-II-III` y Conmutador de Cruce | `-S2` | `3-4` / `1-2-3-4` | Conmutación rotativa y cruzamiento |
+| | `limit_switch_no`, `nc`, `no_nc`, `changeover` | Finales de Carrera `NA` / `NC` / `NA+NC` / `Conmutado` | `-SQ1` | `3-4` / `1-2` / `1-2-4` | Finales de carrera clicables / `SignalBus` |
+| | `contact_thermal_no`, `nc`, `no_nc`, `changeover` | Contactos Auxiliares de Relé Térmico `NA` / `NC` / `NC+NA` / `Conmutado` | `-F1` | `97-98` / `95-96` / `95-96-98` | Esclavos de relé térmico / `QM` |
+| **9. Detectores** | `detector_inductive_no/nc`, `detector_capacitive_no/nc`, `detector_magnetic_no/nc` | Detectores Inductivos, Capacitivos y Magnéticos `NA` / `NC` | `-B1`, `-B2` | `3-4` / `1-2` | Captadores de proximidad |
+| | `photo_barrier`, `photo_emitter`, `detector_photoelectric_no/nc` | Barrera Fotoeléctrica (3 hilos), Emisor y Receptor `NA` / `NC` | `-B3` | `+,-,OUT` / `1-2` / `3-4` | Captadores fotoeléctricos |
+| | `pressure_switch_no/nc`, `vacuum_switch_no/nc`, `thermostat_no/nc`, `float_switch_no` | Presostatos, Vacuostatos, Termostatos `NA`/`NC` y Boya de Nivel | `-BP1`, `-BV1`, `-BT1`, `-BL1` | `3-4` / `1-2` | Captadores de proceso |
+| **10. Bobinas y Señal.** | `coil_contactor`, `coil_latching`, `impulse_relay`, `coil_solenoid` | Bobina Contactor, Biestable (`S/R`), Telerruptor y Electroválvula | `-KM1`, `-KA1`, `-Y1` | `A1,A2` (+ `A3`) | Bobinas instantáneas / biestables |
+| | `coil_ton`, `coil_tof`, `coil_ton_tof`, `coil_flasher`, `coil_pulse_generator`, `coil_time_switch`, `coil_pulse_counter` | Bobinas `TON`, `TOF`, `TON/TOF`, Intermitente, Generador de Pulsos, Interruptor Horario y Contador de Pulsos | `-KT1`, `-KC1` | `A1`, `A2` | Temporizadores y contadores |
+| | `pilot_lamp`, `pilot_lamp_flasher`, `bell`, `buzzer`, `siren`, `horn` | Piloto Luminoso / Intermitente, Timbre, Zumbador, Sirena y Bocina | `-H1`, `-HA1` | `X1`, `X2` | Señalización óptica y acústica |
+| **11. Relés Elect.** | `ssr_dc_1p`, `ssr_ac_1p`, `ssr_contactor_3p`, `ssr_reversing_3p` | Relés SSR `CC` / `CA`, Contactor SSR `3F` e Inversor SSR `3F` | `-KA1`, `-KM1` | Control + Potencia | Conmutación estática SSR |
+| | `phase_loss_relay_n`, `phase_loss_relay`, `phase_sequence_relay_n`, `phase_sequence_relay` | Relés de Falta de Fase y Secuencia de Fase (con y sin Neutro) | `-KF1` | `L1,L2,L3` (+ `N`) / `11-12-14` | Vigilancia trifásica |
+| | `overvoltage_protector_2p`, `4p`, `relay_spst`, `relay_spdt` | Protección sobretensiones permanentes `1N`/`3N` y Relés integrados `SPST` / `SPDT` | `-QU1`, `-KA1` | Polos `[U]` / `A1,A2 + 11..14` | Protección `[U]` y relés compactos |
+| **18. Cables y Conex.** | *(Trazado + Bornas + Reenvíos)* | Cable Fase, Neutro, PE, `+DC`, `-DC`, Color, Bus 3F, Empalme, Mangueras, Borne cuadrado/redondo, Regletas `2..4P`, Conexión Salida/Entrada | `-W1`, `-X1`, `-X10` | Coordenadas de rejilla | Conductores $Z=0$ y reenvíos por tag |
 
 ---
 
