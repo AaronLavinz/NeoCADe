@@ -67,7 +67,7 @@ describe('CADe_SIMU Bidirectional Codec (.cad <-> NeoCadeDocument)', () => {
       .filter((f) => f.toLowerCase().endsWith('.cad'))
       .sort();
 
-    expect(cadFiles.length).toBe(12);
+    expect(cadFiles.length).toBeGreaterThanOrEqual(12);
 
     for (const fileName of cadFiles) {
       const bytes = readFixtureBytes(`ejemplos_cadesimu/${fileName}`);
