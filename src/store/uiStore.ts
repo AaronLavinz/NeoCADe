@@ -96,6 +96,7 @@ interface UiStoreState {
   titleBlockModalOpen: boolean;
   aboutModalOpen: boolean;
   shortcutsModalOpen: boolean;
+  feedbackModalOpen: boolean;
   shareModalOpen: boolean;
   examplesModalOpen: boolean;
   editingComponentId: string | null;
@@ -134,6 +135,7 @@ interface UiStoreState {
   setTitleBlockModalOpen: (open: boolean) => void;
   setAboutModalOpen: (open: boolean) => void;
   setShortcutsModalOpen: (open: boolean) => void;
+  setFeedbackModalOpen: (open: boolean) => void;
   setShareModalOpen: (open: boolean) => void;
   setExamplesModalOpen: (open: boolean) => void;
   setEditingComponentId: (id: string | null) => void;
@@ -171,6 +173,7 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   titleBlockModalOpen: false,
   aboutModalOpen: false,
   shortcutsModalOpen: false,
+  feedbackModalOpen: false,
   shareModalOpen: false,
   examplesModalOpen: false,
   editingComponentId: null,
@@ -299,6 +302,8 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   setAboutModalOpen: (aboutModalOpen) => set({ aboutModalOpen }),
 
   setShortcutsModalOpen: (shortcutsModalOpen) => set({ shortcutsModalOpen }),
+
+  setFeedbackModalOpen: (feedbackModalOpen) => set({ feedbackModalOpen }),
 
   setShareModalOpen: (shareModalOpen) => set({ shareModalOpen }),
 

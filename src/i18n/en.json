@@ -71,6 +71,8 @@
     "githubRepo": "GitHub repository",
     "resetCamera": "Reset view",
     "keyboardShortcuts": "Keyboard shortcuts...",
+    "sendFeedback": "Suggestions / Report error...",
+    "openGithubIssue": "Open GitHub issue",
     "about": "About NeoCADe..."
   },
   "toolbar": {
@@ -354,6 +356,7 @@
       "shortcutScroll": "S: Toggle Select marquee / Hand · Shift + Wheel: Horizontal scroll",
       "shortcutFit": "Ctrl + 0: Fit sheet to window",
       "shortcutGrid": "G: Show / hide grid",
+      "contactLink": "Suggestions or report an error",
       "close": "Close"
     },
     "componentProps": {
@@ -393,10 +396,9 @@
       "save": "Apply"
     },
     "shareUrl": {
-      "heading": "Share Circuit via URL (Serverless)",
-      "description": "The full schematic is compressed into the #circuit=... URL hash without uploading any data to a server. Opening the link starts directly in Simulation mode, and you can switch to Edit mode at any time.",
+      "heading": "Share Circuit via Link",
+      "description": "Copy this link to share your circuit.",
       "urlLabel": "Generated link",
-      "sizeInfo": "Link length: {chars} characters (deflate compression)",
       "copy": "Copy link",
       "copied": "Copied!",
       "openTab": "Open in new tab",
@@ -477,6 +479,34 @@
         "simStep": "Step forward (+50 ms)",
         "simBlowFuse": "Blow 1 fuse pole (phase-loss test)"
       }
+    },
+    "feedback": {
+      "heading": "Suggestions & Errors",
+      "description": "Send a suggestion, report an error, or ask a question by email or on GitHub.",
+      "directEmailLabel": "Direct email",
+      "copyEmail": "Copy email",
+      "emailCopied": "Email address copied to clipboard",
+      "typeLabel": "Message type",
+      "types": {
+        "suggestion": "Suggestion",
+        "bug": "Error",
+        "question": "Question"
+      },
+      "messageLabel": "Message (optional)",
+      "messagePlaceholder": "Share your idea, suggestion, or the issue you found...",
+      "includeCircuit": "Include current circuit link",
+      "includeCircuitHint": "Uncheck if you prefer not to share your schematic.",
+      "circuitError": "Could not attach circuit: {error}",
+      "includeDiagnostics": "Include diagnostics and recent logs",
+      "includeDiagnosticsHint": "Helps diagnose issues with basic browser and console info.",
+      "showPreview": "Preview diagnostics",
+      "hidePreview": "Hide diagnostics",
+      "copyDiagnostics": "Copy diagnostics",
+      "diagCopied": "Diagnostics copied to clipboard",
+      "copied": "Copied!",
+      "sendEmail": "Send email",
+      "openGithubIssue": "Open GitHub issue",
+      "close": "Close"
     }
   }
 }

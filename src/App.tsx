@@ -11,6 +11,7 @@ import { ToastBanner } from './components/ToastBanner';
 import { TitleBlockModal } from './components/modals/TitleBlockModal';
 import { AboutModal } from './components/modals/AboutModal';
 import { KeyboardShortcutsModal } from './components/modals/KeyboardShortcutsModal';
+import { FeedbackModal } from './components/modals/FeedbackModal';
 import { ComponentPropertiesModal } from './components/modals/ComponentPropertiesModal';
 import { AnnotationPropertiesModal } from './components/modals/AnnotationPropertiesModal';
 import { ShareUrlModal } from './components/modals/ShareUrlModal';
@@ -714,6 +715,7 @@ export function App() {
       <ShareUrlModal />
       <ExamplesGalleryModal />
       <KeyboardShortcutsModal />
+      <FeedbackModal />
       <AboutModal />
     </div>
   );

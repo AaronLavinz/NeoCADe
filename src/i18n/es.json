@@ -71,6 +71,8 @@
     "githubRepo": "Repositorio en GitHub",
     "resetCamera": "Restablecer vista",
     "keyboardShortcuts": "Atajos de teclado...",
+    "sendFeedback": "Sugerencias / Reportar error...",
+    "openGithubIssue": "Abrir issue en GitHub",
     "about": "Acerca de NeoCADe..."
   },
   "toolbar": {
@@ -354,6 +356,7 @@
       "shortcutScroll": "S: Alternar entre Recuadro de selección y Mano · Shift + Rueda: Desplazamiento horizontal",
       "shortcutFit": "Ctrl + 0: Ajustar hoja a ventana",
       "shortcutGrid": "G: Mostrar / ocultar rejilla",
+      "contactLink": "Sugerencias o reportar un error",
       "close": "Cerrar"
     },
     "componentProps": {
@@ -393,10 +396,9 @@
       "save": "Aplicar"
     },
     "shareUrl": {
-      "heading": "Compartir circuito por URL (Sin servidor)",
-      "description": "El esquema completo se comprime en el fragmento #circuit=... de la URL sin subir datos a ningún servidor. Al abrir el enlace se inicia directamente en modo Simulación, pudiendo cambiar a Edición en cualquier momento.",
+      "heading": "Compartir circuito por enlace",
+      "description": "Copia este enlace para compartir tu circuito.",
       "urlLabel": "Enlace generado",
-      "sizeInfo": "Longitud del enlace: {chars} caracteres (compresión deflate)",
       "copy": "Copiar enlace",
       "copied": "¡Copiado!",
       "openTab": "Abrir en nueva pestaña",
@@ -477,6 +479,34 @@
         "simStep": "Avanzar 1 paso (+50 ms)",
         "simBlowFuse": "Fundir 1 polo de fusible (prueba falta de fase)"
       }
+    },
+    "feedback": {
+      "heading": "Sugerencias y errores",
+      "description": "Envía una sugerencia, reporta un error o haz una consulta por correo o en GitHub.",
+      "directEmailLabel": "Correo directo",
+      "copyEmail": "Copiar correo",
+      "emailCopied": "Correo copiado al portapapeles",
+      "typeLabel": "Tipo de mensaje",
+      "types": {
+        "suggestion": "Sugerencia",
+        "bug": "Error",
+        "question": "Consulta"
+      },
+      "messageLabel": "Mensaje (opcional)",
+      "messagePlaceholder": "Cuéntame tu idea, sugerencia o el problema encontrado...",
+      "includeCircuit": "Incluir enlace del circuito actual",
+      "includeCircuitHint": "Desmárcalo si prefieres no compartir tu esquema.",
+      "circuitError": "No se pudo adjuntar el circuito: {error}",
+      "includeDiagnostics": "Incluir diagnóstico y últimos logs",
+      "includeDiagnosticsHint": "Ayuda a detectar errores con información básica del navegador y la consola.",
+      "showPreview": "Ver diagnóstico",
+      "hidePreview": "Ocultar diagnóstico",
+      "copyDiagnostics": "Copiar diagnóstico",
+      "diagCopied": "Diagnóstico copiado al portapapeles",
+      "copied": "¡Copiado!",
+      "sendEmail": "Enviar correo",
+      "openGithubIssue": "Abrir issue en GitHub",
+      "close": "Cerrar"
     }
   }
 }

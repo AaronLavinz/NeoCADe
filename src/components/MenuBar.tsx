@@ -75,6 +75,7 @@ export function MenuBar() {
   const setTitleBlockModalOpen = useUiStore((s) => s.setTitleBlockModalOpen);
   const setAboutModalOpen = useUiStore((s) => s.setAboutModalOpen);
   const setShortcutsModalOpen = useUiStore((s) => s.setShortcutsModalOpen);
+  const setFeedbackModalOpen = useUiStore((s) => s.setFeedbackModalOpen);
   const setShareModalOpen = useUiStore((s) => s.setShareModalOpen);
   const setExamplesModalOpen = useUiStore((s) => s.setExamplesModalOpen);
   const setEditingComponentId = useUiStore((s) => s.setEditingComponentId);
@@ -184,6 +185,9 @@ export function MenuBar() {
     ],
     help: [
       { kind: 'item', label: t('menuItems.keyboardShortcuts'), shortcut: '?', onClick: () => runAndClose(() => setShortcutsModalOpen(true)) },
+      { kind: 'separator' },
+      { kind: 'item', label: t('menuItems.sendFeedback'), onClick: () => runAndClose(() => setFeedbackModalOpen(true)) },
+      { kind: 'item', label: t('menuItems.openGithubIssue'), onClick: () => runAndClose(() => { window.open('https://github.com/AaronLavinz/NeoCADe/issues/new', '_blank', 'noopener,noreferrer'); }) },
       { kind: 'separator' },
       { kind: 'item', label: t('menuItems.about'), onClick: () => runAndClose(() => setAboutModalOpen(true)) },
     ],

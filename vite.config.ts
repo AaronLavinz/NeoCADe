@@ -2,8 +2,12 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import pkg from './package.json' with { type: 'json' };
 
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+  },
   base: process.env.VITE_BASE ?? '/',
   plugins: [
     react(),
@@ -14,7 +18,7 @@ export default defineConfig({
         id: './',
         name: 'NeoCADe',
         short_name: 'NeoCADe',
-        description: 'CAD y simulador electrotécnico',
+        description: '',
         theme_color: '#18181B',
         background_color: '#F4F4F5',
         display: 'standalone',
@@ -81,22 +85,6 @@ export default defineConfig({
                 type: 'image/png',
               },
             ],
-          },
-        ],
-        screenshots: [
-          {
-            src: 'screenshots/editor.png',
-            sizes: '1280x720',
-            type: 'image/png',
-            form_factor: 'wide',
-            label: 'Edición',
-          },
-          {
-            src: 'screenshots/simulation.png',
-            sizes: '1280x720',
-            type: 'image/png',
-            form_factor: 'wide',
-            label: 'Simulación',
           },
         ],
       },

@@ -113,12 +113,8 @@ export function ShareUrlModal() {
               onFocus={(e) => e.currentTarget.select()}
               className="w-full rounded border border-zinc-300 bg-zinc-50 p-2 font-mono text-[11px] text-zinc-800 focus:border-amber-600 focus:outline-none"
             />
-            {error ? (
+            {error && (
               <div className="mt-1 text-[11px] font-medium text-rose-700">{error}</div>
-            ) : (
-              <div className="mt-1 text-[11px] text-zinc-500">
-                {t('modals.shareUrl.sizeInfo', { chars: url.length })}
-              </div>
             )}
           </div>
         </div>

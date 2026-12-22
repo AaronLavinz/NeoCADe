@@ -6,6 +6,7 @@ export function AboutModal() {
   const { t } = useTranslation();
   const isOpen = useUiStore((s) => s.aboutModalOpen);
   const setOpen = useUiStore((s) => s.setAboutModalOpen);
+  const setFeedbackModalOpen = useUiStore((s) => s.setFeedbackModalOpen);
 
   if (!isOpen) {
     return null;
@@ -57,7 +58,17 @@ export function AboutModal() {
           </div>
         </div>
 
-        <div className="flex justify-end border-t border-zinc-200 bg-zinc-50 px-4 py-2 text-xs">
+        <div className="flex items-center justify-between border-t border-zinc-200 bg-zinc-50 px-4 py-2 text-xs">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              setFeedbackModalOpen(true);
+            }}
+            className="font-medium text-amber-700 underline-offset-2 hover:text-amber-800 hover:underline"
+          >
+            {t('modals.about.contactLink')}
+          </button>
           <button
             type="button"
             onClick={() => setOpen(false)}
