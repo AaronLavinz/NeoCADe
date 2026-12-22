@@ -179,7 +179,7 @@ export function parsePwaShortcutActionFromUrl(targetUrl: string): PwaShortcutAct
 
 /**
  * Registers a consumer for OS file launches (`file_handlers`) and
- * existing-window shortcut launches (`launch_handler: focus-existing`).
+ * shortcut launches (`launch_handler: navigate-new`).
  */
 export function registerLaunchQueueHandler(
   onLaunch: (event: PwaLaunchEvent) => void | Promise<void>

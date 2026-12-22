@@ -36,7 +36,14 @@ import {
   printSheetAction,
   saveDocumentAction,
 } from './store/fileActions';
-import { createDebouncedAutosaver, loadAutosave } from './io/autosave';
+import {
+  createDebouncedAutosaver,
+  createSessionCoordinator,
+  createSessionId,
+  readStoredSessionId,
+  resolveStartupAutosave,
+  setCurrentSessionId,
+} from './io/autosave';
 import {
   consumePwaShortcutAction,
   registerLaunchQueueHandler,
@@ -126,9 +133,10 @@ export function App() {
     return () => cancelAnimationFrame(frameId);
   }, [simActive]);
 
-  // Initial document bootstrap: OS launchQueue (files & focus-existing shortcuts) > URL #circuit=... > PWA shortcut > local autosave recovery
+  // Initial document bootstrap: OS launchQueue (files & shortcuts) > URL #circuit=... > PWA shortcut > session-isolated autosave recovery
   useEffect(() => {
     let cancelled = false;
+    const coordinator = createSessionCoordinator('');
     const launchState: {
       launchedFromFile: boolean;
       initialShortcutHandled: 'new' | 'share' | null;
@@ -137,6 +145,13 @@ export function App() {
       launchedFromFile: false,
       initialShortcutHandled: null,
       bootstrapDone: false,
+    };
+
+    const ensureIsolatedSessionId = () => {
+      const existing = readStoredSessionId();
+      const resolved = existing ?? createSessionId();
+      setCurrentSessionId(resolved);
+      coordinator.setSessionId(resolved);
     };
 
     const applyShortcutAction = (action: 'new' | 'share') => {
@@ -154,6 +169,7 @@ export function App() {
       const firstHandle = files[0];
       if (firstHandle) {
         launchState.launchedFromFile = true;
+        ensureIsolatedSessionId();
         await openDocumentFromFileHandle(firstHandle);
         return;
       }
@@ -206,9 +222,10 @@ export function App() {
 
       if (!loadedHash && !launchState.launchedFromFile) {
         if (shortcutAction === 'new' || hasPendingNewShortcut()) {
+          ensureIsolatedSessionId();
           createNewDocumentAction();
         } else {
-          const record = await loadAutosave();
+          const { record } = await resolveStartupAutosave({ coordinator });
           if (
             !cancelled &&
             !launchState.launchedFromFile &&
@@ -221,6 +238,8 @@ export function App() {
             ui.showToast(translate(ui.locale, 'notifications.autosaveRestored'), 'info');
           }
         }
+      } else if (loadedHash) {
+        ensureIsolatedSessionId();
       }
 
       if (!cancelled && shortcutAction === 'share') {
@@ -241,6 +260,7 @@ export function App() {
     window.addEventListener('hashchange', handleHashChange);
     return () => {
       cancelled = true;
+      coordinator.close();
       window.removeEventListener('hashchange', handleHashChange);
     };
   }, []);

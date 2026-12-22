@@ -50,7 +50,7 @@ export default defineConfig({
           },
         ],
         launch_handler: {
-          client_mode: ['focus-existing', 'auto'],
+          client_mode: ['navigate-new', 'auto'],
         },
         file_handlers: [
           {
