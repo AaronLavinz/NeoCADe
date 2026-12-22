@@ -26,9 +26,13 @@ export function ComponentPropertiesModal() {
   const [rotation, setRotation] = useState<Rotation>(0);
   const [mirrorX, setMirrorX] = useState(false);
   const [delaySec, setDelaySec] = useState('5');
+  const [offDelaySec, setOffDelaySec] = useState('5');
+  const [countPreset, setCountPreset] = useState('3');
   const [rampSec, setRampSec] = useState('3');
   const [freqHz, setFreqHz] = useState('50');
   const [lampColor, setLampColor] = useState<string>('green');
+  const [limitStartTag, setLimitStartTag] = useState('');
+  const [limitEndTag, setLimitEndTag] = useState('');
 
   useEffect(() => {
     if (component) {
@@ -36,19 +40,41 @@ export function ComponentPropertiesModal() {
       setRotation(component.rotation);
       setMirrorX(component.mirrorX);
       const rawDelay = component.props['delaySec'];
-      setDelaySec(
-        typeof rawDelay === 'number'
-          ? String(rawDelay)
-          : component.type === 'coil_flasher'
-            ? '1'
-            : '5'
+      const defaultDelay =
+        component.type === 'coil_flasher' ||
+        component.type === 'coil_pulse_generator' ||
+        component.type === 'coil_time_switch'
+          ? '1'
+          : component.type === 'linear_actuator'
+            ? '3'
+            : '5';
+      setDelaySec(typeof rawDelay === 'number' ? String(rawDelay) : defaultDelay);
+      const rawOffDelay = component.props['offDelaySec'];
+      setOffDelaySec(
+        typeof rawOffDelay === 'number'
+          ? String(rawOffDelay)
+          : typeof rawDelay === 'number'
+            ? String(rawDelay)
+            : defaultDelay
       );
+      const rawCount = component.props['countPreset'];
+      setCountPreset(typeof rawCount === 'number' ? String(rawCount) : '3');
       const rawRamp = component.props['rampSec'];
       setRampSec(typeof rawRamp === 'number' ? String(rawRamp) : '3');
       const rawFreq = component.props['freqHz'];
       setFreqHz(typeof rawFreq === 'number' ? String(rawFreq) : '50');
       const rawColor = component.props['color'];
-      setLampColor(typeof rawColor === 'string' ? rawColor : 'green');
+      setLampColor(
+        typeof rawColor === 'string'
+          ? rawColor
+          : component.type === 'pilot_lamp_flasher'
+            ? 'amber'
+            : 'green'
+      );
+      const rawStart = component.props['limitStartTag'];
+      setLimitStartTag(typeof rawStart === 'string' ? rawStart : '');
+      const rawEnd = component.props['limitEndTag'];
+      setLimitEndTag(typeof rawEnd === 'string' ? rawEnd : '');
     }
   }, [component]);
 
@@ -71,14 +97,30 @@ export function ComponentPropertiesModal() {
   }
 
   const catalogEntry = getCatalogEntry(component.type);
+  const role = catalogEntry?.spec.role;
+
   const isTimer =
     component.type === 'coil_ton' ||
     component.type === 'coil_tof' ||
-    component.type === 'coil_flasher';
-  const isDrive =
-    component.type === 'soft_starter_3p' || component.type === 'vfd_3p';
-  const isVfd = component.type === 'vfd_3p';
-  const isLamp = component.type === 'pilot_lamp';
+    component.type === 'coil_ton_tof' ||
+    component.type === 'coil_flasher' ||
+    component.type === 'coil_pulse_generator' ||
+    component.type === 'coil_time_switch' ||
+    component.type === 'linear_actuator';
+  const hasOffDelay =
+    component.type === 'coil_ton_tof' || component.type === 'coil_time_switch';
+  const isCounter = component.type === 'coil_pulse_counter';
+  const isDrive = role?.kind === 'power_drive';
+  const isVfd =
+    component.type === 'vfd_3p' ||
+    component.type === 'vfd_ctrl_ac' ||
+    component.type === 'vfd_power_1ph' ||
+    component.type === 'vfd_power_3ph';
+  const isColored =
+    component.type === 'pilot_lamp' ||
+    component.type === 'pilot_lamp_flasher' ||
+    component.type === 'pushbutton_pad';
+  const isLinearActuator = component.type === 'linear_actuator';
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -87,6 +129,18 @@ export function ComponentPropertiesModal() {
       const parsed = Number.parseFloat(delaySec);
       if (Number.isFinite(parsed) && parsed > 0) {
         nextProps['delaySec'] = Math.min(3600, Math.max(0.1, parsed));
+      }
+    }
+    if (hasOffDelay) {
+      const parsedOff = Number.parseFloat(offDelaySec);
+      if (Number.isFinite(parsedOff) && parsedOff > 0) {
+        nextProps['offDelaySec'] = Math.min(3600, Math.max(0.1, parsedOff));
+      }
+    }
+    if (isCounter) {
+      const parsedCount = Number.parseInt(countPreset, 10);
+      if (Number.isFinite(parsedCount) && parsedCount >= 1) {
+        nextProps['countPreset'] = Math.min(999, Math.max(1, parsedCount));
       }
     }
     if (isDrive) {
@@ -101,8 +155,16 @@ export function ComponentPropertiesModal() {
         nextProps['freqHz'] = Math.min(100, Math.max(5, parsedFreq));
       }
     }
-    if (isLamp) {
+    if (isColored) {
       nextProps['color'] = lampColor;
+    }
+    if (isLinearActuator) {
+      if (limitStartTag.trim()) {
+        nextProps['limitStartTag'] = limitStartTag.trim().slice(0, 32);
+      }
+      if (limitEndTag.trim()) {
+        nextProps['limitEndTag'] = limitEndTag.trim().slice(0, 32);
+      }
     }
 
     updateComponent(component.id, {
@@ -213,6 +275,71 @@ export function ComponentPropertiesModal() {
             </label>
           )}
 
+          {hasOffDelay && (
+            <label className="flex flex-col gap-1">
+              <span className="font-medium text-zinc-700">
+                {t('modals.componentProps.offDelaySec')}
+              </span>
+              <input
+                type="number"
+                min={0.1}
+                max={3600}
+                step={0.5}
+                value={offDelaySec}
+                onChange={(e) => setOffDelaySec(e.target.value)}
+                className="rounded border border-zinc-300 px-2 py-1.5 font-mono focus:border-amber-600 focus:outline-none"
+              />
+            </label>
+          )}
+
+          {isCounter && (
+            <label className="flex flex-col gap-1">
+              <span className="font-medium text-zinc-700">
+                {t('modals.componentProps.countPreset')}
+              </span>
+              <input
+                type="number"
+                min={1}
+                max={999}
+                step={1}
+                value={countPreset}
+                onChange={(e) => setCountPreset(e.target.value)}
+                className="rounded border border-zinc-300 px-2 py-1.5 font-mono focus:border-amber-600 focus:outline-none"
+              />
+            </label>
+          )}
+
+          {isLinearActuator && (
+            <div className="grid grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-zinc-700">
+                  {t('modals.componentProps.limitStartTag')}
+                </span>
+                <input
+                  type="text"
+                  maxLength={32}
+                  value={limitStartTag}
+                  placeholder="-SQ1"
+                  onChange={(e) => setLimitStartTag(e.target.value)}
+                  className="rounded border border-zinc-300 px-2 py-1.5 font-mono focus:border-amber-600 focus:outline-none"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-zinc-700">
+                  {t('modals.componentProps.limitEndTag')}
+                </span>
+                <input
+                  type="text"
+                  maxLength={32}
+                  value={limitEndTag}
+                  placeholder="-SQ2"
+                  onChange={(e) => setLimitEndTag(e.target.value)}
+                  className="rounded border border-zinc-300 px-2 py-1.5 font-mono focus:border-amber-600 focus:outline-none"
+                />
+              </label>
+            </div>
+          )}
+
           {isDrive && (
             <label className="flex flex-col gap-1">
               <span className="font-medium text-zinc-700">
@@ -247,7 +374,7 @@ export function ComponentPropertiesModal() {
             </label>
           )}
 
-          {isLamp && (
+          {isColored && (
             <label className="flex flex-col gap-1">
               <span className="font-medium text-zinc-700">
                 {t('modals.componentProps.lampColor')}

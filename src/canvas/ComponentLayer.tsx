@@ -22,7 +22,13 @@ import { getStrokeWeightConfig, scaleSvgStrokeWidth } from './strokeWeight';
 
 function isInteractiveInSimulation(spec: ComponentSpec): boolean {
   const kind = spec.role.kind;
-  return kind === 'manual_switch' || kind === 'protection' || kind === 'thermal_relay';
+  return (
+    kind === 'manual_switch' ||
+    kind === 'protection' ||
+    kind === 'thermal_relay' ||
+    (kind === 'electronic_relay' && spec.role.relayKind === 'photo_barrier_3w') ||
+    (kind === 'coil' && spec.role.coilKind === 'pulse_counter')
+  );
 }
 
 function isTagActiveInSimulation(
@@ -117,20 +123,47 @@ const ComponentItem = memo(function ComponentItem({
         e.currentTarget.setPointerCapture(e.pointerId);
         simStore.pressComponent(component.id);
       } else if (role.threePosition) {
-        const currentPos = sim?.position3 ?? 0;
-        const nextPos: -1 | 0 | 1 =
-          currentPos === 0 ? 1 : currentPos === 1 ? -1 : 0;
-        simStore.dispatchAction({
-          type: 'SET_SWITCH_STATE',
-          componentId: component.id,
-          position3: nextPos,
-        });
+        if (role.threePositionMode === 'all_active') {
+          const currentPos = sim?.position3 ?? -1;
+          const nextPos: -1 | 0 | 1 =
+            currentPos === -1 ? 0 : currentPos === 0 ? 1 : -1;
+          simStore.dispatchAction({
+            type: 'SET_SWITCH_STATE',
+            componentId: component.id,
+            position3: nextPos,
+          });
+        } else {
+          const currentPos = sim?.position3 ?? 0;
+          const nextPos: -1 | 0 | 1 =
+            currentPos === 0 ? 1 : currentPos === 1 ? -1 : 0;
+          simStore.dispatchAction({
+            type: 'SET_SWITCH_STATE',
+            componentId: component.id,
+            position3: nextPos,
+          });
+        }
       } else {
         simStore.dispatchAction({
           type: 'TOGGLE_SWITCH',
           componentId: component.id,
         });
       }
+      return;
+    }
+
+    if (role.kind === 'electronic_relay' && role.relayKind === 'photo_barrier_3w') {
+      simStore.dispatchAction({
+        type: 'TOGGLE_SWITCH',
+        componentId: component.id,
+      });
+      return;
+    }
+
+    if (role.kind === 'coil' && role.coilKind === 'pulse_counter') {
+      simStore.dispatchAction({
+        type: 'RESET_COUNTER',
+        componentId: component.id,
+      });
       return;
     }
 

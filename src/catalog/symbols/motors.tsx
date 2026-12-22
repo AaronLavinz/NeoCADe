@@ -28,19 +28,32 @@ function motorVisualStyle(motor: MotorEvaluation | undefined, simTimeMs: number)
 
   if (motor.state === 'RUNNING_CW' || motor.state === 'RUNNING_CCW') {
     const dir = motor.state === 'RUNNING_CW' ? 1 : -1;
-    // Star mode runs visually slightly slower than Delta / Direct
-    const degPerMs = motor.mode === 'STAR' ? 0.18 : 0.32;
+    const degPerMs =
+      motor.mode === 'STAR' || motor.mode === 'SPEED_1'
+        ? 0.18
+        : motor.mode === 'SPEED_2'
+          ? 0.44
+          : 0.32;
     const angle = ((simTimeMs * degPerMs * dir) % 360 + 360) % 360;
     const modeTag =
-      motor.mode === 'STAR' ? 'Y' : motor.mode === 'DELTA' ? 'Δ' : null;
+      motor.mode === 'STAR'
+        ? 'Y'
+        : motor.mode === 'DELTA'
+          ? 'Δ'
+          : motor.mode === 'SPEED_1'
+            ? 'V1'
+            : motor.mode === 'SPEED_2'
+              ? 'V2'
+              : null;
+    const isSlow = motor.mode === 'STAR' || motor.mode === 'SPEED_1';
     return {
-      fill: motor.mode === 'STAR' ? '#E0F2FE' : '#DCFCE7',
-      ringStroke: motor.mode === 'STAR' ? '#0284C7' : '#15803D',
+      fill: isSlow ? '#E0F2FE' : '#DCFCE7',
+      ringStroke: isSlow ? '#0284C7' : '#15803D',
       rotorAngle: angle,
       direction: motor.state === 'RUNNING_CW' ? 'CW' : 'CCW',
       modeTag,
       badgeText: null,
-      badgeBg: motor.mode === 'STAR' ? '#0284C7' : '#15803D',
+      badgeBg: isSlow ? '#0284C7' : '#15803D',
     };
   }
 
@@ -56,7 +69,6 @@ function motorVisualStyle(motor: MotorEvaluation | undefined, simTimeMs: number)
     };
   }
 
-  // WIRING_FAULT
   return {
     fill: '#FEE2E2',
     ringStroke: '#DC2626',
@@ -111,7 +123,7 @@ function renderRotorAndBadge(
               x={24}
               y={isTop ? -19 : 23}
               textAnchor="middle"
-              fontSize={9}
+              fontSize={8.5}
               fontWeight={700}
               fill={vis.ringStroke}
               fontFamily="monospace"
@@ -141,122 +153,310 @@ function renderRotorAndBadge(
   );
 }
 
+function render6TerminalMotor(
+  stroke: string,
+  motor: MotorEvaluation | undefined,
+  simTimeMs: number,
+  subLabel: string,
+  cornerMark?: string,
+  woundRotor: boolean = false
+): ReactNode {
+  const vis = motorVisualStyle(motor, simTimeMs);
+  return (
+    <g stroke={stroke} strokeWidth={1.5} fill="none">
+      <line x1={-20} y1={-30} x2={-12} y2={-14} />
+      <line x1={0} y1={-30} x2={0} y2={-18} />
+      <line x1={20} y1={-30} x2={12} y2={-14} />
+      <line x1={-20} y1={30} x2={-12} y2={14} />
+      <line x1={0} y1={30} x2={0} y2={18} />
+      <line x1={20} y1={30} x2={12} y2={14} />
+      <polyline points="40,-30 40,-4 18,-4" stroke={PE_COLOR} strokeDasharray="3 2" />
+      <circle cx={0} cy={0} r={18} fill={vis.fill} stroke={vis.ringStroke} strokeWidth={1.8} />
+      {woundRotor && <circle cx={0} cy={0} r={13.5} stroke={vis.ringStroke} strokeWidth={1.1} />}
+      {renderRotorAndBadge(motor, simTimeMs, -32)}
+      {cornerMark && (
+        <text
+          x={-23}
+          y={-18}
+          textAnchor="middle"
+          fontSize={8}
+          fontWeight={700}
+          fill="#DC2626"
+          stroke="none"
+          fontFamily="monospace"
+        >
+          {cornerMark}
+        </text>
+      )}
+      <text
+        x={0}
+        y={-1}
+        textAnchor="middle"
+        fontSize={11.5}
+        fontWeight={700}
+        fill={stroke}
+        stroke="none"
+        fontFamily="sans-serif"
+      >
+        M
+      </text>
+      <text
+        x={0}
+        y={9.5}
+        textAnchor="middle"
+        fontSize={6.8}
+        fill={stroke}
+        stroke="none"
+        fontFamily="monospace"
+      >
+        {subLabel}
+      </text>
+    </g>
+  );
+}
+
 export const MOTOR_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
   motor_3ph_3t: ({ stroke = STROKE, sim, simTimeMs = 0 }) => {
     const vis = motorVisualStyle(sim?.motor, simTimeMs);
     return (
       <g stroke={stroke} strokeWidth={1.5} fill="none">
-        {/* Top phase leads U1(-20,-30), V1(0,-30), W1(20,-30) */}
         <line x1={-20} y1={-30} x2={-12} y2={-14} />
         <line x1={0} y1={-30} x2={0} y2={-18} />
         <line x1={20} y1={-30} x2={12} y2={-14} />
-        {/* PE lead (40,-30) */}
         <polyline points="40,-30 40,-4 18,-4" stroke={PE_COLOR} strokeDasharray="3 2" />
         <circle cx={0} cy={0} r={18} fill={vis.fill} stroke={vis.ringStroke} strokeWidth={1.8} />
         {renderRotorAndBadge(sim?.motor, simTimeMs, 21)}
-        <text
-          x={0}
-          y={-1}
-          textAnchor="middle"
-          fontSize={12}
-          fontWeight={700}
-          fill={stroke}
-          stroke="none"
-          fontFamily="sans-serif"
-        >
+        <text x={0} y={-1} textAnchor="middle" fontSize={12} fontWeight={700} fill={stroke} stroke="none" fontFamily="sans-serif">
           M
         </text>
-        <text
-          x={0}
-          y={10}
-          textAnchor="middle"
-          fontSize={7.5}
-          fill={stroke}
-          stroke="none"
-          fontFamily="monospace"
-        >
+        <text x={0} y={10} textAnchor="middle" fontSize={7.5} fill={stroke} stroke="none" fontFamily="monospace">
           3~
         </text>
       </g>
     );
   },
 
-  motor_3ph_6t: ({ stroke = STROKE, sim, simTimeMs = 0 }) => {
-    const vis = motorVisualStyle(sim?.motor, simTimeMs);
-    return (
-      <g stroke={stroke} strokeWidth={1.5} fill="none">
-        {/* Top leads U1(-20,-30), V1(0,-30), W1(20,-30) */}
-        <line x1={-20} y1={-30} x2={-12} y2={-14} />
-        <line x1={0} y1={-30} x2={0} y2={-18} />
-        <line x1={20} y1={-30} x2={12} y2={-14} />
-        {/* Bottom leads W2(-20,30), U2(0,30), V2(20,30) */}
-        <line x1={-20} y1={30} x2={-12} y2={14} />
-        <line x1={0} y1={30} x2={0} y2={18} />
-        <line x1={20} y1={30} x2={12} y2={14} />
-        {/* PE lead (40,-30) */}
-        <polyline points="40,-30 40,-4 18,-4" stroke={PE_COLOR} strokeDasharray="3 2" />
-        <circle cx={0} cy={0} r={18} fill={vis.fill} stroke={vis.ringStroke} strokeWidth={1.8} />
-        {renderRotorAndBadge(sim?.motor, simTimeMs, -32)}
-        <text
-          x={0}
-          y={-1}
-          textAnchor="middle"
-          fontSize={12}
-          fontWeight={700}
-          fill={stroke}
-          stroke="none"
-          fontFamily="sans-serif"
-        >
-          M
-        </text>
-        <text
-          x={0}
-          y={10}
-          textAnchor="middle"
-          fontSize={7}
-          fill={stroke}
-          stroke="none"
-          fontFamily="monospace"
-        >
-          3~ Y/Δ
-        </text>
-      </g>
-    );
-  },
+  motor_3ph_6t: ({ stroke = STROKE, sim, simTimeMs = 0 }) =>
+    render6TerminalMotor(stroke, sim?.motor, simTimeMs, '3~ Y/Δ'),
 
   motor_1ph: ({ stroke = STROKE, sim, simTimeMs = 0 }) => {
     const vis = motorVisualStyle(sim?.motor, simTimeMs);
     return (
       <g stroke={stroke} strokeWidth={1.5} fill="none">
-        {/* Top leads U1(-10,-30), U2(10,-30), PE(30,-30) */}
         <line x1={-10} y1={-30} x2={-8} y2={-16} />
         <line x1={10} y1={-30} x2={8} y2={-16} />
         <polyline points="30,-30 30,-4 18,-4" stroke={PE_COLOR} strokeDasharray="3 2" />
         <circle cx={0} cy={0} r={18} fill={vis.fill} stroke={vis.ringStroke} strokeWidth={1.8} />
         {renderRotorAndBadge(sim?.motor, simTimeMs, 21)}
-        <text
-          x={0}
-          y={-1}
-          textAnchor="middle"
-          fontSize={12}
-          fontWeight={700}
-          fill={stroke}
-          stroke="none"
-          fontFamily="sans-serif"
-        >
+        <text x={0} y={-1} textAnchor="middle" fontSize={12} fontWeight={700} fill={stroke} stroke="none" fontFamily="sans-serif">
           M
         </text>
-        <text
-          x={0}
-          y={10}
-          textAnchor="middle"
-          fontSize={7.5}
-          fill={stroke}
-          stroke="none"
-          fontFamily="monospace"
-        >
+        <text x={0} y={10} textAnchor="middle" fontSize={7.5} fill={stroke} stroke="none" fontFamily="monospace">
           1~
         </text>
+      </g>
+    );
+  },
+
+  motor_1ph_cap: ({ stroke = STROKE, sim, simTimeMs = 0 }) => {
+    const vis = motorVisualStyle(sim?.motor, simTimeMs);
+    return (
+      <g stroke={stroke} strokeWidth={1.5} fill="none">
+        <line x1={-10} y1={-30} x2={-8} y2={-16} />
+        <line x1={10} y1={-30} x2={8} y2={-16} />
+        <line x1={-10} y1={30} x2={-10} y2={23} />
+        <line x1={-14} y1={23} x2={-6} y2={23} strokeWidth={1.6} />
+        <line x1={-14} y1={20} x2={-6} y2={20} strokeWidth={1.6} />
+        <line x1={-10} y1={20} x2={-8} y2={16} />
+        <line x1={10} y1={30} x2={8} y2={16} />
+        <polyline points="30,-30 30,-4 18,-4" stroke={PE_COLOR} strokeDasharray="3 2" />
+        <circle cx={0} cy={0} r={18} fill={vis.fill} stroke={vis.ringStroke} strokeWidth={1.8} />
+        {renderRotorAndBadge(sim?.motor, simTimeMs, -32)}
+        <text x={0} y={-1} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={stroke} stroke="none" fontFamily="sans-serif">
+          M
+        </text>
+        <text x={0} y={10} textAnchor="middle" fontSize={7} fill={stroke} stroke="none" fontFamily="monospace">
+          1~ C
+        </text>
+      </g>
+    );
+  },
+
+  motor_3ph_steinmetz: ({ stroke = STROKE, sim, simTimeMs = 0 }) => {
+    const vis = motorVisualStyle(sim?.motor, simTimeMs);
+    return (
+      <g stroke={stroke} strokeWidth={1.5} fill="none">
+        <line x1={-20} y1={-30} x2={-12} y2={-14} />
+        <line x1={0} y1={-30} x2={0} y2={-18} />
+        <line x1={20} y1={-30} x2={12} y2={-14} />
+        {/* Steinmetz capacitor bridge icon between V1 and W1 */}
+        <line x1={3} y1={-23} x2={9} y2={-23} strokeWidth={1.2} />
+        <line x1={9} y1={-26} x2={9} y2={-20} strokeWidth={1.5} />
+        <line x1={12} y1={-26} x2={12} y2={-20} strokeWidth={1.5} />
+        <line x1={12} y1={-23} x2={17} y2={-23} strokeWidth={1.2} />
+        <polyline points="40,-30 40,-4 18,-4" stroke={PE_COLOR} strokeDasharray="3 2" />
+        <circle cx={0} cy={0} r={18} fill={vis.fill} stroke={vis.ringStroke} strokeWidth={1.8} />
+        {renderRotorAndBadge(sim?.motor, simTimeMs, 21)}
+        <text x={0} y={-1} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={stroke} stroke="none" fontFamily="sans-serif">
+          M
+        </text>
+        <text x={0} y={10} textAnchor="middle" fontSize={6.8} fill={stroke} stroke="none" fontFamily="monospace">
+          3~1F
+        </text>
+      </g>
+    );
+  },
+
+  motor_3ph_dahlander: ({ stroke = STROKE, sim, simTimeMs = 0 }) =>
+    render6TerminalMotor(stroke, sim?.motor, simTimeMs, '3~ Δ/YY', 'D'),
+
+  motor_3ph_2speed: ({ stroke = STROKE, sim, simTimeMs = 0 }) =>
+    render6TerminalMotor(stroke, sim?.motor, simTimeMs, '3~ 2V', 'II'),
+
+  motor_3ph_wound_rotor: ({ stroke = STROKE, sim, simTimeMs = 0 }) =>
+    render6TerminalMotor(stroke, sim?.motor, simTimeMs, '3~ ROT', undefined, true),
+
+  motor_dc_pm: ({ stroke = STROKE, sim, simTimeMs = 0 }) => {
+    const vis = motorVisualStyle(sim?.motor, simTimeMs);
+    return (
+      <g stroke={stroke} strokeWidth={1.5} fill="none">
+        <line x1={-20} y1={0} x2={-16} y2={0} />
+        <line x1={16} y1={0} x2={20} y2={0} />
+        <rect x={-16} y={-3.5} width={3} height={7} fill={stroke} />
+        <rect x={13} y={-3.5} width={3} height={7} fill={stroke} />
+        <circle cx={0} cy={0} r={13.5} fill={vis.fill} stroke={vis.ringStroke} strokeWidth={1.7} />
+        {renderRotorAndBadge(sim?.motor, simTimeMs, 17)}
+        <text x={0} y={-0.5} textAnchor="middle" fontSize={10.5} fontWeight={700} fill={stroke} stroke="none" fontFamily="sans-serif">
+          M
+        </text>
+        <text x={0} y={8.5} textAnchor="middle" fontSize={7.5} fill={stroke} stroke="none" fontFamily="monospace">
+          =
+        </text>
+      </g>
+    );
+  },
+
+  motor_dc_shunt: ({ stroke = STROKE, sim, simTimeMs = 0 }) => {
+    const vis = motorVisualStyle(sim?.motor, simTimeMs);
+    return (
+      <g stroke={stroke} strokeWidth={1.5} fill="none">
+        {/* Field winding F1(-20,-20) .. F2(20,-20) */}
+        <line x1={-20} y1={-20} x2={-10} y2={-20} />
+        <rect x={-10} y={-23} width={20} height={6} fill={stroke} />
+        <line x1={10} y1={-20} x2={20} y2={-20} />
+        {/* Armature brushes A1(-20,0) .. A2(20,0) */}
+        <line x1={-20} y1={0} x2={-16} y2={0} />
+        <line x1={16} y1={0} x2={20} y2={0} />
+        <rect x={-16} y={-3.5} width={3} height={7} fill={stroke} />
+        <rect x={13} y={-3.5} width={3} height={7} fill={stroke} />
+        <circle cx={0} cy={0} r={13.5} fill={vis.fill} stroke={vis.ringStroke} strokeWidth={1.7} />
+        {renderRotorAndBadge(sim?.motor, simTimeMs, 17)}
+        <text x={0} y={-0.5} textAnchor="middle" fontSize={10.5} fontWeight={700} fill={stroke} stroke="none" fontFamily="sans-serif">
+          M
+        </text>
+        <text x={0} y={8.5} textAnchor="middle" fontSize={7.5} fill={stroke} stroke="none" fontFamily="monospace">
+          =
+        </text>
+      </g>
+    );
+  },
+
+  motor_stepper_unipolar: ({ stroke = STROKE, sim, simTimeMs = 0 }) => {
+    const vis = motorVisualStyle(sim?.motor, simTimeMs);
+    return (
+      <g stroke={stroke} strokeWidth={1.5} fill="none">
+        <line x1={0} y1={-30} x2={0} y2={-16} />
+        {[-30, -10, 10, 30].map((x) => (
+          <line key={x} x1={x} y1={30} x2={x * 0.45} y2={14} />
+        ))}
+        <circle cx={0} cy={0} r={16} fill={vis.fill} stroke={vis.ringStroke} strokeWidth={1.8} />
+        {renderRotorAndBadge(sim?.motor, simTimeMs, -29)}
+        <text x={0} y={-1} textAnchor="middle" fontSize={10.5} fontWeight={700} fill={stroke} stroke="none" fontFamily="sans-serif">
+          M
+        </text>
+        <text x={0} y={9} textAnchor="middle" fontSize={6.5} fill={stroke} stroke="none" fontFamily="monospace">
+          STEP-U
+        </text>
+      </g>
+    );
+  },
+
+  motor_stepper_bipolar: ({ stroke = STROKE, sim, simTimeMs = 0 }) => {
+    const vis = motorVisualStyle(sim?.motor, simTimeMs);
+    return (
+      <g stroke={stroke} strokeWidth={1.5} fill="none">
+        {[-30, -10, 10, 30].map((x) => (
+          <line key={x} x1={x} y1={30} x2={x * 0.45} y2={14} />
+        ))}
+        <circle cx={0} cy={0} r={16} fill={vis.fill} stroke={vis.ringStroke} strokeWidth={1.8} />
+        {renderRotorAndBadge(sim?.motor, simTimeMs, -28)}
+        <text x={0} y={-1} textAnchor="middle" fontSize={10.5} fontWeight={700} fill={stroke} stroke="none" fontFamily="sans-serif">
+          M
+        </text>
+        <text x={0} y={9} textAnchor="middle" fontSize={6.5} fill={stroke} stroke="none" fontFamily="monospace">
+          STEP-B
+        </text>
+      </g>
+    );
+  },
+
+  motor_brake: ({ stroke = STROKE, sim }) => {
+    const released = sim?.energized === true;
+    const c = released ? '#15803D' : stroke;
+    const lift = released ? -2.5 : 0;
+    return (
+      <g stroke={c} strokeWidth={1.5} fill="none">
+        <line x1={-20} y1={-20} x2={-10} y2={-6 + lift} />
+        <line x1={0} y1={-20} x2={0} y2={-6 + lift} />
+        <line x1={20} y1={-20} x2={10} y2={-6 + lift} />
+        <polygon
+          points={`-12,${-6 + lift} 12,${-6 + lift} 18,${4 + lift} -18,${4 + lift}`}
+          fill={released ? '#DCFCE7' : '#ffffff'}
+        />
+        <line x1={-20} y1={8} x2={20} y2={8} strokeDasharray="4 2" />
+      </g>
+    );
+  },
+
+  linear_actuator: ({ stroke = STROKE, sim }) => {
+    const state = sim?.motor?.state ?? 'STOPPED';
+    const ratio = sim?.linearPosition ?? 0;
+    const carriageX = -14 + ratio * 28;
+    const moving = state === 'RUNNING_CW' || state === 'RUNNING_CCW';
+    const c = moving ? '#15803D' : stroke;
+    return (
+      <g stroke={c} strokeWidth={1.4} fill="none">
+        <line x1={-10} y1={-20} x2={-10} y2={-6} />
+        <line x1={10} y1={-20} x2={10} y2={-6} />
+        <polyline points="30,-20 30,2 24,2" stroke={PE_COLOR} strokeDasharray="3 2" />
+        {/* Guide rail */}
+        <rect x={-24} y={-6} width={48} height={14} rx={2} fill="#F8FAFC" />
+        <line x1={-20} y1={1} x2={20} y2={1} strokeWidth={1} strokeDasharray="2 2" />
+        {/* Sliding carriage */}
+        <rect
+          x={carriageX - 6}
+          y={-10}
+          width={12}
+          height={10}
+          rx={1.5}
+          fill={moving ? '#86EFAC' : '#E2E8F0'}
+          stroke={c}
+          strokeWidth={1.5}
+        />
+        {sim && (
+          <text
+            x={0}
+            y={16}
+            textAnchor="middle"
+            fontSize={6.5}
+            fontWeight={700}
+            fill={c}
+            stroke="none"
+            fontFamily="monospace"
+          >
+            {`${Math.round(ratio * 100)}%`}
+          </text>
+        )}
       </g>
     );
   },

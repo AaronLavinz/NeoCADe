@@ -11,6 +11,7 @@ interface WireToolItem {
   readonly dash?: string;
   readonly triple?: boolean;
   readonly junction?: boolean;
+  readonly customPalette?: boolean;
 }
 
 const WIRE_TOOLS: readonly WireToolItem[] = [
@@ -19,6 +20,7 @@ const WIRE_TOOLS: readonly WireToolItem[] = [
   { id: 'wire_pe', labelKey: 'symbols.wire_pe', tool: { kind: 'wire', style: 'PE' }, color: '#16A34A', dash: '3 2' },
   { id: 'wire_dc_pos', labelKey: 'symbols.wire_dc_pos', tool: { kind: 'wire', style: 'DC_POS' }, color: '#DC2626' },
   { id: 'wire_dc_neg', labelKey: 'symbols.wire_dc_neg', tool: { kind: 'wire', style: 'DC_NEG' }, color: '#1E3A8A' },
+  { id: 'wire_custom', labelKey: 'symbols.wire_custom', tool: { kind: 'wire', style: 'CUSTOM' }, color: '#D97706', customPalette: true },
   { id: 'wire_bus_3f', labelKey: 'symbols.wire_bus_3f', tool: { kind: 'wire', style: 'PHASE', bus3f: true }, color: '#A0522D', triple: true },
   { id: 'junction_node', labelKey: 'symbols.junction_node', tool: { kind: 'junction' }, color: '#111827', junction: true },
 ];
@@ -27,6 +29,7 @@ export function SymbolSubToolbar() {
   const { t } = useTranslation();
   const activeCategory = useUiStore((s) => s.activeCategory);
   const activeTool = useUiStore((s) => s.activeTool);
+  const activeColor = useUiStore((s) => s.activeColor);
   const setActiveTool = useUiStore((s) => s.setActiveTool);
 
   if (activeCategory === null) {
@@ -70,6 +73,11 @@ export function SymbolSubToolbar() {
                     <line x1={3} y1={4} x2={25} y2={4} stroke="#B91C1C" strokeWidth={1.6} />
                     <line x1={3} y1={9} x2={25} y2={9} stroke="#B45309" strokeWidth={1.6} />
                     <line x1={3} y1={14} x2={25} y2={14} stroke="#6D28D9" strokeWidth={1.6} />
+                  </>
+                ) : wt.customPalette ? (
+                  <>
+                    <line x1={3} y1={7.5} x2={25} y2={7.5} stroke="#DC2626" strokeWidth={1.8} />
+                    <line x1={3} y1={10.5} x2={25} y2={10.5} stroke={activeColor} strokeWidth={2} />
                   </>
                 ) : (
                   <line

@@ -85,6 +85,59 @@ function thermalElement(x: number, stroke: string): ReactNode {
   );
 }
 
+function motorBreakerDecor(leftX: number, stroke: string, tripped?: boolean): ReactNode {
+  const c = tripped ? TRIP_STROKE : stroke;
+  return (
+    <g>
+      <polyline
+        points={`${leftX - 9},-5 ${leftX - 9},-2 ${leftX - 12},-2 ${leftX - 12},3 ${leftX - 9},3 ${leftX - 9},6`}
+        fill="none"
+        stroke={c}
+        strokeWidth={1.2}
+      />
+      <text x={leftX - 10} y={13} fontSize={6} textAnchor="middle" fill={stroke} fontFamily="monospace">
+        I&gt;
+      </text>
+    </g>
+  );
+}
+
+function renderSpdSymbol(
+  xs: readonly number[],
+  peX: number,
+  stroke: string,
+  active: boolean
+): ReactNode {
+  const minX = (xs[0] ?? 0) - 8;
+  const maxX = (xs[xs.length - 1] ?? 0) + 8;
+  const c = active ? '#15803D' : stroke;
+  return (
+    <g stroke={c} strokeWidth={1.3} fill="none">
+      {xs.map((x) => (
+        <g key={x}>
+          <line x1={x} y1={-20} x2={x} y2={-6} />
+          {/* Arrestor arrow / varistor inside */}
+          <polygon points={`${x - 3},-6 ${x + 3},-6 ${x},0`} fill={c} />
+          <polygon points={`${x - 3},6 ${x + 3},6 ${x},0`} fill={c} />
+          <line x1={x} y1={6} x2={x} y2={11} />
+        </g>
+      ))}
+      <line x1={xs[0] ?? 0} y1={11} x2={xs[xs.length - 1] ?? 0} y2={11} />
+      <line x1={peX} y1={11} x2={peX} y2={20} stroke="#15803D" strokeWidth={1.5} />
+      <rect
+        x={minX}
+        y={-12}
+        width={maxX - minX}
+        height={26}
+        rx={2}
+        fill={active ? '#DCFCE7' : 'none'}
+        fillOpacity={active ? 0.35 : 0}
+        strokeDasharray="3 2"
+      />
+    </g>
+  );
+}
+
 export const BREAKER_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
   mcb_1p: ({ stroke = STROKE, sim }) => (
     <g>
@@ -131,7 +184,6 @@ export const BREAKER_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
       {breakerPole(0, stroke, false, sim?.contactClosed?.[0], sim?.tripped)}
       {breakerPole(20, stroke, false, sim?.contactClosed?.[1], sim?.tripped)}
       {gangedDashed([0, 20], 0, stroke)}
-      {/* Differential toroid */}
       <ellipse cx={10} cy={13} rx={14} ry={3.5} fill="none" stroke={stroke} strokeWidth={1.2} />
       {sim?.tripped && tripBadge(10, 0)}
     </g>
@@ -146,25 +198,53 @@ export const BREAKER_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
       {sim?.tripped && tripBadge(10, 0)}
     </g>
   ),
+
+  motor_breaker_1p: ({ stroke = STROKE, sim }) => (
+    <g>
+      {breakerPole(0, stroke, false, sim?.contactClosed?.[0], sim?.tripped)}
+      {motorBreakerDecor(0, stroke, sim?.tripped)}
+      {sim?.tripped && tripBadge(0, 0)}
+    </g>
+  ),
+  motor_breaker_1p_n: ({ stroke = STROKE, sim }) => (
+    <g>
+      {breakerPole(0, stroke, false, sim?.contactClosed?.[0], sim?.tripped)}
+      {breakerPole(20, stroke, true, sim?.contactClosed?.[1], sim?.tripped)}
+      {gangedDashed([0, 20], 0, stroke)}
+      {motorBreakerDecor(0, stroke, sim?.tripped)}
+      {sim?.tripped && tripBadge(10, 0)}
+    </g>
+  ),
+  motor_breaker_2p: ({ stroke = STROKE, sim }) => (
+    <g>
+      {breakerPole(0, stroke, false, sim?.contactClosed?.[0], sim?.tripped)}
+      {breakerPole(20, stroke, false, sim?.contactClosed?.[1], sim?.tripped)}
+      {gangedDashed([0, 20], 0, stroke)}
+      {motorBreakerDecor(0, stroke, sim?.tripped)}
+      {sim?.tripped && tripBadge(10, 0)}
+    </g>
+  ),
   motor_breaker_3p: ({ stroke = STROKE, sim }) => (
     <g>
       {[-20, 0, 20].map((x, idx) =>
         breakerPole(x, stroke, false, sim?.contactClosed?.[idx], sim?.tripped)
       )}
       {gangedDashed([-20, 0, 20], 0, stroke)}
-      {/* Thermal + magnetic trip indicator on left */}
-      <polyline
-        points="-29,-5 -29,-2 -32,-2 -32,3 -29,3 -29,6"
-        fill="none"
-        stroke={sim?.tripped ? TRIP_STROKE : stroke}
-        strokeWidth={1.2}
-      />
-      <text x={-30} y={13} fontSize={6} textAnchor="middle" fill={stroke} fontFamily="monospace">
-        I&gt;
-      </text>
+      {motorBreakerDecor(-20, stroke, sim?.tripped)}
       {sim?.tripped && tripBadge(0, 0)}
     </g>
   ),
+  motor_breaker_4p: ({ stroke = STROKE, sim }) => (
+    <g>
+      {[-20, 0, 20, 40].map((x, idx) =>
+        breakerPole(x, stroke, false, sim?.contactClosed?.[idx], sim?.tripped)
+      )}
+      {gangedDashed([-20, 0, 20, 40], 0, stroke)}
+      {motorBreakerDecor(-20, stroke, sim?.tripped)}
+      {sim?.tripped && tripBadge(10, 0)}
+    </g>
+  ),
+
   thermal_relay_3p: ({ stroke = STROKE, sim }) => {
     const tripped = sim?.thermal?.tripped ?? false;
     const overloadMs = sim?.thermal?.overloadMs ?? 0;
@@ -201,4 +281,10 @@ export const BREAKER_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
       </g>
     );
   },
+
+  spd_1p_n: ({ stroke = STROKE, sim }) =>
+    renderSpdSymbol([0, 20], 10, stroke, sim?.energized === true),
+
+  spd_3p_n: ({ stroke = STROKE, sim }) =>
+    renderSpdSymbol([-20, 0, 20, 40], 10, stroke, sim?.energized === true),
 };

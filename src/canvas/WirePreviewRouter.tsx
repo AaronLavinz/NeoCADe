@@ -7,6 +7,7 @@ import type {
   WorldPin,
 } from '../model/types';
 import { getCatalogEntry } from '../catalog/registry';
+import { useUiStore } from '../store/uiStore';
 import {
   routeBus3F,
   routeOrthogonalL,
@@ -68,6 +69,7 @@ export const WirePreviewRouter = memo(function WirePreviewRouter({
   marquee,
   strokeWeight = 'thin',
 }: WirePreviewRouterProps) {
+  const activeColor = useUiStore((s) => s.activeColor);
   const { strokeScale, junctionRadius } = getStrokeWeightConfig(strokeWeight);
   const ghostEntry =
     activeToolKind === 'place_component' && componentType
@@ -138,7 +140,9 @@ export const WirePreviewRouter = memo(function WirePreviewRouter({
             previewLines.map((line, idx) => {
               const strokeColor = wireBus3f
                 ? (BUS_3F_COLORS[Math.floor(idx / (previewLines.length / 3 || 1)) % 3] ?? '#A0522D')
-                : PREVIEW_COLORS[wireStyle];
+                : wireStyle === 'CUSTOM'
+                  ? activeColor
+                  : PREVIEW_COLORS[wireStyle];
               return (
                 <line
                   key={`${line.x1},${line.y1}-${line.x2},${line.y2}-${idx}`}

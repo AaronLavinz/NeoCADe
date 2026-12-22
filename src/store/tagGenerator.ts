@@ -14,8 +14,10 @@ export const FIXED_SUPPLY_TAGS: ReadonlySet<string> = new Set([
 export function isPowerContactorType(componentType: string): boolean {
   return (
     componentType === 'contactor_1p' ||
+    componentType === 'contactor_2p' ||
     componentType === 'contactor_3p' ||
-    componentType === 'contactor_4p'
+    componentType === 'contactor_4p' ||
+    componentType === 'contactor_3p_arc'
   );
 }
 
@@ -72,7 +74,15 @@ export function generateNextTag(
   // - Power contactors (`contactor_1p`, `contactor_3p`, `contactor_4p`) increment among power contactors.
   const isPowerContactor = isPowerContactorType(componentType);
 
-  if (spec.role.kind === 'slave_contact' && !isPowerContactor) {
+  if (
+    (spec.role.kind === 'slave_contact' && !isPowerContactor) ||
+    componentType === 'pushbutton_pad' ||
+    componentType === 'mechanical_interlock' ||
+    componentType === 'net_link_in' ||
+    (spec.role.kind === 'power_drive' &&
+      spec.role.fwdPin !== undefined &&
+      spec.role.inputPins === undefined)
+  ) {
     return defaultTag;
   }
 

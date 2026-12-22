@@ -71,7 +71,13 @@ export function computeCrossReferences(
     if (!normTag) {
       continue;
     }
-    if (spec.role.kind === 'coil' || spec.role.kind === 'phase_relay') {
+    if (
+      spec.role.kind === 'coil' ||
+      spec.role.kind === 'phase_relay' ||
+      (spec.role.kind === 'electronic_relay' &&
+        (spec.role.relayKind === 'integrated_spst' ||
+          spec.role.relayKind === 'integrated_spdt'))
+    ) {
       const list = mastersByTag.get(normTag) ?? [];
       list.push({ id: comp.id, driverGroup: 'coil' });
       mastersByTag.set(normTag, list);
@@ -109,7 +115,10 @@ export function computeCrossReferences(
 
     const zone = getSheetZone(comp.position, sheetFormat);
     const isPowerContactor =
-      comp.type === 'contactor_3p' || comp.type === 'contactor_4p';
+      comp.type === 'contactor_2p' ||
+      comp.type === 'contactor_3p' ||
+      comp.type === 'contactor_4p' ||
+      comp.type === 'contactor_3p_arc';
 
     const entries: CrossReferenceEntry[] = [];
     if (isPowerContactor) {

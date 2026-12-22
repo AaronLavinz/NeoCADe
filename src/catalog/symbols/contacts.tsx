@@ -18,7 +18,6 @@ function noContact(x: number, stroke: string, closed?: boolean): ReactNode {
 }
 
 function ncContact(x: number, stroke: string, closed?: boolean): ReactNode {
-  // Default (editing or not driven): closed === undefined -> show resting NC blade touching (-9, x+5)
   const isOpen = closed === false;
   return (
     <g key={`nc-${x}`} stroke={stroke} strokeWidth={1.5} fill="none">
@@ -42,7 +41,6 @@ function ncContact(x: number, stroke: string, closed?: boolean): ReactNode {
 }
 
 function changeoverContact(stroke: string, noClosed?: boolean): ReactNode {
-  // Common top (0,-20), NC bottom-left (-10,20), NO bottom-right (10,20)
   const switchedToNo = noClosed === true;
   return (
     <g stroke={stroke} strokeWidth={1.5} fill="none">
@@ -53,28 +51,28 @@ function changeoverContact(stroke: string, noClosed?: boolean): ReactNode {
       {switchedToNo ? (
         <line x1={0} y1={-8} x2={10} y2={8} stroke={stroke} strokeWidth={2} />
       ) : (
-        <line
-          x1={0}
-          y1={-8}
-          x2={-6}
-          y2={10}
-          stroke={stroke}
-        />
+        <line x1={0} y1={-8} x2={-6} y2={10} stroke={stroke} />
       )}
     </g>
   );
 }
 
-/** IEC umbrella arc for TON (concave right) or TOF (concave left) attached to contact blade */
-function timerUmbrella(kind: 'ton' | 'tof', x: number, stroke: string): ReactNode {
-  const dir = kind === 'ton' ? -1 : 1;
+/** IEC umbrella arc for TON (concave right), TOF (concave left), or TON+TOF (double arc) */
+function timerUmbrella(
+  kind: 'ton' | 'tof' | 'ton_tof',
+  x: number,
+  stroke: string
+): ReactNode {
   return (
     <g stroke={stroke} strokeWidth={1.2} fill="none">
       <line x1={x - 10} y1={0} x2={x - 3} y2={0} strokeDasharray="2 2" />
-      {dir === -1 ? (
-        <path d={`M ${x - 10} -5 A 5 5 0 0 0 ${x - 10} 5`} />
-      ) : (
-        <path d={`M ${x - 14} -5 A 5 5 0 0 1 ${x - 14} 5`} />
+      {kind === 'ton' && <path d={`M ${x - 10} -5 A 5 5 0 0 0 ${x - 10} 5`} />}
+      {kind === 'tof' && <path d={`M ${x - 14} -5 A 5 5 0 0 1 ${x - 14} 5`} />}
+      {kind === 'ton_tof' && (
+        <>
+          <path d={`M ${x - 10} -5 A 5 5 0 0 0 ${x - 10} 5`} />
+          <path d={`M ${x - 14} -5 A 5 5 0 0 1 ${x - 14} 5`} />
+        </>
       )}
     </g>
   );
@@ -118,6 +116,14 @@ export const CONTACT_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
       {timerUmbrella('ton', 2, stroke)}
     </g>
   ),
+  contact_ton_no_nc: ({ stroke = STROKE, sim }) => (
+    <g>
+      {noContact(-10, stroke, sim?.contactClosed?.[0])}
+      {ncContact(10, stroke, sim?.contactClosed?.[1])}
+      <line x1={-13} y1={0} x2={12} y2={0} stroke={stroke} strokeWidth={1} strokeDasharray="3 2" />
+      {timerUmbrella('ton', -10, stroke)}
+    </g>
+  ),
   contact_ton_changeover: ({ stroke = STROKE, sim }) => (
     <g>
       {changeoverContact(stroke, sim?.contactClosed?.[1])}
@@ -137,10 +143,45 @@ export const CONTACT_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
       {timerUmbrella('tof', 2, stroke)}
     </g>
   ),
+  contact_tof_no_nc: ({ stroke = STROKE, sim }) => (
+    <g>
+      {noContact(-10, stroke, sim?.contactClosed?.[0])}
+      {ncContact(10, stroke, sim?.contactClosed?.[1])}
+      <line x1={-13} y1={0} x2={12} y2={0} stroke={stroke} strokeWidth={1} strokeDasharray="3 2" />
+      {timerUmbrella('tof', -10, stroke)}
+    </g>
+  ),
   contact_tof_changeover: ({ stroke = STROKE, sim }) => (
     <g>
       {changeoverContact(stroke, sim?.contactClosed?.[1])}
       {timerUmbrella('tof', -2, stroke)}
+    </g>
+  ),
+
+  contact_ton_tof_no: ({ stroke = STROKE, sim }) => (
+    <g>
+      {noContact(0, stroke, sim?.contactClosed?.[0])}
+      {timerUmbrella('ton_tof', 0, stroke)}
+    </g>
+  ),
+  contact_ton_tof_nc: ({ stroke = STROKE, sim }) => (
+    <g>
+      {ncContact(0, stroke, sim?.contactClosed?.[0])}
+      {timerUmbrella('ton_tof', 2, stroke)}
+    </g>
+  ),
+  contact_ton_tof_no_nc: ({ stroke = STROKE, sim }) => (
+    <g>
+      {noContact(-10, stroke, sim?.contactClosed?.[0])}
+      {ncContact(10, stroke, sim?.contactClosed?.[1])}
+      <line x1={-13} y1={0} x2={12} y2={0} stroke={stroke} strokeWidth={1} strokeDasharray="3 2" />
+      {timerUmbrella('ton_tof', -10, stroke)}
+    </g>
+  ),
+  contact_ton_tof_changeover: ({ stroke = STROKE, sim }) => (
+    <g>
+      {changeoverContact(stroke, sim?.contactClosed?.[1])}
+      {timerUmbrella('ton_tof', -2, stroke)}
     </g>
   ),
 
@@ -162,6 +203,12 @@ export const CONTACT_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
       {noContact(10, stroke, sim?.contactClosed?.[1])}
       <line x1={-8} y1={0} x2={7} y2={0} stroke={stroke} strokeWidth={1} strokeDasharray="3 2" />
       {thermalFlag(-8, stroke)}
+    </g>
+  ),
+  contact_thermal_changeover: ({ stroke = STROKE, sim }) => (
+    <g>
+      {changeoverContact(stroke, sim?.contactClosed?.[1])}
+      {thermalFlag(-2, stroke)}
     </g>
   ),
 };

@@ -9,7 +9,7 @@ export interface ZeroImpedanceEdge {
     readonly componentId: string;
     readonly tag: string;
     readonly poleIndex: number;
-    readonly protectionType: 'fuse' | 'fuse_disconnector' | 'mcb' | 'rcd' | 'motor_breaker';
+    readonly protectionType: 'fuse' | 'fuse_disconnector' | 'mcb' | 'rcd' | 'motor_breaker' | 'overvoltage';
     readonly independentPoles: boolean;
   };
 }
@@ -19,7 +19,7 @@ export interface ProtectionTripDecision {
   readonly tag: string;
   readonly poleIndex: number;
   readonly independentPoles: boolean;
-  readonly protectionType: 'fuse' | 'fuse_disconnector' | 'mcb' | 'rcd' | 'motor_breaker';
+  readonly protectionType: 'fuse' | 'fuse_disconnector' | 'mcb' | 'rcd' | 'motor_breaker' | 'overvoltage';
   readonly faultPair: PotentialPair;
 }
 

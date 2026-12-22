@@ -26,10 +26,15 @@ export function lintComponentTags(
   const warnings: LintingWarning[] = [];
 
   const coilsByTag = new Map<string, string[]>();
+  const coilMasters = new Set<string>();
   const thermalMasters = new Set<string>();
   const slaveContactsByDriverAndTag = new Map<
     string,
-    { driver: 'coil' | 'ton' | 'tof' | 'thermal'; tag: string; ids: string[] }
+    {
+      driver: 'coil' | 'ton' | 'tof' | 'ton_tof' | 'thermal';
+      tag: string;
+      ids: string[];
+    }
   >();
 
   for (const comp of components) {
@@ -46,6 +51,12 @@ export function lintComponentTags(
       const list = coilsByTag.get(tag) ?? [];
       list.push(comp.id);
       coilsByTag.set(tag, list);
+      coilMasters.add(tag);
+    } else if (
+      spec.role.kind === 'electronic_relay' ||
+      spec.role.kind === 'power_drive'
+    ) {
+      coilMasters.add(tag);
     } else if (
       spec.role.kind === 'thermal_relay' ||
       (spec.role.kind === 'protection' && spec.role.drivesThermalContacts)
@@ -81,7 +92,7 @@ export function lintComponentTags(
     const hasMaster =
       entry.driver === 'thermal'
         ? thermalMasters.has(entry.tag)
-        : coilsByTag.has(entry.tag);
+        : coilMasters.has(entry.tag);
 
     if (!hasMaster) {
       warnings.push({

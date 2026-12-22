@@ -1,8 +1,126 @@
-import type { SymbolRenderer } from './power';
+import type { ReactNode } from 'react';
+import type { PowerDriveRuntimeState } from '../../engine';
+import type { SymbolRenderer, SymbolTrackColor } from './power';
 
 const STROKE = '#111827';
 
+function renderPowerStageBox(
+  topXs: readonly number[],
+  botXs: readonly number[],
+  badge: string,
+  subBadge: string,
+  stroke: string,
+  drive: PowerDriveRuntimeState | undefined,
+  trackColor: SymbolTrackColor | undefined
+): ReactNode {
+  const running = drive !== undefined && drive.direction !== 'STOP';
+  const isRev = drive?.direction === 'REV';
+  const c = running ? (trackColor?.stroke ?? (isRev ? '#D97706' : '#15803D')) : stroke;
+  const fill = running ? (trackColor?.softBg ?? (isRev ? '#FEF3C7' : '#DCFCE7')) : '#ffffff';
+  const minX = Math.min(...topXs, ...botXs) - 8;
+  const maxX = Math.max(...topXs, ...botXs) + 8;
+  const width = Math.max(36, maxX - minX);
+  const left = (minX + maxX) / 2 - width / 2;
+
+  return (
+    <g stroke={c} strokeWidth={1.4} fill="none">
+      {topXs.map((x) => (
+        <line key={`t-${x}`} x1={x} y1={-30} x2={x} y2={-18} />
+      ))}
+      {botXs.map((x) => (
+        <line key={`b-${x}`} x1={x} y1={18} x2={x} y2={30} />
+      ))}
+      <rect x={left} y={-18} width={width} height={36} rx={2} fill={fill} />
+      <text
+        x={(minX + maxX) / 2}
+        y={-2}
+        textAnchor="middle"
+        fontSize={7.5}
+        fontWeight={700}
+        fill={c}
+        stroke="none"
+        fontFamily="monospace"
+      >
+        {badge}
+      </text>
+      <text
+        x={(minX + maxX) / 2}
+        y={10}
+        textAnchor="middle"
+        fontSize={6.8}
+        fontWeight={700}
+        fill={running ? c : '#475569'}
+        stroke="none"
+        fontFamily="monospace"
+      >
+        {running ? (isRev ? 'REV' : 'FWD') : subBadge}
+      </text>
+    </g>
+  );
+}
+
+function renderControlBlock(
+  pinXs: readonly number[],
+  title: string,
+  redLabel: string,
+  stroke: string,
+  drive: PowerDriveRuntimeState | undefined,
+  trackColor: SymbolTrackColor | undefined,
+  botXs?: readonly number[]
+): ReactNode {
+  const running = drive !== undefined && drive.direction !== 'STOP';
+  const isRev = drive?.direction === 'REV';
+  const c = running ? (trackColor?.stroke ?? (isRev ? '#D97706' : '#15803D')) : stroke;
+  const fill = running ? (trackColor?.softBg ?? (isRev ? '#FEF3C7' : '#DCFCE7')) : '#ffffff';
+  const width = botXs ? 72 : 52;
+  const halfW = width / 2;
+
+  return (
+    <g stroke={c} strokeWidth={1.4} fill="none">
+      {pinXs.map((x) => (
+        <line key={`t-${x}`} x1={x} y1={-20} x2={x} y2={-11} />
+      ))}
+      {botXs?.map((x) => (
+        <line key={`b-${x}`} x1={x} y1={11} x2={x} y2={20} />
+      ))}
+      <rect x={-halfW} y={-11} width={width} height={22} rx={2} fill={fill} />
+      <text
+        x={0}
+        y={-1}
+        textAnchor="middle"
+        fontSize={7}
+        fontWeight={700}
+        fill={c}
+        stroke="none"
+        fontFamily="monospace"
+      >
+        {title}
+      </text>
+      <text
+        x={0}
+        y={8}
+        textAnchor="middle"
+        fontSize={7}
+        fontWeight={700}
+        fill="#DC2626"
+        stroke="none"
+        fontFamily="monospace"
+      >
+        {running ? (isRev ? '◄ REV' : 'FWD ►') : redLabel}
+      </text>
+    </g>
+  );
+}
+
 export const POWER_BLOCK_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
+  resistor_1p: ({ stroke = STROKE }) => (
+    <g stroke={stroke} strokeWidth={1.5} fill="none">
+      <line x1={0} y1={-20} x2={0} y2={-10} />
+      <line x1={0} y1={10} x2={0} y2={20} />
+      <rect x={-5} y={-10} width={10} height={20} fill="#ffffff" />
+    </g>
+  ),
+
   resistor_3p: ({ stroke = STROKE }) => (
     <g stroke={stroke} strokeWidth={1.5} fill="none">
       {[-20, 0, 20].map((x) => (
@@ -15,6 +133,66 @@ export const POWER_BLOCK_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
     </g>
   ),
 
+  capacitor_bank_3p: ({ stroke = STROKE, sim }) => {
+    const active = sim?.energized === true;
+    const c = active ? '#15803D' : stroke;
+    return (
+      <g stroke={c} strokeWidth={1.5} fill="none">
+        {[-20, 0, 20].map((x) => (
+          <g key={x}>
+            <line x1={x} y1={-20} x2={x} y2={-3} />
+            <line x1={x - 6} y1={-3} x2={x + 6} y2={-3} strokeWidth={2} />
+            <line x1={x - 6} y1={2} x2={x + 6} y2={2} strokeWidth={2} />
+            <line x1={x} y1={2} x2={x} y2={12} />
+          </g>
+        ))}
+        <line x1={-20} y1={12} x2={20} y2={12} />
+      </g>
+    );
+  },
+
+  soft_starter_power_3p: ({ stroke = STROKE, sim, trackColor }) =>
+    renderPowerStageBox([-20, 0, 20], [-20, 0, 20], 'ARRANC', '3~', stroke, sim?.drive, trackColor),
+
+  soft_starter_ctrl_1d: ({ stroke = STROKE, sim, trackColor }) =>
+    renderControlBlock([-10, 10], 'CONT', '►', stroke, sim?.drive, trackColor),
+
+  soft_starter_ctrl_2d: ({ stroke = STROKE, sim, trackColor }) =>
+    renderControlBlock([-20, 0, 20], 'CONT', '◄►', stroke, sim?.drive, trackColor),
+
+  vfd_power_1ph: ({ stroke = STROKE, sim, trackColor }) =>
+    renderPowerStageBox([-10, 10], [-20, 0, 20], 'VFD 1F', '1~→3~', stroke, sim?.drive, trackColor),
+
+  vfd_power_3ph: ({ stroke = STROKE, sim, trackColor }) =>
+    renderPowerStageBox([-20, 0, 20], [-20, 0, 20], 'VFD 3F', '3~→3~', stroke, sim?.drive, trackColor),
+
+  vfd_ctrl_ac: ({ stroke = STROKE, sim, trackColor }) =>
+    renderControlBlock([-20, 0, 20], 'CONT', '~ AC', stroke, sim?.drive, trackColor),
+
+  dc_drive_1ph_2w: ({ stroke = STROKE, sim, trackColor }) =>
+    renderPowerStageBox([-10, 10], [-10, 10], 'VAR CC', '1~→=', stroke, sim?.drive, trackColor),
+
+  dc_drive_1ph_4w: ({ stroke = STROKE, sim, trackColor }) =>
+    renderPowerStageBox([-10, 10], [-30, -10, 10, 30], 'VAR CC', '1~→M+F', stroke, sim?.drive, trackColor),
+
+  dc_drive_3ph_2w: ({ stroke = STROKE, sim, trackColor }) =>
+    renderPowerStageBox([-20, 0, 20], [-10, 10], 'VAR CC', '3~→=', stroke, sim?.drive, trackColor),
+
+  dc_drive_3ph_4w: ({ stroke = STROKE, sim, trackColor }) =>
+    renderPowerStageBox([-20, 0, 20], [-30, -10, 10, 30], 'VAR CC', '3~→M+F', stroke, sim?.drive, trackColor),
+
+  dc_drive_ctrl: ({ stroke = STROKE, sim, trackColor }) =>
+    renderControlBlock([-20, 0, 20], 'CONT', '= CC', stroke, sim?.drive, trackColor),
+
+  stepper_driver_basic: ({ stroke = STROKE, sim, trackColor }) =>
+    renderControlBlock([-20, 0, 20], 'CONT PAP', '⎍⎍', stroke, sim?.drive, trackColor, [-30, -10, 10, 30]),
+
+  stepper_driver_2clk: ({ stroke = STROKE, sim, trackColor }) =>
+    renderControlBlock([-20, 0, 20], 'PAP 2CLK', '⎍⎍', stroke, sim?.drive, trackColor, [-30, -10, 10, 30]),
+
+  stepper_driver_clk_dir: ({ stroke = STROKE, sim, trackColor }) =>
+    renderControlBlock([-20, 0, 20], 'CLK/DIR', '⎍⎍', stroke, sim?.drive, trackColor, [-30, -10, 10, 30]),
+
   soft_starter_3p: ({ stroke = STROKE, sim, trackColor }) => {
     const drive = sim?.drive;
     const running = drive !== undefined && drive.direction !== 'STOP';
@@ -23,17 +201,14 @@ export const POWER_BLOCK_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
 
     return (
       <g stroke={activeStroke} strokeWidth={1.4} fill="none">
-        {/* Power poles */}
         {[-20, 0, 20].map((x) => (
           <g key={x}>
             <line x1={x} y1={-30} x2={x} y2={-22} />
             <line x1={x} y1={22} x2={x} y2={30} />
           </g>
         ))}
-        {/* Control pins A1/A2 */}
         <line x1={-40} y1={-10} x2={-28} y2={-10} />
         <line x1={-40} y1={10} x2={-28} y2={10} />
-        {/* Main body */}
         <rect
           x={-28}
           y={-22}
@@ -42,7 +217,6 @@ export const POWER_BLOCK_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
           rx={2}
           fill={running ? (trackColor?.softBg ?? '#DCFCE7') : '#ffffff'}
         />
-        {/* Ramp diagonal & thyristor icon */}
         <line x1={-28} y1={22} x2={28} y2={-22} strokeOpacity={0.28} strokeWidth={1} />
         <path d="M -18 8 L -6 8 L 8 -8 L 18 -8" strokeWidth={1.6} />
         <text
@@ -57,7 +231,6 @@ export const POWER_BLOCK_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
         >
           {running ? `${rampPct}%` : 'S-START'}
         </text>
-        {/* Ramp progress bar */}
         {sim && (
           <g stroke="none">
             <rect x={-22} y={-19} width={44} height={3} rx={1} fill="#E2E8F0" />
@@ -86,18 +259,15 @@ export const POWER_BLOCK_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
 
     return (
       <g stroke={activeStroke} strokeWidth={1.4} fill="none">
-        {/* Power poles */}
         {[-20, 0, 20].map((x) => (
           <g key={x}>
             <line x1={x} y1={-30} x2={x} y2={-22} />
             <line x1={x} y1={22} x2={x} y2={30} />
           </g>
         ))}
-        {/* Control pins FWD / REV / COM */}
         <line x1={-40} y1={-20} x2={-28} y2={-20} />
         <line x1={-40} y1={0} x2={-28} y2={0} />
         <line x1={-40} y1={20} x2={-28} y2={20} />
-        {/* Main body */}
         <rect
           x={-28}
           y={-22}
@@ -129,7 +299,6 @@ export const POWER_BLOCK_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
         >
           {running ? (isRev ? 'REV' : 'FWD') : '3~'}
         </text>
-        {/* Display readout */}
         <rect x={-22} y={1} width={44} height={15} rx={2} fill="#0F172A" stroke="none" />
         <text
           x={0}

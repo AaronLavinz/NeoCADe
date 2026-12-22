@@ -2,14 +2,23 @@ import {
   getComponentSpec,
   type ComponentInstance,
   type Potential,
+  type PowerDriveKind,
   type SheetDocument,
 } from '../model';
 import { DisjointSetUnion } from './dsu';
 import { isTwoTerminalLoadEnergized } from './evaluators/coilsAndLamps';
 import {
+  evaluateLinearActuator,
   evaluateMotor1Ph,
+  evaluateMotor1PhCap,
+  evaluateMotor2Speed,
   evaluateMotor3Ph3T,
   evaluateMotor3Ph6T,
+  evaluateMotorDahlander,
+  evaluateMotorDcPm,
+  evaluateMotorDcShunt,
+  evaluateMotorSteinmetz,
+  evaluateMotorWoundRotor,
   type MotorEvaluation,
 } from './evaluators/motors';
 import {
@@ -24,6 +33,7 @@ import {
   applyTimerEnergization,
   createInitialTimerState,
   getTimerPresetMs,
+  type TimerKind,
   type TimerRuntimeState,
 } from './evaluators/timers';
 import {
@@ -33,6 +43,7 @@ import {
 import {
   collectSourceInjections,
   detectShortCircuits,
+  isAcPhase,
   propagatePotentials,
   type PotentialPair,
 } from './potentials';
@@ -62,7 +73,7 @@ export interface ManualSwitchState {
 }
 
 export interface PowerDriveRuntimeState {
-  readonly driveKind: 'soft_starter' | 'vfd';
+  readonly driveKind: PowerDriveKind;
   readonly direction: 'STOP' | 'FWD' | 'REV';
   readonly rampMs: number;
   readonly rampRatio: number;
@@ -81,6 +92,12 @@ export interface DeviceRuntimeState {
   readonly coilEnergized?: boolean;
   readonly impulseLatched?: boolean;
   readonly prevCoilEnergized?: boolean;
+  readonly counterValue?: number;
+  readonly counterPreset?: number;
+  readonly electronicRelayMode?: 'OFF' | 'FWD' | 'REV';
+  readonly converterActive?: boolean;
+  readonly linearPosition?: number;
+  readonly linearDirection?: 'STOP' | 'FWD' | 'REV';
   readonly drive?: PowerDriveRuntimeState;
   readonly phaseStatus?: PhaseRelayStatus;
 }
@@ -91,7 +108,9 @@ export interface EngineRuntimeState {
   readonly energizedCoilsByTag: ReadonlyMap<string, boolean>;
   readonly tonActiveByTag: ReadonlyMap<string, boolean>;
   readonly tofActiveByTag: ReadonlyMap<string, boolean>;
+  readonly tonTofActiveByTag: ReadonlyMap<string, boolean>;
   readonly thermalTrippedByTag: ReadonlyMap<string, boolean>;
+  readonly drivesByTag: ReadonlyMap<string, PowerDriveRuntimeState>;
   readonly signalBus: SignalBus;
   readonly domainStates: ReadonlyMap<string, unknown>;
 }
@@ -140,6 +159,11 @@ export type SimulationAction =
       readonly type: 'TOGGLE_SWITCH';
       readonly componentId?: string;
       readonly tag?: string;
+    }
+  | {
+      readonly type: 'RESET_COUNTER';
+      readonly componentId?: string;
+      readonly tag?: string;
     };
 
 export interface SimulationInput {
@@ -169,6 +193,9 @@ export interface ComponentSnapshot {
   readonly blownPoles?: readonly number[];
   readonly actuated?: boolean;
   readonly position3?: -1 | 0 | 1;
+  readonly counterValue?: number;
+  readonly counterPreset?: number;
+  readonly linearPosition?: number;
   readonly timer?: TimerRuntimeState;
   readonly thermal?: ThermalRuntimeState;
   readonly motor?: MotorEvaluation;
@@ -192,6 +219,33 @@ export interface SimulationStepResult {
   readonly netPotentials: ReadonlyMap<number, readonly Potential[]>;
   readonly components: ReadonlyMap<string, ComponentSnapshot>;
   readonly state: EngineRuntimeState;
+}
+
+function getCounterPreset(
+  props: Readonly<Record<string, string | number | boolean>>
+): number {
+  const raw = props['countPreset'];
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 1) {
+    return Math.round(raw);
+  }
+  if (typeof raw === 'string') {
+    const parsed = Number.parseInt(raw, 10);
+    if (Number.isFinite(parsed) && parsed >= 1) {
+      return parsed;
+    }
+  }
+  return 3;
+}
+
+function isTimerCoilKind(kind: string): kind is TimerKind {
+  return (
+    kind === 'ton' ||
+    kind === 'tof' ||
+    kind === 'ton_tof' ||
+    kind === 'flasher' ||
+    kind === 'pulse_gen' ||
+    kind === 'time_switch'
+  );
 }
 
 /**
@@ -237,8 +291,10 @@ export function createInitialRuntimeState(
             ? comp.props['initialActuated']
             : false;
         const rawPos = comp.props['initialPosition3'];
+        const fallbackPos: -1 | 0 | 1 =
+          spec.role.threePositionMode === 'all_active' ? -1 : 0;
         const position3: -1 | 0 | 1 =
-          rawPos === -1 || rawPos === 1 ? rawPos : 0;
+          rawPos === -1 || rawPos === 0 || rawPos === 1 ? rawPos : fallbackPos;
         devices.set(comp.id, {
           manualSwitch: {
             actuated: defaultActuated,
@@ -247,25 +303,53 @@ export function createInitialRuntimeState(
         });
         break;
       }
+      case 'electronic_relay': {
+        if (spec.role.relayKind === 'photo_barrier_3w') {
+          devices.set(comp.id, {
+            manualSwitch: { actuated: false, position3: 0 },
+            electronicRelayMode: 'OFF',
+          });
+        } else {
+          devices.set(comp.id, { electronicRelayMode: 'OFF' });
+        }
+        break;
+      }
       case 'coil': {
-        if (
-          spec.role.coilKind === 'ton' ||
-          spec.role.coilKind === 'tof' ||
-          spec.role.coilKind === 'flasher'
-        ) {
-          const defaultDelayMs =
-            spec.role.coilKind === 'flasher' && comp.props['delaySec'] === undefined
-              ? 1000
-              : getTimerPresetMs(comp.props);
+        if (isTimerCoilKind(spec.role.coilKind)) {
+          const fallbackSec =
+            spec.role.coilKind === 'flasher' ||
+            spec.role.coilKind === 'pulse_gen' ||
+            spec.role.coilKind === 'time_switch'
+              ? 1
+              : 5;
+          const presetMs = getTimerPresetMs(comp.props, 'delaySec', fallbackSec);
+          const offPresetMs =
+            comp.props['offDelaySec'] !== undefined
+              ? getTimerPresetMs(comp.props, 'offDelaySec', fallbackSec)
+              : presetMs;
           devices.set(comp.id, {
             coilEnergized: false,
-            timer: createInitialTimerState(spec.role.coilKind, defaultDelayMs),
+            timer: createInitialTimerState(
+              spec.role.coilKind,
+              presetMs,
+              offPresetMs
+            ),
           });
-        } else if (spec.role.coilKind === 'impulse') {
+        } else if (
+          spec.role.coilKind === 'impulse' ||
+          spec.role.coilKind === 'latching'
+        ) {
           devices.set(comp.id, {
             coilEnergized: false,
             impulseLatched: false,
             prevCoilEnergized: false,
+          });
+        } else if (spec.role.coilKind === 'pulse_counter') {
+          devices.set(comp.id, {
+            coilEnergized: false,
+            prevCoilEnergized: false,
+            counterValue: 0,
+            counterPreset: getCounterPreset(comp.props),
           });
         } else {
           devices.set(comp.id, { coilEnergized: false });
@@ -301,6 +385,15 @@ export function createInitialRuntimeState(
         });
         break;
       }
+      case 'motor': {
+        if (spec.role.motorKind === 'linear_actuator') {
+          devices.set(comp.id, {
+            linearPosition: 0,
+            linearDirection: 'STOP',
+          });
+        }
+        break;
+      }
       default:
         break;
     }
@@ -317,7 +410,9 @@ export function createInitialRuntimeState(
     energizedCoilsByTag: new Map(),
     tonActiveByTag: new Map(),
     tofActiveByTag: new Map(),
+    tonTofActiveByTag: new Map(),
     thermalTrippedByTag: new Map(),
+    drivesByTag: new Map(),
     signalBus: new DefaultSignalBus(),
     domainStates,
   };
@@ -368,7 +463,6 @@ function applyActions(
         case 'TOGGLE_BREAKER': {
           if (existing.protection) {
             if (existing.protection.tripped) {
-              // Toggling a tripped breaker resets it (stays open until closed again, or closes on next click)
               devices.set(comp.id, {
                 ...existing,
                 protection: {
@@ -481,6 +575,15 @@ function applyActions(
           }
           break;
         }
+        case 'RESET_COUNTER': {
+          if (existing.counterValue !== undefined) {
+            devices.set(comp.id, {
+              ...existing,
+              counterValue: 0,
+            });
+          }
+          break;
+        }
       }
     }
   }
@@ -493,6 +596,107 @@ function toStringSet(
     return new Set<string>();
   }
   return new Set(input);
+}
+
+function resolveMechanicalInterlocks(
+  components: readonly ComponentInstance[]
+): ReadonlyArray<readonly [string, string]> {
+  const pairs: Array<readonly [string, string]> = [];
+  const contactorCandidates = components.filter((c) => {
+    const s = getComponentSpec(c.type);
+    return (
+      s?.role.kind === 'slave_contact' &&
+      s.role.driver === 'coil' &&
+      (c.type.startsWith('contactor_') || s.role.contacts.length >= 2)
+    );
+  });
+
+  for (const comp of components) {
+    const spec = getComponentSpec(comp.type);
+    if (spec?.role.kind !== 'mechanical_interlock') {
+      continue;
+    }
+    const parts = comp.tag
+      .split(/[,/;|\s]+/)
+      .map((t) => normalizeTag(t))
+      .filter((t) => t.length > 0);
+    if (parts.length >= 2 && parts[0] && parts[1] && parts[0] !== parts[1]) {
+      pairs.push([parts[0], parts[1]]);
+      continue;
+    }
+
+    // Spatial fallback: nearest contactors immediately left and right
+    let leftBest: { tag: string; dist: number } | null = null;
+    let rightBest: { tag: string; dist: number } | null = null;
+    for (const cand of contactorCandidates) {
+      if (Math.abs(cand.position.y - comp.position.y) > 40) {
+        continue;
+      }
+      const dx = cand.position.x - comp.position.x;
+      const nTag = normalizeTag(cand.tag);
+      if (!nTag) {
+        continue;
+      }
+      if (dx < 0 && (!leftBest || -dx < leftBest.dist)) {
+        leftBest = { tag: nTag, dist: -dx };
+      } else if (dx > 0 && (!rightBest || dx < rightBest.dist)) {
+        rightBest = { tag: nTag, dist: dx };
+      }
+    }
+    if (leftBest && rightBest && leftBest.tag !== rightBest.tag) {
+      pairs.push([leftBest.tag, rightBest.tag]);
+    }
+  }
+  return pairs;
+}
+
+function hasAllThreeAcPhases(
+  p1: ReadonlySet<Potential> | undefined,
+  p2: ReadonlySet<Potential> | undefined,
+  p3: ReadonlySet<Potential> | undefined
+): boolean {
+  const eval3 = evaluateMotor3Ph3T(p1, p2, p3);
+  return eval3.state === 'RUNNING_CW' || eval3.state === 'RUNNING_CCW';
+}
+
+function hasDcLoadEnergized(
+  netA: number | undefined,
+  netB: number | undefined,
+  potA: ReadonlySet<Potential> | undefined,
+  potB: ReadonlySet<Potential> | undefined
+): boolean {
+  if (netA === undefined || netB === undefined || netA === netB || !potA || !potB) {
+    return false;
+  }
+  return (
+    (potA.has('DC_POS') && potB.has('DC_NEG')) ||
+    (potA.has('DC_NEG') && potB.has('DC_POS'))
+  );
+}
+
+function injectPotentialOnPin(
+  compId: string,
+  pinId: string,
+  pot: Potential,
+  topology: CircuitTopology,
+  dsu: DisjointSetUnion,
+  netPotentials: Map<number, Set<Potential>>
+): boolean {
+  const vid = topology.pinToVertex.get(pinKey(compId, pinId));
+  if (vid === undefined) {
+    return false;
+  }
+  const netId = dsu.find(vid);
+  let set = netPotentials.get(netId);
+  if (!set) {
+    set = new Set<Potential>();
+    netPotentials.set(netId, set);
+  }
+  if (set.has(pot)) {
+    return false;
+  }
+  set.add(pot);
+  return true;
 }
 
 /**
@@ -511,6 +715,7 @@ export function stepSimulation(
   const topology = extractTopology(sheet);
   const warnings = lintComponentTags(sheet.components);
   const sourceInjections = collectSourceInjections(sheet.components, topology);
+  const interlockPairs = resolveMechanicalInterlocks(sheet.components);
 
   // Clone mutable working copy of device states
   const devices = new Map<string, DeviceRuntimeState>();
@@ -527,7 +732,7 @@ export function stepSimulation(
     applyActions(sheet, devices, input.actions);
   }
 
-  // Build normalized pressed tags set (coupling multi-chamber pushbuttons by tag)
+  // Build normalized pressed tags set (coupling multi-chamber pushbuttons & pushbutton_pad by tag)
   const pressedIds = toStringSet(input.pressedComponentIds);
   const pressedNormalizedTags = new Set<string>();
   if (input.pressedTags) {
@@ -547,10 +752,16 @@ export function stepSimulation(
     }
   }
 
-  // Phase B: Advance timers and thermal accumulators by dtMs
+  const signalBus = prevState.signalBus.clone();
+
+  // Phase B: Advance timers, drives, linear actuators, and thermal accumulators by dtMs
   const tonActiveByTag = new Map<string, boolean>();
   const tofActiveByTag = new Map<string, boolean>();
+  const tonTofActiveByTag = new Map<string, boolean>();
   const thermalTrippedByTag = new Map<string, boolean>();
+  const drivesByTag = new Map<string, PowerDriveRuntimeState>(
+    prevState.drivesByTag
+  );
 
   for (const comp of sheet.components) {
     const spec = getComponentSpec(comp.type);
@@ -565,12 +776,18 @@ export function stepSimulation(
       const advanced = advanceTimerClock(dev.timer, dtMs);
       devices.set(comp.id, { ...dev, timer: advanced });
       if (normTag) {
-        if (advanced.kind === 'ton' && advanced.timedActive) {
+        if (
+          (advanced.kind === 'ton' ||
+            advanced.kind === 'flasher' ||
+            advanced.kind === 'pulse_gen' ||
+            advanced.kind === 'time_switch') &&
+          advanced.timedActive
+        ) {
           tonActiveByTag.set(normTag, true);
         } else if (advanced.kind === 'tof' && advanced.timedActive) {
           tofActiveByTag.set(normTag, true);
-        } else if (advanced.kind === 'flasher' && advanced.timedActive) {
-          tonActiveByTag.set(normTag, true);
+        } else if (advanced.kind === 'ton_tof' && advanced.timedActive) {
+          tonTofActiveByTag.set(normTag, true);
         }
       }
     } else if (spec.role.kind === 'power_drive' && dev.drive) {
@@ -579,14 +796,15 @@ export function stepSimulation(
       const nextRatio = active
         ? Math.min(1, dev.drive.rampRatio + stepDelta)
         : Math.max(0, dev.drive.rampRatio - stepDelta);
-      devices.set(comp.id, {
-        ...dev,
-        drive: {
-          ...dev.drive,
-          rampRatio: nextRatio,
-          outputFreqHz: Number((dev.drive.nominalFreqHz * nextRatio).toFixed(1)),
-        },
-      });
+      const nextDrive: PowerDriveRuntimeState = {
+        ...dev.drive,
+        rampRatio: nextRatio,
+        outputFreqHz: Number((dev.drive.nominalFreqHz * nextRatio).toFixed(1)),
+      };
+      devices.set(comp.id, { ...dev, drive: nextDrive });
+      if (normTag && spec.role.fwdPin) {
+        drivesByTag.set(normTag, nextDrive);
+      }
     } else if (spec.role.kind === 'thermal_relay' && dev.thermal) {
       const advanced = advanceThermalClock(
         dev.thermal,
@@ -604,6 +822,24 @@ export function stepSimulation(
       normTag
     ) {
       thermalTrippedByTag.set(normTag, true);
+    } else if (
+      spec.role.kind === 'motor' &&
+      spec.role.motorKind === 'linear_actuator'
+    ) {
+      const strokeMs = Math.max(200, getTimerPresetMs(comp.props, 'delaySec', 3));
+      const curPos = dev.linearPosition ?? 0;
+      const dir = dev.linearDirection ?? 'STOP';
+      const delta = dir === 'FWD' ? dtMs / strokeMs : dir === 'REV' ? -dtMs / strokeMs : 0;
+      const nextPos = Math.max(0, Math.min(1, curPos + delta));
+      devices.set(comp.id, { ...dev, linearPosition: nextPos });
+      const rawStartTag = comp.props['limitStartTag'];
+      const rawEndTag = comp.props['limitEndTag'];
+      if (typeof rawStartTag === 'string' && normalizeTag(rawStartTag)) {
+        signalBus.setSignal(normalizeTag(rawStartTag), nextPos <= 0.05);
+      }
+      if (typeof rawEndTag === 'string' && normalizeTag(rawEndTag)) {
+        signalBus.setSignal(normalizeTag(rawEndTag), nextPos >= 0.95);
+      }
     }
   }
 
@@ -620,26 +856,55 @@ export function stepSimulation(
     readonly comp: ComponentInstance;
     readonly role: Extract<NonNullable<ReturnType<typeof getComponentSpec>>['role'], { kind: 'power_drive' }>;
   }> = [];
+  const electronicRelaySpecs: Array<{
+    readonly comp: ComponentInstance;
+    readonly role: Extract<NonNullable<ReturnType<typeof getComponentSpec>>['role'], { kind: 'electronic_relay' }>;
+  }> = [];
+  const converterSpecs: Array<{
+    readonly comp: ComponentInstance;
+    readonly role: Extract<NonNullable<ReturnType<typeof getComponentSpec>>['role'], { kind: 'power_converter' }>;
+  }> = [];
+  const diodeSpecs: Array<{
+    readonly comp: ComponentInstance;
+    readonly role: Extract<NonNullable<ReturnType<typeof getComponentSpec>>['role'], { kind: 'diode' }>;
+  }> = [];
+  const netLinkVerticesByTag = new Map<string, number[]>();
   const ownedCoilTags = new Set<string>();
+
   for (const comp of sheet.components) {
     const spec = getComponentSpec(comp.type);
     if (!spec) {
       continue;
     }
+    const norm = normalizeTag(comp.tag);
     if (spec.role.kind === 'coil') {
       coilSpecs.push({ comp, role: spec.role });
-      const norm = normalizeTag(comp.tag);
-      if (norm) {
-        ownedCoilTags.add(norm);
-      }
+      if (norm) ownedCoilTags.add(norm);
     } else if (spec.role.kind === 'phase_relay') {
       phaseRelaySpecs.push({ comp, role: spec.role });
-      const norm = normalizeTag(comp.tag);
-      if (norm) {
-        ownedCoilTags.add(norm);
-      }
+      if (norm) ownedCoilTags.add(norm);
     } else if (spec.role.kind === 'power_drive') {
       powerDriveSpecs.push({ comp, role: spec.role });
+    } else if (spec.role.kind === 'electronic_relay') {
+      electronicRelaySpecs.push({ comp, role: spec.role });
+      if (
+        norm &&
+        (spec.role.relayKind === 'integrated_spst' ||
+          spec.role.relayKind === 'integrated_spdt')
+      ) {
+        ownedCoilTags.add(norm);
+      }
+    } else if (spec.role.kind === 'power_converter') {
+      converterSpecs.push({ comp, role: spec.role });
+    } else if (spec.role.kind === 'diode') {
+      diodeSpecs.push({ comp, role: spec.role });
+    } else if (spec.role.kind === 'net_link' && norm) {
+      const vid = topology.pinToVertex.get(pinKey(comp.id, spec.role.pin));
+      if (vid !== undefined) {
+        const list = netLinkVerticesByTag.get(norm) ?? [];
+        list.push(vid);
+        netLinkVerticesByTag.set(norm, list);
+      }
     }
   }
 
@@ -648,7 +913,6 @@ export function stepSimulation(
     prevState.energizedCoilsByTag
   );
 
-  const signalBus = prevState.signalBus.clone();
   const diagnostics: DiagnosticEvent[] = [];
 
   let status: 'RUNNING' | 'FAULT_STOP' = 'RUNNING';
@@ -670,6 +934,18 @@ export function stepSimulation(
     for (const seg of topology.subSegments) {
       dsu.union(seg.u, seg.v);
       edges.push({ u: seg.u, v: seg.v });
+    }
+
+    // 1b. Union matching net_link connectors (Conexión de salida <-> Conexión de entrada)
+    for (const vids of netLinkVerticesByTag.values()) {
+      const first = vids[0];
+      if (first !== undefined && vids.length > 1) {
+        for (let i = 1; i < vids.length; i++) {
+          const v = vids[i]!;
+          dsu.union(first, v);
+          edges.push({ u: first, v });
+        }
+      }
     }
 
     // 2. Add closed zero-impedance component branches (NEVER loads!)
@@ -716,7 +992,6 @@ export function stepSimulation(
         }
 
         case 'thermal_relay': {
-          // Power poles of thermal relay always conduct (Z ≈ 0) while monitoring phase loss
           const poleStates: boolean[] = [];
           for (const pole of spec.role.poles) {
             poleStates.push(true);
@@ -749,13 +1024,16 @@ export function stepSimulation(
             ? pressedIds.has(comp.id) ||
               (normTag !== '' && pressedNormalizedTags.has(normTag)) ||
               (normTag !== '' && signalBus.getBoolean(normTag))
-            : (ms?.actuated ?? false);
+            : (ms?.actuated ?? false) ||
+              (normTag !== '' && signalBus.getBoolean(normTag));
 
           const contactStates: boolean[] = [];
           for (const c of spec.role.contacts) {
             let closed: boolean;
             if (spec.role.threePosition && c.activePosition !== undefined) {
-              closed = (ms?.position3 ?? 0) === c.activePosition;
+              const fallbackPos =
+                spec.role.threePositionMode === 'all_active' ? -1 : 0;
+              closed = (ms?.position3 ?? fallbackPos) === c.activePosition;
             } else {
               closed = c.normallyClosed ? !isActuated : isActuated;
             }
@@ -788,6 +1066,12 @@ export function stepSimulation(
               case 'tof':
                 driven = tofActiveByTag.get(normTag) ?? false;
                 break;
+              case 'ton_tof':
+                driven =
+                  (tonTofActiveByTag.get(normTag) ?? false) ||
+                  (tonActiveByTag.get(normTag) ?? false) ||
+                  (tofActiveByTag.get(normTag) ?? false);
+                break;
               case 'thermal':
                 driven = thermalTrippedByTag.get(normTag) ?? false;
                 break;
@@ -811,24 +1095,79 @@ export function stepSimulation(
           break;
         }
 
-        case 'power_drive': {
-          const drive = dev?.drive;
-          if (drive && drive.direction !== 'STOP') {
-            const inPins = spec.role.inputPins;
-            const outPins = spec.role.outputPins;
+        case 'electronic_relay': {
+          const mode = dev?.electronicRelayMode ?? 'OFF';
+          const contactStates: boolean[] = [];
+          if (spec.role.relayKind === 'ssr_rev_3p' && mode !== 'OFF') {
+            const inPins = ['L1', 'L2', 'L3'] as const;
+            const outPins = ['T1', 'T2', 'T3'] as const;
             const mapOrder: readonly [number, number, number] =
-              drive.direction === 'REV' ? [1, 0, 2] : [0, 1, 2];
+              mode === 'REV' ? [1, 0, 2] : [0, 1, 2];
             for (let i = 0; i < 3; i++) {
-              const inPin = inPins[mapOrder[i]!];
-              const outPin = outPins[i];
-              if (!inPin || !outPin) {
-                continue;
-              }
-              const u = topology.pinToVertex.get(pinKey(comp.id, inPin));
-              const v = topology.pinToVertex.get(pinKey(comp.id, outPin));
+              contactStates.push(true);
+              const u = topology.pinToVertex.get(
+                pinKey(comp.id, inPins[mapOrder[i]!]!)
+              );
+              const v = topology.pinToVertex.get(pinKey(comp.id, outPins[i]!));
               if (u !== undefined && v !== undefined) {
                 dsu.union(u, v);
                 edges.push({ u, v });
+              }
+            }
+          } else {
+            const driven = mode !== 'OFF';
+            for (const c of spec.role.contacts) {
+              const closed = c.normallyClosed ? !driven : driven;
+              contactStates.push(closed);
+              if (closed) {
+                const u = topology.pinToVertex.get(pinKey(comp.id, c.pinA));
+                const v = topology.pinToVertex.get(pinKey(comp.id, c.pinB));
+                if (u !== undefined && v !== undefined) {
+                  dsu.union(u, v);
+                  edges.push({ u, v });
+                }
+              }
+            }
+          }
+          lastContactClosedByComp.set(comp.id, contactStates);
+          break;
+        }
+
+        case 'power_drive': {
+          const dk = spec.role.driveKind;
+          if (
+            dk === 'soft_starter' ||
+            dk === 'vfd' ||
+            dk === 'soft_starter_power' ||
+            dk === 'vfd_power_3ph'
+          ) {
+            const effectiveDrive = spec.role.fwdPin
+              ? dev?.drive
+              : normTag
+                ? drivesByTag.get(normTag)
+                : undefined;
+            if (
+              effectiveDrive &&
+              effectiveDrive.direction !== 'STOP' &&
+              spec.role.inputPins &&
+              spec.role.outputPins
+            ) {
+              const inPins = spec.role.inputPins;
+              const outPins = spec.role.outputPins;
+              const mapOrder: readonly [number, number, number] =
+                effectiveDrive.direction === 'REV' ? [1, 0, 2] : [0, 1, 2];
+              for (let i = 0; i < 3; i++) {
+                const inPin = inPins[mapOrder[i]!];
+                const outPin = outPins[i];
+                if (!inPin || !outPin) {
+                  continue;
+                }
+                const u = topology.pinToVertex.get(pinKey(comp.id, inPin));
+                const v = topology.pinToVertex.get(pinKey(comp.id, outPin));
+                if (u !== undefined && v !== undefined) {
+                  dsu.union(u, v);
+                  edges.push({ u, v });
+                }
               }
             }
           }
@@ -854,17 +1193,217 @@ export function stepSimulation(
           break;
         }
 
-        // Loads (coils, indicators, motors) and sources NEVER union terminals in DSU!
+        // Loads, converters, diodes, interlocks, and sources NEVER union terminals in DSU!
         case 'source':
+        case 'power_converter':
+        case 'diode':
+        case 'surge_protector':
+        case 'mechanical_interlock':
         case 'coil':
         case 'indicator':
         case 'motor':
+        case 'net_link':
           break;
       }
     }
 
-    // 3. Propagate source potentials to each net
+    // 3. Propagate primary source potentials + secondary converter/diode/synthesized-drive potentials
     const netPotentials = propagatePotentials(dsu, sourceInjections);
+
+    for (let hop = 0; hop < 4; hop++) {
+      let changed = false;
+
+      // 3a. Power converters (transformers, rectifier bridges, AC/DC PSUs)
+      for (const { comp, role } of converterSpecs) {
+        let active = false;
+        if (
+          role.converterKind === 'transformer_1ph' ||
+          role.converterKind === 'rectifier_bridge' ||
+          role.converterKind === 'psu_1ph'
+        ) {
+          const p0 = role.inputPins[0];
+          const p1 = role.inputPins[1];
+          const v0 = p0 ? topology.pinToVertex.get(pinKey(comp.id, p0)) : undefined;
+          const v1 = p1 ? topology.pinToVertex.get(pinKey(comp.id, p1)) : undefined;
+          const n0 = v0 !== undefined ? dsu.find(v0) : undefined;
+          const n1 = v1 !== undefined ? dsu.find(v1) : undefined;
+          active = isTwoTerminalLoadEnergized(
+            n0,
+            n1,
+            n0 !== undefined ? netPotentials.get(n0) : undefined,
+            n1 !== undefined ? netPotentials.get(n1) : undefined
+          );
+          if (active) {
+            for (const [outPin, pot] of Object.entries(role.outputPotentials)) {
+              if (injectPotentialOnPin(comp.id, outPin, pot, topology, dsu, netPotentials)) {
+                changed = true;
+              }
+            }
+          }
+        } else if (role.converterKind === 'transformer_3ph') {
+          const inPins = role.inputPins;
+          const outPins = ['4', '5', '6'] as const;
+          const v0 = topology.pinToVertex.get(pinKey(comp.id, inPins[0]!));
+          const v1 = topology.pinToVertex.get(pinKey(comp.id, inPins[1]!));
+          const v2 = topology.pinToVertex.get(pinKey(comp.id, inPins[2]!));
+          const pots = [
+            v0 !== undefined ? netPotentials.get(dsu.find(v0)) : undefined,
+            v1 !== undefined ? netPotentials.get(dsu.find(v1)) : undefined,
+            v2 !== undefined ? netPotentials.get(dsu.find(v2)) : undefined,
+          ];
+          active = hasAllThreeAcPhases(pots[0], pots[1], pots[2]);
+          if (active) {
+            for (let i = 0; i < 3; i++) {
+              const pSet = pots[i];
+              if (!pSet) continue;
+              for (const p of pSet) {
+                if (isAcPhase(p)) {
+                  if (
+                    injectPotentialOnPin(
+                      comp.id,
+                      outPins[i]!,
+                      p,
+                      topology,
+                      dsu,
+                      netPotentials
+                    )
+                  ) {
+                    changed = true;
+                  }
+                }
+              }
+            }
+          }
+        } else if (role.converterKind === 'psu_3ph') {
+          const v0 = topology.pinToVertex.get(pinKey(comp.id, role.inputPins[0]!));
+          const v1 = topology.pinToVertex.get(pinKey(comp.id, role.inputPins[1]!));
+          const v2 = topology.pinToVertex.get(pinKey(comp.id, role.inputPins[2]!));
+          active = hasAllThreeAcPhases(
+            v0 !== undefined ? netPotentials.get(dsu.find(v0)) : undefined,
+            v1 !== undefined ? netPotentials.get(dsu.find(v1)) : undefined,
+            v2 !== undefined ? netPotentials.get(dsu.find(v2)) : undefined
+          );
+          if (active) {
+            for (const [outPin, pot] of Object.entries(role.outputPotentials)) {
+              if (injectPotentialOnPin(comp.id, outPin, pot, topology, dsu, netPotentials)) {
+                changed = true;
+              }
+            }
+          }
+        }
+        const prevDev = devices.get(comp.id) ?? {};
+        if (prevDev.converterActive !== active) {
+          devices.set(comp.id, { ...prevDev, converterActive: active });
+        }
+      }
+
+      // 3b. Diodes (forward DC conduction: DC_POS A->K, DC_NEG K->A)
+      for (const { comp, role } of diodeSpecs) {
+        const vA = topology.pinToVertex.get(pinKey(comp.id, role.anodePin));
+        const vK = topology.pinToVertex.get(pinKey(comp.id, role.cathodePin));
+        if (vA === undefined || vK === undefined) continue;
+        const pA = netPotentials.get(dsu.find(vA));
+        const pK = netPotentials.get(dsu.find(vK));
+        if (pA?.has('DC_POS') && !pA.has('DC_NEG')) {
+          if (injectPotentialOnPin(comp.id, role.cathodePin, 'DC_POS', topology, dsu, netPotentials)) {
+            changed = true;
+          }
+        }
+        if (pK?.has('DC_NEG') && !pK.has('DC_POS')) {
+          if (injectPotentialOnPin(comp.id, role.anodePin, 'DC_NEG', topology, dsu, netPotentials)) {
+            changed = true;
+          }
+        }
+      }
+
+      // 3c. Synthesizing power drives (1ph->3ph VFD, AC->DC drives, stepper drivers)
+      for (const { comp, role } of powerDriveSpecs) {
+        const dk = role.driveKind;
+        const normTag = normalizeTag(comp.tag);
+        const ctrl = role.fwdPin ? devices.get(comp.id)?.drive : normTag ? drivesByTag.get(normTag) : undefined;
+
+        if (dk === 'vfd_power_1ph' && role.inputPins && role.outputPins) {
+          const vL = topology.pinToVertex.get(pinKey(comp.id, role.inputPins[0]!));
+          const vN = topology.pinToVertex.get(pinKey(comp.id, role.inputPins[1]!));
+          const nL = vL !== undefined ? dsu.find(vL) : undefined;
+          const nN = vN !== undefined ? dsu.find(vN) : undefined;
+          const powered = isTwoTerminalLoadEnergized(
+            nL,
+            nN,
+            nL !== undefined ? netPotentials.get(nL) : undefined,
+            nN !== undefined ? netPotentials.get(nN) : undefined
+          );
+          if (powered && ctrl && ctrl.direction !== 'STOP') {
+            const phases: readonly [Potential, Potential, Potential] =
+              ctrl.direction === 'REV' ? ['L2', 'L1', 'L3'] : ['L1', 'L2', 'L3'];
+            for (let i = 0; i < 3; i++) {
+              const outPin = role.outputPins[i];
+              if (
+                outPin &&
+                injectPotentialOnPin(comp.id, outPin, phases[i]!, topology, dsu, netPotentials)
+              ) {
+                changed = true;
+              }
+            }
+          }
+        } else if (
+          (dk === 'dc_drive_1ph_2w' ||
+            dk === 'dc_drive_1ph_4w' ||
+            dk === 'dc_drive_3ph_2w' ||
+            dk === 'dc_drive_3ph_4w') &&
+          role.inputPins &&
+          role.outputPins
+        ) {
+          let powered = false;
+          if (dk === 'dc_drive_1ph_2w' || dk === 'dc_drive_1ph_4w') {
+            const vL = topology.pinToVertex.get(pinKey(comp.id, role.inputPins[0]!));
+            const vN = topology.pinToVertex.get(pinKey(comp.id, role.inputPins[1]!));
+            const nL = vL !== undefined ? dsu.find(vL) : undefined;
+            const nN = vN !== undefined ? dsu.find(vN) : undefined;
+            powered = isTwoTerminalLoadEnergized(
+              nL,
+              nN,
+              nL !== undefined ? netPotentials.get(nL) : undefined,
+              nN !== undefined ? netPotentials.get(nN) : undefined
+            );
+          } else {
+            const v0 = topology.pinToVertex.get(pinKey(comp.id, role.inputPins[0]!));
+            const v1 = topology.pinToVertex.get(pinKey(comp.id, role.inputPins[1]!));
+            const v2 = topology.pinToVertex.get(pinKey(comp.id, role.inputPins[2]!));
+            powered = hasAllThreeAcPhases(
+              v0 !== undefined ? netPotentials.get(dsu.find(v0)) : undefined,
+              v1 !== undefined ? netPotentials.get(dsu.find(v1)) : undefined,
+              v2 !== undefined ? netPotentials.get(dsu.find(v2)) : undefined
+            );
+          }
+          if (powered) {
+            if (role.fieldPins) {
+              if (injectPotentialOnPin(comp.id, role.fieldPins[0], 'DC_POS', topology, dsu, netPotentials)) {
+                changed = true;
+              }
+              if (injectPotentialOnPin(comp.id, role.fieldPins[1], 'DC_NEG', topology, dsu, netPotentials)) {
+                changed = true;
+              }
+            }
+            if (ctrl && ctrl.direction !== 'STOP') {
+              const m1Pot: Potential = ctrl.direction === 'REV' ? 'DC_NEG' : 'DC_POS';
+              const m2Pot: Potential = ctrl.direction === 'REV' ? 'DC_POS' : 'DC_NEG';
+              if (injectPotentialOnPin(comp.id, role.outputPins[0]!, m1Pot, topology, dsu, netPotentials)) {
+                changed = true;
+              }
+              if (injectPotentialOnPin(comp.id, role.outputPins[1]!, m2Pot, topology, dsu, netPotentials)) {
+                changed = true;
+              }
+            }
+          }
+        }
+      }
+
+      if (!changed) {
+        break;
+      }
+    }
+
     lastDsu = dsu;
     lastNetPotentials = netPotentials;
 
@@ -879,7 +1418,6 @@ export function stepSimulation(
       );
 
       if (resolution.trips.length > 0) {
-        // Trip the upstream protections and re-iterate immediately
         for (const trip of resolution.trips) {
           const dev = devices.get(trip.componentId);
           if (dev?.protection) {
@@ -928,11 +1466,9 @@ export function stepSimulation(
             });
           }
         }
-        // Re-run fixed point iteration with tripped protections open
         continue;
       }
 
-      // Unprotected short circuit -> FAULT_STOP
       status = 'FAULT_STOP';
       faultNetIds = resolution.unresolvedFaults.map((f) => f.netId);
       const pairSeen = new Set<string>();
@@ -954,10 +1490,12 @@ export function stepSimulation(
       break;
     }
 
-    // 5. Evaluate coils & timers (Z > 0) and compute next tag states
+    // 5. Evaluate coils, electronic relays, phase relays & drive controls (Z > 0)
     const nextEnergizedByTag = new Map<string, boolean>();
     const nextTonActiveByTag = new Map<string, boolean>();
     const nextTofActiveByTag = new Map<string, boolean>();
+    const nextTonTofActiveByTag = new Map<string, boolean>();
+    let localDeviceChanged = false;
 
     for (const { comp, role } of phaseRelaySpecs) {
       const v1 = topology.pinToVertex.get(pinKey(comp.id, role.sensePins[0]));
@@ -966,14 +1504,36 @@ export function stepSimulation(
       const p1 = v1 !== undefined ? netPotentials.get(dsu.find(v1)) : undefined;
       const p2 = v2 !== undefined ? netPotentials.get(dsu.find(v2)) : undefined;
       const p3 = v3 !== undefined ? netPotentials.get(dsu.find(v3)) : undefined;
+
+      let neutralOk = true;
+      if (role.neutralPin) {
+        const vN = topology.pinToVertex.get(pinKey(comp.id, role.neutralPin));
+        const pN = vN !== undefined ? netPotentials.get(dsu.find(vN)) : undefined;
+        neutralOk = pN?.has('N') === true;
+      }
+
       const evalRes = evaluateMotor3Ph3T(p1, p2, p3);
-      const phaseStatus: PhaseRelayStatus =
-        evalRes.state === 'RUNNING_CW'
-          ? 'OK'
-          : evalRes.state === 'RUNNING_CCW'
-            ? 'SEQUENCE_FAULT'
+      let phaseStatus: PhaseRelayStatus;
+      if (!neutralOk) {
+        phaseStatus = 'PHASE_LOSS';
+      } else if (role.checkMode === 'loss_only') {
+        phaseStatus =
+          evalRes.state === 'RUNNING_CW' || evalRes.state === 'RUNNING_CCW'
+            ? 'OK'
             : 'PHASE_LOSS';
+      } else {
+        phaseStatus =
+          evalRes.state === 'RUNNING_CW'
+            ? 'OK'
+            : evalRes.state === 'RUNNING_CCW'
+              ? 'SEQUENCE_FAULT'
+              : 'PHASE_LOSS';
+      }
+
       const prevDev = devices.get(comp.id) ?? {};
+      if (prevDev.phaseStatus !== phaseStatus) {
+        localDeviceChanged = true;
+      }
       devices.set(comp.id, { ...prevDev, phaseStatus });
       const normTag = normalizeTag(comp.tag);
       if (normTag && phaseStatus === 'OK') {
@@ -981,7 +1541,63 @@ export function stepSimulation(
       }
     }
 
+    for (const { comp, role } of electronicRelaySpecs) {
+      const vA = topology.pinToVertex.get(pinKey(comp.id, role.pinA));
+      const vB = topology.pinToVertex.get(pinKey(comp.id, role.pinB));
+      const netA = vA !== undefined ? dsu.find(vA) : undefined;
+      const netB = vB !== undefined ? dsu.find(vB) : undefined;
+      const potA = netA !== undefined ? netPotentials.get(netA) : undefined;
+      const potB = netB !== undefined ? netPotentials.get(netB) : undefined;
+
+      const prevDev = devices.get(comp.id) ?? {};
+      let nextMode: 'OFF' | 'FWD' | 'REV' = 'OFF';
+
+      if (role.relayKind === 'ssr_dc') {
+        nextMode = hasDcLoadEnergized(netA, netB, potA, potB) ? 'FWD' : 'OFF';
+      } else if (role.relayKind === 'photo_barrier_3w') {
+        const powered = isTwoTerminalLoadEnergized(netA, netB, potA, potB);
+        const actuated = prevDev.manualSwitch?.actuated ?? false;
+        nextMode = powered && actuated ? 'FWD' : 'OFF';
+      } else if (role.relayKind === 'ssr_rev_3p' && role.revPin) {
+        const fwdOn = isTwoTerminalLoadEnergized(netA, netB, potA, potB);
+        const vRev = topology.pinToVertex.get(pinKey(comp.id, role.revPin));
+        const netRev = vRev !== undefined ? dsu.find(vRev) : undefined;
+        const revOn = isTwoTerminalLoadEnergized(
+          netRev,
+          netB,
+          netRev !== undefined ? netPotentials.get(netRev) : undefined,
+          potB
+        );
+        nextMode = fwdOn && !revOn ? 'FWD' : revOn && !fwdOn ? 'REV' : 'OFF';
+      } else {
+        nextMode = isTwoTerminalLoadEnergized(netA, netB, potA, potB)
+          ? 'FWD'
+          : 'OFF';
+      }
+
+      if (prevDev.electronicRelayMode !== nextMode) {
+        localDeviceChanged = true;
+      }
+      devices.set(comp.id, {
+        ...prevDev,
+        electronicRelayMode: nextMode,
+        coilEnergized: nextMode !== 'OFF',
+      });
+      const normTag = normalizeTag(comp.tag);
+      if (
+        normTag &&
+        nextMode !== 'OFF' &&
+        (role.relayKind === 'integrated_spst' ||
+          role.relayKind === 'integrated_spdt')
+      ) {
+        nextEnergizedByTag.set(normTag, true);
+      }
+    }
+
     for (const { comp, role } of powerDriveSpecs) {
+      if (!role.fwdPin || !role.comPin) {
+        continue;
+      }
       const vFwd = topology.pinToVertex.get(pinKey(comp.id, role.fwdPin));
       const vCom = topology.pinToVertex.get(pinKey(comp.id, role.comPin));
       const netFwd = vFwd !== undefined ? dsu.find(vFwd) : undefined;
@@ -1003,8 +1619,13 @@ export function stepSimulation(
           netCom !== undefined ? netPotentials.get(netCom) : undefined
         );
       }
-      const direction: 'STOP' | 'FWD' | 'REV' =
-        fwdOn && !revOn ? 'FWD' : revOn && !fwdOn ? 'REV' : 'STOP';
+      let direction: 'STOP' | 'FWD' | 'REV';
+      if (role.driveKind === 'stepper_ctrl_clk_dir') {
+        direction = !fwdOn ? 'STOP' : revOn ? 'REV' : 'FWD';
+      } else {
+        direction = fwdOn && !revOn ? 'FWD' : revOn && !fwdOn ? 'REV' : 'STOP';
+      }
+
       const prevDev = devices.get(comp.id) ?? {};
       if (prevDev.drive) {
         const prevDir = prevDev.drive.direction;
@@ -1018,12 +1639,13 @@ export function stepSimulation(
                 outputFreqHz:
                   direction === 'STOP' ? 0 : prevDev.drive.outputFreqHz,
               };
-        devices.set(comp.id, { ...prevDev, drive: nextDrive });
         if (direction !== prevDir) {
-          const normTag = normalizeTag(comp.tag);
-          if (normTag) {
-            nextEnergizedByTag.set(normTag, direction !== 'STOP');
-          }
+          localDeviceChanged = true;
+        }
+        devices.set(comp.id, { ...prevDev, drive: nextDrive });
+        const normTag = normalizeTag(comp.tag);
+        if (normTag) {
+          drivesByTag.set(normTag, nextDrive);
         }
       }
     }
@@ -1048,6 +1670,32 @@ export function stepSimulation(
         if (normTag && energized) {
           nextEnergizedByTag.set(normTag, true);
         }
+      } else if (role.coilKind === 'latching') {
+        let resetEnergized = false;
+        if (role.resetPin) {
+          const vR = topology.pinToVertex.get(pinKey(comp.id, role.resetPin));
+          const netR = vR !== undefined ? dsu.find(vR) : undefined;
+          resetEnergized = isTwoTerminalLoadEnergized(
+            netR,
+            netB,
+            netR !== undefined ? netPotentials.get(netR) : undefined,
+            netB !== undefined ? netPotentials.get(netB) : undefined
+          );
+        }
+        const baseLatched = prevState.devices.get(comp.id)?.impulseLatched ?? false;
+        const nextLatched = resetEnergized
+          ? false
+          : energized
+            ? true
+            : baseLatched;
+        devices.set(comp.id, {
+          ...prevDev,
+          coilEnergized: energized || resetEnergized,
+          impulseLatched: nextLatched,
+        });
+        if (normTag && nextLatched) {
+          nextEnergizedByTag.set(normTag, true);
+        }
       } else if (role.coilKind === 'impulse') {
         const prevStateEnergized = prevState.devices.get(comp.id)?.coilEnergized ?? false;
         const baseLatched = prevState.devices.get(comp.id)?.impulseLatched ?? false;
@@ -1062,6 +1710,29 @@ export function stepSimulation(
         if (normTag && nextLatched) {
           nextEnergizedByTag.set(normTag, true);
         }
+      } else if (role.coilKind === 'pulse_counter') {
+        const prevStateEnergized = prevState.devices.get(comp.id)?.coilEnergized ?? false;
+        const baseCount = prevState.devices.get(comp.id)?.counterValue ?? 0;
+        const preset = getCounterPreset(comp.props);
+        const risingEdge = !prevStateEnergized && energized;
+        // Respect any RESET_COUNTER action applied before the loop
+        const wasResetThisStep =
+          input.actions?.some(
+            (a) => a.type === 'RESET_COUNTER' && matchesActionTarget(comp, a)
+          ) ?? false;
+        const startCount = wasResetThisStep ? 0 : baseCount;
+        const nextCount = risingEdge ? Math.min(preset, startCount + 1) : startCount;
+        const active = nextCount >= preset;
+        devices.set(comp.id, {
+          ...prevDev,
+          coilEnergized: energized,
+          prevCoilEnergized: prevStateEnergized,
+          counterValue: nextCount,
+          counterPreset: preset,
+        });
+        if (normTag && active) {
+          nextEnergizedByTag.set(normTag, true);
+        }
       } else if (prevDev.timer) {
         const updatedTimer = applyTimerEnergization(prevDev.timer, energized);
         devices.set(comp.id, {
@@ -1070,24 +1741,46 @@ export function stepSimulation(
           timer: updatedTimer,
         });
         if (normTag) {
-          if (energized && updatedTimer.kind !== 'flasher') {
+          const isCyclicOrPulse =
+            updatedTimer.kind === 'flasher' ||
+            updatedTimer.kind === 'pulse_gen' ||
+            updatedTimer.kind === 'time_switch';
+          if (!isCyclicOrPulse && updatedTimer.kind !== 'ton_tof' && energized) {
             nextEnergizedByTag.set(normTag, true);
-          } else if (updatedTimer.kind === 'flasher' && updatedTimer.timedActive) {
+          } else if ((isCyclicOrPulse || updatedTimer.kind === 'ton_tof') && updatedTimer.timedActive) {
             nextEnergizedByTag.set(normTag, true);
           }
+
           if (
-            (updatedTimer.kind === 'ton' || updatedTimer.kind === 'flasher') &&
+            (updatedTimer.kind === 'ton' || isCyclicOrPulse) &&
             updatedTimer.timedActive
           ) {
             nextTonActiveByTag.set(normTag, true);
           } else if (updatedTimer.kind === 'tof' && updatedTimer.timedActive) {
             nextTofActiveByTag.set(normTag, true);
+          } else if (updatedTimer.kind === 'ton_tof' && updatedTimer.timedActive) {
+            nextTonTofActiveByTag.set(normTag, true);
           }
         }
       }
     }
 
-    // 6. Check fixed-point convergence across coils & timers
+    // 5b. Enforce mechanical interlocks (--▽--) between paired contactor tags
+    for (const [tagA, tagB] of interlockPairs) {
+      const aOn = nextEnergizedByTag.get(tagA) === true;
+      const bOn = nextEnergizedByTag.get(tagB) === true;
+      if (aOn && bOn) {
+        const prevB = prevState.energizedCoilsByTag.get(tagB) === true;
+        const prevA = prevState.energizedCoilsByTag.get(tagA) === true;
+        if (prevB && !prevA) {
+          nextEnergizedByTag.delete(tagA);
+        } else {
+          nextEnergizedByTag.delete(tagB);
+        }
+      }
+    }
+
+    // 6. Check fixed-point convergence across coils, timers & local relays
     const iterChangedTags = new Set<string>();
     const allTags = new Set<string>([
       ...energizedCoilsByTag.keys(),
@@ -1096,6 +1789,8 @@ export function stepSimulation(
       ...nextTonActiveByTag.keys(),
       ...tofActiveByTag.keys(),
       ...nextTofActiveByTag.keys(),
+      ...tonTofActiveByTag.keys(),
+      ...nextTonTofActiveByTag.keys(),
     ]);
 
     for (const tag of allTags) {
@@ -1108,12 +1803,14 @@ export function stepSimulation(
       const tofChanged =
         (tofActiveByTag.get(tag) ?? false) !==
         (nextTofActiveByTag.get(tag) ?? false);
-      if (coilChanged || tonChanged || tofChanged) {
+      const tonTofChanged =
+        (tonTofActiveByTag.get(tag) ?? false) !==
+        (nextTonTofActiveByTag.get(tag) ?? false);
+      if (coilChanged || tonChanged || tofChanged || tonTofChanged) {
         iterChangedTags.add(tag);
       }
     }
 
-    // Commit next maps for next iteration
     energizedCoilsByTag.clear();
     for (const [k, v] of nextEnergizedByTag.entries()) {
       energizedCoilsByTag.set(k, v);
@@ -1126,13 +1823,18 @@ export function stepSimulation(
     for (const [k, v] of nextTofActiveByTag.entries()) {
       tofActiveByTag.set(k, v);
     }
+    tonTofActiveByTag.clear();
+    for (const [k, v] of nextTonTofActiveByTag.entries()) {
+      tonTofActiveByTag.set(k, v);
+    }
 
-    if (iterChangedTags.size === 0) {
-      // Converged!
+    if (iterChangedTags.size === 0 && !localDeviceChanged) {
       break;
     }
 
-    changedTagsPerIter.push(iterChangedTags);
+    if (iterChangedTags.size > 0) {
+      changedTagsPerIter.push(iterChangedTags);
+    }
   }
 
   // Detect chattering if we hit MAX_ITERATIONS without converging
@@ -1158,7 +1860,7 @@ export function stepSimulation(
   }
   const chatteringTags = [...chatteringTagsSet].sort();
 
-  // Publish converged coil states (both active and inactive) to SignalBus & step registered DomainModules
+  // Publish converged coil states to SignalBus & step registered DomainModules
   for (const tag of ownedCoilTags) {
     signalBus.setSignal(tag, energizedCoilsByTag.get(tag) ?? false);
   }
@@ -1171,7 +1873,7 @@ export function stepSimulation(
     }
   }
 
-  // Build final component snapshots (including indicators, motors, and thermal overload flags)
+  // Build final component snapshots
   const componentSnapshots = new Map<string, ComponentSnapshot>();
 
   const getPinNetAndPot = (
@@ -1204,11 +1906,19 @@ export function stepSimulation(
 
     switch (spec.role.kind) {
       case 'indicator': {
-        const a = getPinNetAndPot(comp.id, spec.role.pinA);
-        const b = getPinNetAndPot(comp.id, spec.role.pinB);
-        const energized =
-          status === 'RUNNING' &&
-          isTwoTerminalLoadEnergized(a.net, b.net, a.pots, b.pots);
+        let energized = false;
+        if (status === 'RUNNING') {
+          if (spec.role.indicatorKind === 'capacitor_bank' && spec.role.pinC) {
+            const p1 = getPinNetAndPot(comp.id, spec.role.pinA).pots;
+            const p2 = getPinNetAndPot(comp.id, spec.role.pinB).pots;
+            const p3 = getPinNetAndPot(comp.id, spec.role.pinC).pots;
+            energized = hasAllThreeAcPhases(p1, p2, p3);
+          } else {
+            const a = getPinNetAndPot(comp.id, spec.role.pinA);
+            const b = getPinNetAndPot(comp.id, spec.role.pinB);
+            energized = isTwoTerminalLoadEnergized(a.net, b.net, a.pots, b.pots);
+          }
+        }
         componentSnapshots.set(comp.id, {
           id: comp.id,
           type: comp.type,
@@ -1219,16 +1929,100 @@ export function stepSimulation(
         break;
       }
 
+      case 'power_converter': {
+        componentSnapshots.set(comp.id, {
+          id: comp.id,
+          type: comp.type,
+          tag: comp.tag,
+          normalizedTag: normTag,
+          energized: status === 'RUNNING' && (dev?.converterActive ?? false),
+        });
+        break;
+      }
+
+      case 'diode': {
+        const a = getPinNetAndPot(comp.id, spec.role.anodePin);
+        const k = getPinNetAndPot(comp.id, spec.role.cathodePin);
+        const forward =
+          status === 'RUNNING' &&
+          ((a.pots?.has('DC_POS') === true && k.pots?.has('DC_POS') === true) ||
+            (k.pots?.has('DC_NEG') === true && a.pots?.has('DC_NEG') === true));
+        componentSnapshots.set(comp.id, {
+          id: comp.id,
+          type: comp.type,
+          tag: comp.tag,
+          normalizedTag: normTag,
+          energized: forward,
+        });
+        break;
+      }
+
+      case 'surge_protector': {
+        const pe = getPinNetAndPot(comp.id, spec.role.pePin);
+        const hasPe = pe.pots?.has('PE') === true;
+        const hasLine = spec.role.linePins.some((lp) => {
+          const p = getPinNetAndPot(comp.id, lp).pots;
+          return p !== undefined && (p.has('L1') || p.has('L2') || p.has('L3'));
+        });
+        componentSnapshots.set(comp.id, {
+          id: comp.id,
+          type: comp.type,
+          tag: comp.tag,
+          normalizedTag: normTag,
+          energized: status === 'RUNNING' && hasPe && hasLine,
+        });
+        break;
+      }
+
+      case 'mechanical_interlock': {
+        const active = interlockPairs.some(
+          ([a, b]) =>
+            (energizedCoilsByTag.get(a) ?? false) ||
+            (energizedCoilsByTag.get(b) ?? false)
+        );
+        componentSnapshots.set(comp.id, {
+          id: comp.id,
+          type: comp.type,
+          tag: comp.tag,
+          normalizedTag: normTag,
+          energized: active,
+        });
+        break;
+      }
+
+      case 'net_link': {
+        const p = getPinNetAndPot(comp.id, spec.role.pin);
+        componentSnapshots.set(comp.id, {
+          id: comp.id,
+          type: comp.type,
+          tag: comp.tag,
+          normalizedTag: normTag,
+          energized: status === 'RUNNING' && (p.pots?.size ?? 0) > 0,
+        });
+        break;
+      }
+
       case 'coil': {
         const energized = dev?.coilEnergized ?? false;
+        const isLatchOrImpulse =
+          spec.role.coilKind === 'impulse' || spec.role.coilKind === 'latching';
+        const isCounter = spec.role.coilKind === 'pulse_counter';
+        const counterDone =
+          isCounter &&
+          (dev?.counterValue ?? 0) >= (dev?.counterPreset ?? 3);
         const snap: ComponentSnapshot = {
           id: comp.id,
           type: comp.type,
           tag: comp.tag,
           normalizedTag: normTag,
           energized,
-          ...(spec.role.coilKind === 'impulse'
-            ? { closed: dev?.impulseLatched ?? false }
+          ...(isLatchOrImpulse ? { closed: dev?.impulseLatched ?? false } : {}),
+          ...(isCounter
+            ? {
+                closed: counterDone,
+                counterValue: dev?.counterValue ?? 0,
+                counterPreset: dev?.counterPreset ?? 3,
+              }
             : {}),
           ...(dev?.timer ? { timer: dev.timer } : {}),
         };
@@ -1236,8 +2030,27 @@ export function stepSimulation(
         break;
       }
 
+      case 'electronic_relay': {
+        const contactClosed = lastContactClosedByComp.get(comp.id);
+        const mode = dev?.electronicRelayMode ?? 'OFF';
+        componentSnapshots.set(comp.id, {
+          id: comp.id,
+          type: comp.type,
+          tag: comp.tag,
+          normalizedTag: normTag,
+          energized: mode !== 'OFF',
+          ...(dev?.manualSwitch ? { actuated: dev.manualSwitch.actuated } : {}),
+          ...(contactClosed ? { contactClosed } : {}),
+        });
+        break;
+      }
+
       case 'power_drive': {
-        const drive = dev?.drive;
+        const drive = spec.role.fwdPin
+          ? dev?.drive
+          : normTag
+            ? (drivesByTag.get(normTag) ?? dev?.drive)
+            : dev?.drive;
         componentSnapshots.set(comp.id, {
           id: comp.id,
           type: comp.type,
@@ -1267,38 +2080,228 @@ export function stepSimulation(
       case 'motor': {
         let motorEval: MotorEvaluation = { state: 'STOPPED', mode: 'NONE' };
         if (status === 'RUNNING') {
-          if (spec.role.motorKind === '3ph_3t') {
-            const u1 = getPinNetAndPot(comp.id, 'U1');
-            const v1 = getPinNetAndPot(comp.id, 'V1');
-            const w1 = getPinNetAndPot(comp.id, 'W1');
-            motorEval = evaluateMotor3Ph3T(u1.pots, v1.pots, w1.pots);
-          } else if (spec.role.motorKind === '3ph_6t') {
-            const u1 = getPinNetAndPot(comp.id, 'U1');
-            const v1 = getPinNetAndPot(comp.id, 'V1');
-            const w1 = getPinNetAndPot(comp.id, 'W1');
-            const u2 = getPinNetAndPot(comp.id, 'U2');
-            const v2 = getPinNetAndPot(comp.id, 'V2');
-            const w2 = getPinNetAndPot(comp.id, 'W2');
-            motorEval = evaluateMotor3Ph6T({
-              netU1: u1.net,
-              netV1: v1.net,
-              netW1: w1.net,
-              netU2: u2.net,
-              netV2: v2.net,
-              netW2: w2.net,
-              potU1: u1.pots,
-              potV1: v1.pots,
-              potW1: w1.pots,
-              potU2: u2.pots,
-              potV2: v2.pots,
-              potW2: w2.pots,
-            });
-          } else {
-            const u1 = getPinNetAndPot(comp.id, 'U1');
-            const u2 = getPinNetAndPot(comp.id, 'U2');
-            motorEval = evaluateMotor1Ph(u1.net, u2.net, u1.pots, u2.pots);
+          switch (spec.role.motorKind) {
+            case '3ph_3t': {
+              const u1 = getPinNetAndPot(comp.id, 'U1');
+              const v1 = getPinNetAndPot(comp.id, 'V1');
+              const w1 = getPinNetAndPot(comp.id, 'W1');
+              motorEval = evaluateMotor3Ph3T(u1.pots, v1.pots, w1.pots);
+              break;
+            }
+            case '3ph_6t': {
+              const u1 = getPinNetAndPot(comp.id, 'U1');
+              const v1 = getPinNetAndPot(comp.id, 'V1');
+              const w1 = getPinNetAndPot(comp.id, 'W1');
+              const u2 = getPinNetAndPot(comp.id, 'U2');
+              const v2 = getPinNetAndPot(comp.id, 'V2');
+              const w2 = getPinNetAndPot(comp.id, 'W2');
+              motorEval = evaluateMotor3Ph6T({
+                netU1: u1.net,
+                netV1: v1.net,
+                netW1: w1.net,
+                netU2: u2.net,
+                netV2: v2.net,
+                netW2: w2.net,
+                potU1: u1.pots,
+                potV1: v1.pots,
+                potW1: w1.pots,
+                potU2: u2.pots,
+                potV2: v2.pots,
+                potW2: w2.pots,
+              });
+              break;
+            }
+            case '1ph': {
+              const u1 = getPinNetAndPot(comp.id, 'U1');
+              const u2 = getPinNetAndPot(comp.id, 'U2');
+              motorEval = evaluateMotor1Ph(u1.net, u2.net, u1.pots, u2.pots);
+              break;
+            }
+            case '1ph_cap': {
+              const u1 = getPinNetAndPot(comp.id, 'U1');
+              const u2 = getPinNetAndPot(comp.id, 'U2');
+              const z1 = getPinNetAndPot(comp.id, 'Z1');
+              const z2 = getPinNetAndPot(comp.id, 'Z2');
+              motorEval = evaluateMotor1PhCap(
+                u1.net,
+                u2.net,
+                z1.net,
+                z2.net,
+                u1.pots,
+                u2.pots,
+                z1.pots,
+                z2.pots
+              );
+              break;
+            }
+            case '3ph_steinmetz': {
+              const u1 = getPinNetAndPot(comp.id, 'U1');
+              const v1 = getPinNetAndPot(comp.id, 'V1');
+              const w1 = getPinNetAndPot(comp.id, 'W1');
+              motorEval = evaluateMotorSteinmetz(
+                u1.net,
+                v1.net,
+                w1.net,
+                u1.pots,
+                v1.pots,
+                w1.pots
+              );
+              break;
+            }
+            case '3ph_dahlander': {
+              const u1 = getPinNetAndPot(comp.id, '1U');
+              const v1 = getPinNetAndPot(comp.id, '1V');
+              const w1 = getPinNetAndPot(comp.id, '1W');
+              const u2 = getPinNetAndPot(comp.id, '2U');
+              const v2 = getPinNetAndPot(comp.id, '2V');
+              const w2 = getPinNetAndPot(comp.id, '2W');
+              motorEval = evaluateMotorDahlander({
+                netU1: u1.net,
+                netV1: v1.net,
+                netW1: w1.net,
+                netU2: u2.net,
+                netV2: v2.net,
+                netW2: w2.net,
+                potU1: u1.pots,
+                potV1: v1.pots,
+                potW1: w1.pots,
+                potU2: u2.pots,
+                potV2: v2.pots,
+                potW2: w2.pots,
+              });
+              break;
+            }
+            case '3ph_2speed': {
+              const u1 = getPinNetAndPot(comp.id, '1U');
+              const v1 = getPinNetAndPot(comp.id, '1V');
+              const w1 = getPinNetAndPot(comp.id, '1W');
+              const u2 = getPinNetAndPot(comp.id, '2U');
+              const v2 = getPinNetAndPot(comp.id, '2V');
+              const w2 = getPinNetAndPot(comp.id, '2W');
+              motorEval = evaluateMotor2Speed({
+                netU1: u1.net,
+                netV1: v1.net,
+                netW1: w1.net,
+                netU2: u2.net,
+                netV2: v2.net,
+                netW2: w2.net,
+                potU1: u1.pots,
+                potV1: v1.pots,
+                potW1: w1.pots,
+                potU2: u2.pots,
+                potV2: v2.pots,
+                potW2: w2.pots,
+              });
+              break;
+            }
+            case '3ph_wound_rotor': {
+              const u1 = getPinNetAndPot(comp.id, 'U1');
+              const v1 = getPinNetAndPot(comp.id, 'V1');
+              const w1 = getPinNetAndPot(comp.id, 'W1');
+              const k = getPinNetAndPot(comp.id, 'K');
+              const l = getPinNetAndPot(comp.id, 'L');
+              const m = getPinNetAndPot(comp.id, 'M');
+              motorEval = evaluateMotorWoundRotor({
+                netU1: u1.net,
+                netV1: v1.net,
+                netW1: w1.net,
+                netU2: k.net,
+                netV2: l.net,
+                netW2: m.net,
+                potU1: u1.pots,
+                potV1: v1.pots,
+                potW1: w1.pots,
+                potU2: k.pots,
+                potV2: l.pots,
+                potW2: m.pots,
+              });
+              break;
+            }
+            case 'dc_pm': {
+              const a1 = getPinNetAndPot(comp.id, 'A1');
+              const a2 = getPinNetAndPot(comp.id, 'A2');
+              motorEval = evaluateMotorDcPm(a1.net, a2.net, a1.pots, a2.pots);
+              break;
+            }
+            case 'dc_shunt': {
+              const a1 = getPinNetAndPot(comp.id, 'A1');
+              const a2 = getPinNetAndPot(comp.id, 'A2');
+              const f1 = getPinNetAndPot(comp.id, 'F1');
+              const f2 = getPinNetAndPot(comp.id, 'F2');
+              motorEval = evaluateMotorDcShunt(
+                a1.net,
+                a2.net,
+                f1.net,
+                f2.net,
+                a1.pots,
+                a2.pots,
+                f1.pots,
+                f2.pots
+              );
+              break;
+            }
+            case 'stepper_unipolar':
+            case 'stepper_bipolar': {
+              const ctrl = normTag ? drivesByTag.get(normTag) : undefined;
+              if (ctrl && ctrl.direction !== 'STOP') {
+                motorEval = {
+                  state: ctrl.direction === 'REV' ? 'RUNNING_CCW' : 'RUNNING_CW',
+                  mode: 'DIRECT',
+                };
+              } else if (spec.role.motorKind === 'stepper_bipolar') {
+                const ap = getPinNetAndPot(comp.id, 'A+');
+                const am = getPinNetAndPot(comp.id, 'A-');
+                const bp = getPinNetAndPot(comp.id, 'B+');
+                const bm = getPinNetAndPot(comp.id, 'B-');
+                const aOn = isTwoTerminalLoadEnergized(ap.net, am.net, ap.pots, am.pots);
+                const bOn = isTwoTerminalLoadEnergized(bp.net, bm.net, bp.pots, bm.pots);
+                if (aOn || bOn) {
+                  motorEval = { state: 'RUNNING_CW', mode: 'DIRECT' };
+                }
+              } else {
+                const com = getPinNetAndPot(comp.id, 'COM');
+                const anyCoil = ['A', 'B', 'C', 'D'].some((pid) => {
+                  const p = getPinNetAndPot(comp.id, pid);
+                  return isTwoTerminalLoadEnergized(com.net, p.net, com.pots, p.pots);
+                });
+                if (anyCoil) {
+                  motorEval = { state: 'RUNNING_CW', mode: 'DIRECT' };
+                }
+              }
+              break;
+            }
+            case 'brake': {
+              const u = getPinNetAndPot(comp.id, 'U');
+              const v = getPinNetAndPot(comp.id, 'V');
+              const w = getPinNetAndPot(comp.id, 'W');
+              const released =
+                hasAllThreeAcPhases(u.pots, v.pots, w.pots) ||
+                isTwoTerminalLoadEnergized(u.net, v.net, u.pots, v.pots) ||
+                isTwoTerminalLoadEnergized(u.net, w.net, u.pots, w.pots) ||
+                isTwoTerminalLoadEnergized(v.net, w.net, v.pots, w.pots);
+              motorEval = released
+                ? { state: 'RUNNING_CW', mode: 'DIRECT' }
+                : { state: 'STOPPED', mode: 'NONE' };
+              break;
+            }
+            case 'linear_actuator': {
+              const p1 = getPinNetAndPot(comp.id, '1');
+              const p2 = getPinNetAndPot(comp.id, '2');
+              motorEval = evaluateLinearActuator(p1.net, p2.net, p1.pots, p2.pots);
+              const linDir: 'STOP' | 'FWD' | 'REV' =
+                motorEval.state === 'RUNNING_CW'
+                  ? 'FWD'
+                  : motorEval.state === 'RUNNING_CCW'
+                    ? 'REV'
+                    : 'STOP';
+              if (dev) {
+                devices.set(comp.id, { ...dev, linearDirection: linDir });
+              }
+              break;
+            }
           }
         }
+        const linPos = devices.get(comp.id)?.linearPosition;
         componentSnapshots.set(comp.id, {
           id: comp.id,
           type: comp.type,
@@ -1308,6 +2311,7 @@ export function stepSimulation(
             motorEval.state === 'RUNNING_CW' ||
             motorEval.state === 'RUNNING_CCW',
           motor: motorEval,
+          ...(linPos !== undefined ? { linearPosition: linPos } : {}),
         });
         break;
       }
@@ -1354,8 +2358,10 @@ export function stepSimulation(
         const contactClosed = lastContactClosedByComp.get(comp.id);
         const actuated = spec.role.momentary
           ? pressedIds.has(comp.id) ||
-            (normTag !== '' && pressedNormalizedTags.has(normTag))
-          : (ms?.actuated ?? false);
+            (normTag !== '' && pressedNormalizedTags.has(normTag)) ||
+            (normTag !== '' && signalBus.getBoolean(normTag))
+          : (ms?.actuated ?? false) ||
+            (normTag !== '' && signalBus.getBoolean(normTag));
         componentSnapshots.set(comp.id, {
           id: comp.id,
           type: comp.type,
@@ -1378,7 +2384,11 @@ export function stepSimulation(
               ? (tonActiveByTag.get(normTag) ?? false)
               : spec.role.driver === 'tof'
                 ? (tofActiveByTag.get(normTag) ?? false)
-                : (thermalTrippedByTag.get(normTag) ?? false);
+                : spec.role.driver === 'ton_tof'
+                  ? ((tonTofActiveByTag.get(normTag) ?? false) ||
+                      (tonActiveByTag.get(normTag) ?? false) ||
+                      (tofActiveByTag.get(normTag) ?? false))
+                  : (thermalTrippedByTag.get(normTag) ?? false);
         componentSnapshots.set(comp.id, {
           id: comp.id,
           type: comp.type,
@@ -1438,7 +2448,9 @@ export function stepSimulation(
     energizedCoilsByTag,
     tonActiveByTag,
     tofActiveByTag,
+    tonTofActiveByTag,
     thermalTrippedByTag,
+    drivesByTag,
     signalBus,
     domainStates: nextDomainStates,
   };

@@ -41,6 +41,7 @@ export {
   createInitialTimerState,
   DEFAULT_TIMER_DELAY_SEC,
   getTimerPresetMs,
+  type TimerKind,
   type TimerRuntimeState,
 } from './evaluators/timers';
 export {
@@ -52,9 +53,17 @@ export {
   type ThermalRuntimeState,
 } from './evaluators/thermals';
 export {
+  evaluateLinearActuator,
   evaluateMotor1Ph,
+  evaluateMotor1PhCap,
+  evaluateMotor2Speed,
   evaluateMotor3Ph3T,
   evaluateMotor3Ph6T,
+  evaluateMotorDahlander,
+  evaluateMotorDcPm,
+  evaluateMotorDcShunt,
+  evaluateMotorSteinmetz,
+  evaluateMotorWoundRotor,
   type Motor6Terminals,
   type MotorConnectionMode,
   type MotorEvaluation,
@@ -69,6 +78,8 @@ export {
   type DiagnosticEvent,
   type EngineRuntimeState,
   type ManualSwitchState,
+  type PhaseRelayStatus,
+  type PowerDriveRuntimeState,
   type ProtectionState,
   type SimulationAction,
   type SimulationInput,
