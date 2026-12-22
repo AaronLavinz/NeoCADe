@@ -33,5 +33,7 @@ npm run build
 
 ## 5. Disciplina de Git
 - **No hacer commits automáticos.** Al completar cada fase o cambio verificado, **dejar al usuario el comando `git add ... && git commit -m "..."` listo para copiar y pegar**, usando commits **limpios, atómicos y descriptivos** (formato Conventional Commits: `feat(engine): ...`, `fix(canvas): ...`, `test(circuits): ...`, `docs: ...`), para que el usuario decida si comitear o no.
+- **Commits acumulativos durante la conversación:** a no ser que el usuario indique explícitamente que ya ha ejecutado el commit, asumir que **no lo ha hecho** y que lo ejecutará al terminar la conversación; ir acumulando los archivos modificados en un mismo comando `git add ... && git commit -m "..."` en cada iteración o corrección.
+- **Excepción para `AGENTS.md` y `SPEC.md`:** los cambios en `AGENTS.md` o `SPEC.md` siempre deben ir en **commits separados** (nunca mezclados con el commit de código).
 - **No mezclar nunca** refactorizaciones grandes con nuevas funcionalidades en el mismo commit.
 - No subir artefactos generados (`dist/`, `node_modules/`, `coverage/`, `src-tauri/target/`).
