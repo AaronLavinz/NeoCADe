@@ -35,6 +35,7 @@ import {
   openDocumentFromFileHandle,
   printSheetAction,
   saveDocumentAction,
+  saveDocumentAsAction,
 } from './store/fileActions';
 import {
   createDebouncedAutosaver,
@@ -55,7 +56,14 @@ import { GRID_STEP } from './model/types';
 export function App() {
   const visibleBars = useUiStore((s) => s.visibleBars);
   const simActive = useSimulationStore((s) => s.mode !== 'stopped');
+  const documentTitle = useDocumentStore((s) => s.document.metadata.title);
+  const isDirty = useDocumentStore((s) => s.isDirty);
   const autosaveReadyRef = useRef(false);
+
+  useEffect(() => {
+    const cleanTitle = documentTitle.trim() || 'Nuevo circuito';
+    document.title = `${isDirty ? '* ' : ''}${cleanTitle} — NeoCADe`;
+  }, [documentTitle, isDirty]);
   const prevSimActiveRef = useRef(simActive);
   const savedEditCameraRef = useRef<{
     camera: { readonly panX: number; readonly panY: number; readonly zoom: number };
@@ -232,7 +240,7 @@ export function App() {
             !hasPendingNewShortcut() &&
             record
           ) {
-            useDocumentStore.getState().loadDocument(record.document);
+            useDocumentStore.getState().loadDocument(record.document, { markDirty: true });
             const ui = useUiStore.getState();
             ui.requestFitToSheet();
             ui.showToast(translate(ui.locale, 'notifications.autosaveRestored'), 'info');
@@ -437,7 +445,11 @@ export function App() {
         if (key === 's') {
           e.preventDefault();
           commitElasticSession();
-          void saveDocumentAction();
+          if (e.shiftKey) {
+            void saveDocumentAsAction();
+          } else {
+            void saveDocumentAction();
+          }
           return;
         }
         if (key === 'p') {

@@ -41,6 +41,8 @@ function createUniqueId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${idCounter}-${rand}`;
 }
 
+export const DEFAULT_DOCUMENT_TITLE = 'Nuevo circuito';
+
 function createEmptyDocument(): NeoCadeDocument {
   const now = new Date().toISOString();
   const today = now.slice(0, 10);
@@ -51,6 +53,7 @@ function createEmptyDocument(): NeoCadeDocument {
     strokeWeight: 'thin',
     metadata: {
       id: '00000000-0000-4000-8000-000000000001',
+      title: DEFAULT_DOCUMENT_TITLE,
       createdAt: now,
       updatedAt: now,
     },
@@ -173,8 +176,14 @@ export interface AnnotationStylePatch {
   readonly dashed?: boolean;
 }
 
+export interface LoadDocumentOptions {
+  readonly markDirty?: boolean;
+}
+
 interface DocumentStoreState {
   document: NeoCadeDocument;
+  savedDocumentRef: NeoCadeDocument | null;
+  isDirty: boolean;
   activeSheetIndex: number;
   past: readonly NeoCadeDocument[];
   future: readonly NeoCadeDocument[];
@@ -182,7 +191,9 @@ interface DocumentStoreState {
 
   getActiveSheet: () => SheetDocument;
   newDocument: () => void;
-  loadDocument: (raw: unknown) => boolean;
+  loadDocument: (raw: unknown, options?: LoadDocumentOptions) => boolean;
+  setDocumentTitle: (title: string) => void;
+  markClean: () => void;
   setSheetFormat: (format: SheetFormat) => void;
   setStrokeWeight: (strokeWeight: StrokeWeight) => void;
   toggleGrid: () => void;
@@ -245,6 +256,8 @@ interface DocumentStoreState {
 }
 
 export const useDocumentStore = create<DocumentStoreState>((set, get) => {
+  const initialDocument = createEmptyDocument();
+
   const commitMutation = (updater: (sheet: SheetDocument) => SheetDocument) => {
     set((state) => {
       const currentSheet = getSheetAt(state.document, state.activeSheetIndex);
@@ -259,6 +272,7 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => {
       );
       return {
         document: nextDoc,
+        isDirty: nextDoc !== state.savedDocumentRef,
         past: pushToPast(state.past, state.document),
         future: [],
         draftSnapshot: null,
@@ -267,7 +281,9 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => {
   };
 
   return {
-    document: createEmptyDocument(),
+    document: initialDocument,
+    savedDocumentRef: initialDocument,
+    isDirty: false,
     activeSheetIndex: 0,
     past: [],
     future: [],
@@ -279,8 +295,11 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => {
     },
 
     newDocument: () => {
+      const freshDoc = createEmptyDocument();
       set({
-        document: createEmptyDocument(),
+        document: freshDoc,
+        savedDocumentRef: freshDoc,
+        isDirty: false,
         activeSheetIndex: 0,
         past: [],
         future: [],
@@ -288,19 +307,54 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => {
       });
     },
 
-    loadDocument: (raw: unknown) => {
+    loadDocument: (raw: unknown, options?: LoadDocumentOptions) => {
       const parsed = NeoCadeDocumentSchema.safeParse(raw);
       if (!parsed.success) {
         return false;
       }
+      const dirty = options?.markDirty === true;
       set({
         document: parsed.data,
+        savedDocumentRef: dirty ? null : parsed.data,
+        isDirty: dirty,
         activeSheetIndex: 0,
         past: [],
         future: [],
         draftSnapshot: null,
       });
       return true;
+    },
+
+    setDocumentTitle: (rawTitle: string) => {
+      const trimmed = rawTitle.trim().slice(0, 160);
+      const nextTitle = trimmed.length > 0 ? trimmed : DEFAULT_DOCUMENT_TITLE;
+      set((state) => {
+        if (state.document.metadata.title === nextTitle) {
+          return state;
+        }
+        const nextDoc: NeoCadeDocument = {
+          ...state.document,
+          metadata: {
+            ...state.document.metadata,
+            title: nextTitle,
+            updatedAt: new Date().toISOString(),
+          },
+        };
+        return {
+          document: nextDoc,
+          isDirty: nextDoc !== state.savedDocumentRef,
+          past: pushToPast(state.past, state.document),
+          future: [],
+          draftSnapshot: null,
+        };
+      });
+    },
+
+    markClean: () => {
+      set((state) => ({
+        savedDocumentRef: state.document,
+        isDirty: false,
+      }));
     },
 
     setSheetFormat: (format: SheetFormat) => {
@@ -324,6 +378,7 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => {
         };
         return {
           document: nextDoc,
+          isDirty: nextDoc !== state.savedDocumentRef,
           past: pushToPast(state.past, state.document),
           future: [],
           draftSnapshot: null,
@@ -393,6 +448,7 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => {
           past: pushToPast(state.past, draft),
           future: [],
           draftSnapshot: null,
+          isDirty: state.document !== state.savedDocumentRef,
         };
       });
     },
@@ -404,6 +460,7 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => {
         }
         return {
           document: state.draftSnapshot,
+          isDirty: state.draftSnapshot !== state.savedDocumentRef,
           draftSnapshot: null,
         };
       });
@@ -415,6 +472,7 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => {
         if (state.draftSnapshot) {
           return {
             document: state.draftSnapshot,
+            isDirty: state.draftSnapshot !== state.savedDocumentRef,
             draftSnapshot: null,
           };
         }
@@ -424,6 +482,7 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => {
         const previous = state.past[state.past.length - 1]!;
         return {
           document: previous,
+          isDirty: previous !== state.savedDocumentRef,
           past: state.past.slice(0, -1),
           future: [state.document, ...state.future].slice(0, MAX_UNDO_HISTORY),
         };
@@ -438,6 +497,7 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => {
         const next = state.future[0]!;
         return {
           document: next,
+          isDirty: next !== state.savedDocumentRef,
           past: pushToPast(state.past, state.document),
           future: state.future.slice(1),
           draftSnapshot: null,

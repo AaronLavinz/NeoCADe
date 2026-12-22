@@ -66,6 +66,8 @@ function Divider({ paused }: { readonly paused: boolean }) {
 export function SimulationToolbar() {
   const { t } = useTranslation();
   const sheet = useDocumentStore((s) => s.document.sheets[s.activeSheetIndex] ?? s.document.sheets[0]);
+  const documentTitle = useDocumentStore((s) => s.document.metadata.title);
+  const isDirty = useDocumentStore((s) => s.isDirty);
   const toggleGrid = useDocumentStore((s) => s.toggleGrid);
 
   const simMode = useSimulationStore((s) => s.mode);
@@ -239,6 +241,27 @@ export function SimulationToolbar() {
 
       {/* Edit / Simulate mode toggle */}
       <ModeToggle />
+
+      <Divider paused={isPaused} />
+
+      {/* Read-only circuit title */}
+      <div
+        title={documentTitle}
+        className={`flex max-w-[240px] min-w-0 items-center gap-1 truncate px-1 text-[11px] font-medium ${
+          isPaused ? 'text-amber-950' : 'text-emerald-950'
+        }`}
+      >
+        <span className="truncate">{documentTitle}</span>
+        {isDirty && (
+          <span
+            aria-label={t('toolbar.unsavedChanges')}
+            title={t('toolbar.unsavedChanges')}
+            className="shrink-0 font-bold text-amber-700"
+          >
+            *
+          </span>
+        )}
+      </div>
 
       {trackedCount > 0 && (
         <>

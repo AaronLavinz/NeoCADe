@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react';
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from '../i18n/useTranslation';
 import { useDocumentStore } from '../store/documentStore';
 import { useSimulationStore } from '../store/simulationStore';
@@ -59,11 +59,19 @@ function Divider() {
 export function StandardToolbar() {
   const { t } = useTranslation();
   const sheet = useDocumentStore((s) => s.document.sheets[s.activeSheetIndex] ?? s.document.sheets[0]);
+  const documentTitle = useDocumentStore((s) => s.document.metadata.title);
+  const isDirty = useDocumentStore((s) => s.isDirty);
+  const setDocumentTitle = useDocumentStore((s) => s.setDocumentTitle);
   const canUndo = useDocumentStore((s) => s.past.length > 0);
   const canRedo = useDocumentStore((s) => s.future.length > 0);
   const undo = useDocumentStore((s) => s.undo);
   const redo = useDocumentStore((s) => s.redo);
   const toggleGrid = useDocumentStore((s) => s.toggleGrid);
+
+  const [draftTitle, setDraftTitle] = useState(documentTitle);
+  useEffect(() => {
+    setDraftTitle(documentTitle);
+  }, [documentTitle]);
 
   const selectedIds = useUiStore((s) => s.selectedIds);
   const activeTool = useUiStore((s) => s.activeTool);
@@ -232,6 +240,42 @@ export function StandardToolbar() {
 
       {/* Edit / Simulate mode toggle */}
       <ModeToggle />
+
+      <Divider />
+
+      {/* Circuit title input (independent from .ncad file name) */}
+      <div className="flex min-w-0 items-center gap-1 pl-0.5">
+        <input
+          type="text"
+          aria-label={t('toolbar.circuitTitle')}
+          title={t('toolbar.circuitTitle')}
+          placeholder={t('toolbar.circuitTitlePlaceholder')}
+          maxLength={160}
+          value={draftTitle}
+          onChange={(e) => setDraftTitle(e.target.value)}
+          onBlur={() => {
+            setDocumentTitle(draftTitle);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.currentTarget.blur();
+            } else if (e.key === 'Escape') {
+              setDraftTitle(documentTitle);
+              e.currentTarget.blur();
+            }
+          }}
+          className="h-6 w-44 min-w-[120px] rounded border border-zinc-300 bg-white px-2 text-[11px] font-medium text-zinc-800 placeholder:text-zinc-400 focus:border-zinc-500 focus:outline-none"
+        />
+        {isDirty && (
+          <span
+            aria-label={t('toolbar.unsavedChanges')}
+            title={t('toolbar.unsavedChanges')}
+            className="text-xs font-bold text-amber-700"
+          >
+            *
+          </span>
+        )}
+      </div>
 
       {trackedCount > 0 && (
         <>

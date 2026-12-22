@@ -59,6 +59,9 @@ describe('Model Zod Schema & Grid Invariants', () => {
 
     const parsed = NeoCadeDocumentSchema.safeParse(doc);
     expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.metadata.title).toBe('Nuevo circuito');
+    }
   });
 
   it('rejects diagonal wire segments', () => {

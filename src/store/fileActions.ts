@@ -14,7 +14,7 @@ import {
 } from '../io/exporters';
 import { printSheetVector } from '../io/printSheet';
 import { translate } from '../i18n';
-import { useDocumentStore } from './documentStore';
+import { DEFAULT_DOCUMENT_TITLE, useDocumentStore } from './documentStore';
 import { useSimulationStore } from './simulationStore';
 import { useUiStore } from './uiStore';
 
@@ -102,7 +102,10 @@ function loadOpenedRawDocument(
   }
 
   activeFileHandle = handle;
-  useDocumentStore.getState().updateTitleBlock({ fileName });
+  if (useDocumentStore.getState().getActiveSheet().titleBlock.fileName !== fileName) {
+    useDocumentStore.getState().updateTitleBlock({ fileName });
+  }
+  useDocumentStore.getState().markClean();
   ui.clearSelection();
   ui.setActiveTool({ kind: 'pan' });
   ui.requestFitToSheet();
@@ -113,16 +116,49 @@ function loadOpenedRawDocument(
   return true;
 }
 
-export async function saveDocumentAction(
-  adapter: FileStorageAdapter = webFileAdapter
+function slugifyCircuitTitle(title: string): string {
+  const normalized = title
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return normalized.length > 0 ? `${normalized.slice(0, 80)}.ncad` : 'esquema.ncad';
+}
+
+function resolveSuggestedFileName(
+  titleBlockFileName: string,
+  documentTitle: string,
+  hasExistingHandle: boolean
+): string {
+  const trimmedFileName = titleBlockFileName.trim();
+  const isDefaultFileName =
+    trimmedFileName.length === 0 || trimmedFileName === 'esquema.ncad';
+  if (!hasExistingHandle && isDefaultFileName) {
+    const trimmedTitle = documentTitle.trim();
+    if (trimmedTitle.length > 0 && trimmedTitle !== DEFAULT_DOCUMENT_TITLE) {
+      return slugifyCircuitTitle(trimmedTitle);
+    }
+  }
+  return trimmedFileName || 'esquema.ncad';
+}
+
+async function performSaveDocument(
+  adapter: FileStorageAdapter,
+  forceSaveAs: boolean
 ): Promise<boolean> {
   const ui = useUiStore.getState();
   const docStore = useDocumentStore.getState();
   const sheet = docStore.getActiveSheet();
-  const suggestedName = sheet.titleBlock.fileName || 'esquema.ncad';
+  const handleToUse = forceSaveAs ? undefined : activeFileHandle;
+  const suggestedName = resolveSuggestedFileName(
+    sheet.titleBlock.fileName,
+    docStore.document.metadata.title,
+    handleToUse !== undefined
+  );
   const rawJson = serializeNeoCadeJson(docStore.document);
 
-  const saved = await adapter.saveDocument(rawJson, suggestedName, activeFileHandle);
+  const saved = await adapter.saveDocument(rawJson, suggestedName, handleToUse);
   if (!saved) {
     return false;
   }
@@ -131,11 +167,24 @@ export async function saveDocumentAction(
   if (saved.fileName !== sheet.titleBlock.fileName) {
     docStore.updateTitleBlock({ fileName: saved.fileName });
   }
+  useDocumentStore.getState().markClean();
   ui.showToast(
     translate(ui.locale, 'notifications.savedFile', { fileName: saved.fileName }),
     'success'
   );
   return true;
+}
+
+export async function saveDocumentAction(
+  adapter: FileStorageAdapter = webFileAdapter
+): Promise<boolean> {
+  return performSaveDocument(adapter, false);
+}
+
+export async function saveDocumentAsAction(
+  adapter: FileStorageAdapter = webFileAdapter
+): Promise<boolean> {
+  return performSaveDocument(adapter, true);
 }
 
 export function loadExampleAction(

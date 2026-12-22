@@ -30,6 +30,7 @@ export const SHORTCUT_SECTIONS: readonly ShortcutSectionDef[] = [
     items: [
       { id: 'open', labelKey: 'modals.shortcuts.items.openFile', chords: [[lit('Ctrl'), lit('O')]] },
       { id: 'save', labelKey: 'modals.shortcuts.items.saveFile', chords: [[lit('Ctrl'), lit('S')]] },
+      { id: 'saveAs', labelKey: 'modals.shortcuts.items.saveFileAs', chords: [[lit('Ctrl'), lit('Shift'), lit('S')]] },
       { id: 'print', labelKey: 'modals.shortcuts.items.printSheet', chords: [[lit('Ctrl'), lit('P')]] },
       { id: 'shortcuts', labelKey: 'modals.shortcuts.items.toggleShortcuts', chords: [[lit('?')], [lit('F1')]] },
     ],

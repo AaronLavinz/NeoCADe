@@ -19,6 +19,7 @@ import {
   openDocumentAction,
   printSheetAction,
   saveDocumentAction,
+  saveDocumentAsAction,
 } from '../store/fileActions';
 import logoIconUrl from '../assets/logo.svg';
 import { InstallAppButton } from './InstallAppButton';
@@ -109,6 +110,7 @@ export function MenuBar() {
       { kind: 'item', label: t('menuItems.newSheet'), onClick: () => runAndClose(createNewDocumentAction) },
       { kind: 'item', label: t('menuItems.openFile'), shortcut: 'Ctrl+O', onClick: () => runAndClose(() => { void openDocumentAction(); }) },
       { kind: 'item', label: t('menuItems.saveFile'), shortcut: 'Ctrl+S', onClick: () => runAndClose(() => { void saveDocumentAction(); }) },
+      { kind: 'item', label: t('menuItems.saveFileAs'), shortcut: 'Ctrl+Shift+S', onClick: () => runAndClose(() => { void saveDocumentAsAction(); }) },
       { kind: 'item', label: t('menuItems.shareUrl'), onClick: () => runAndClose(() => setShareModalOpen(true)) },
       { kind: 'separator' },
       { kind: 'item', label: t('menuItems.examplesGallery'), onClick: () => runAndClose(() => setExamplesModalOpen(true)) },

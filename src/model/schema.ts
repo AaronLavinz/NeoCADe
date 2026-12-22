@@ -142,6 +142,7 @@ export const NeoCadeDocumentSchema = z.object({
   strokeWeight: StrokeWeightSchema.default('thin'),
   metadata: z.object({
     id: z.string().uuid(),
+    title: z.string().max(160).default('Nuevo circuito'),
     createdAt: z.string().datetime(),
     updatedAt: z.string().datetime(),
   }),
