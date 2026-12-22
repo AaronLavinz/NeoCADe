@@ -412,26 +412,35 @@ Para que un docente pueda incrustar o enviar por Moodle/Google Classroom un ejer
 Para garantizar la interoperabilidad con bibliotecas docentes existentes y permitir entregar prácticas en formato CADe_SIMU, NeoCADe incorpora el módulo `src/io/cadesimuCodec.ts` (implementación principal en **Fase 6**, ampliado incrementalmente en Fases 7–10):
 
 ```ts
+export type CadWarningCode =
+  | 'UNSUPPORTED_SYMBOL'
+  | 'LOSSY_PROPERTY'
+  | 'MULTISHEET_TRUNCATED'
+  | 'COORDINATE_CLAMPED'
+  | 'DIAGONAL_WIRE_ORTHOGONALIZED';
+
 export interface CadConversionWarning {
-  code: 'UNSUPPORTED_SYMBOL' | 'LOSSY_PROPERTY' | 'MULTISHEET_TRUNCATED' | 'COORDINATE_CLAMPED';
-  message: string;
-  sourceRef?: string;
+  readonly code: CadWarningCode;
+  readonly message: string;
+  readonly sourceRef?: string;
 }
 
 export interface CadImportResult {
-  document: NeoCadeDocument;
-  warnings: CadConversionWarning[];
+  readonly document: NeoCadeDocument;
+  readonly warnings: readonly CadConversionWarning[];
 }
 
 export interface CadExportResult {
-  rawCad: string;
-  warnings: CadConversionWarning[];
+  readonly rawCad: string;
+  readonly bytes: Uint8Array;
+  readonly warnings: readonly CadConversionWarning[];
 }
 ```
 
-- **Importación (`.cad` v4.x → `NeoCadeDocument`):** Parsea la estructura textual de CADe_SIMU v4.x, transforma las coordenadas a la rejilla entera `GRID_STEP = 10`, mapea cada símbolo soportado a su `type` del catálogo IEC y emite `warnings[]` explícitos ante cualquier símbolo o propiedad todavía no soportada (**cero pérdidas silenciosas**).
-- **Exportación (`NeoCadeDocument` → `.cad` v4.x):** Serializa la hoja activa al formato `.cad` v4.x preservando cajetín, coordenadas, cables, nodos de empalme, designadores de referencia y símbolos mapeados. Si el proyecto contiene múltiples hojas o anotaciones exclusivas de NeoCADe, advierte explícitamente al usuario en el diálogo de exportación.
-- **Validación con *Golden Fixtures*:** Dado que `.cad` es un formato propietario sin especificación pública oficial, el codec se validará en Fase 6 contra archivos `.cad` reales aportados como *golden fixtures* en `tests/io/fixtures/`, asegurando pruebas de regresión deterministas y round-trip verificado.
+- **Gramática real ingenierizada (CADe_SIMU v3.x / v4.x):** Texto ANSI `Windows-1252` (`latin1`) sin saltos de línea, encabezado por `CADe_SIMU*`, registros de objetos de 25 tokens `*` (26 en bloques neumáticos extendidos `10501`), cabeceras `#` con `typeCode#tag#comment#pin1..pin8`, bloques de configuración/cajetín delimitados por `$$$` y `&&&` (tolerando colas residuales sin truncar tras `$$$&&&`) y rejilla entera estricta en múltiplos de **`CAD_GRID_STEP = 3`** (`1 paso CAD = 3 u.` ↔ `GRID_STEP = 10` en NeoCADe, con compensación ortogonal automática de micro-puentes/recortes para símbolos cuya envergadura difiere entre CADe_SIMU y NeoCADe, como disyuntores `6009`/`6010` de 7 pasos o motores 6B `1001` de 8 pasos).
+- **Importación (`.cad` v3.x/v4.x → `NeoCadeDocument`):** Decodifica `UTF-8` / `Windows-1252`, filtra cables degenerados de longitud cero, ortogonaliza cables diagonales con aviso explícito, transforma coordenadas a `GRID_STEP = 10` (promoviendo a `A3_LANDSCAPE` si el esquema excede `A4_LANDSCAPE` sin distorsionar el paso), mapea símbolos eléctricos y emite `warnings[]` explícitos en `CadWarningsModal` ante cualquier símbolo de Fases 7–10 (`10000+`: Lógica, Ladder, Grafcet, PLC LOGO!, Neumática) o propiedad parcial (**cero pérdidas silenciosas**).
+- **Exportación (`NeoCadeDocument` → `.cad` v4.x):** Serializa la hoja activa a `rawCad` + `Uint8Array` en `Windows-1252` preservando cajetín ISO, coordenadas, cables (con recorte/puente inverso de bornes), nodos `4001`, designadores y símbolos mapeados. Si el proyecto contiene múltiples hojas o anotaciones exclusivas de NeoCADe, advierte explícitamente al usuario en `CadWarningsModal`.
+- **Validación con *Golden Fixtures*:** El codec está cubierto por 12 archivos `.cad` reales en `ejemplos_cadesimu/` y 5 *golden fixtures* de regresión en `tests/io/fixtures/`, verificando validación Zod, simulación eléctrica end-to-end en `src/engine/` y *round-trip* sobre los 3 circuitos clásicos de referencia.
 
 ### 5.4 Autoguardado Local, Exportaciones (SVG/PNG/CSV) y Referencias Cruzadas
 
