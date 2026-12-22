@@ -16,7 +16,7 @@
   },
   "menuItems": {
     "newSheet": "Nuevo esquema",
-    "openFile": "Abrir .ncad...",
+    "openFile": "Abrir (.ncad / .cad)...",
     "saveFile": "Guardar .ncad",
     "saveFileAs": "Guardar como...",
     "loadSampleDirect": "Ejemplo 01: Arranque directo",
@@ -25,6 +25,7 @@
     "examplesGallery": "Galería de circuitos de ejemplo...",
     "shareUrl": "Compartir enlace URL...",
     "titleBlock": "Editar cajetín...",
+    "exportCad": "Exportar CADe_SIMU (.cad)...",
     "exportSvg": "Exportar imagen SVG...",
     "exportPng": "Exportar imagen PNG (3x)...",
     "print": "Imprimir hoja (PDF)",
@@ -423,6 +424,9 @@
     "urlLoaded": "Circuito cargado desde enlace URL",
     "urlError": "Enlace de circuito inválido: {error}",
     "urlCopied": "Enlace copiado al portapapeles",
+    "importedCad": "Esquema CADe_SIMU importado: {fileName}",
+    "exportedCad": "Exportado a CADe_SIMU (.cad): {fileName}",
+    "cadImportError": "Error al importar {fileName}: {error}",
     "cadNotSupportedYet": "Archivo .cad detectado ({fileName}): la importación CADe_SIMU llegará en la Fase 6"
   },
   "pwa": {
@@ -542,6 +546,20 @@
       "load": "Cargar",
       "loadAndSim": "Cargar y Simular",
       "close": "Cerrar"
+    },
+    "cadWarnings": {
+      "importHeading": "Avisos de importación CADe_SIMU (.cad)",
+      "exportHeading": "Avisos de exportación CADe_SIMU (.cad)",
+      "importSummary": "El archivo {fileName} se importó con {count} aviso(s). Los elementos no soportados se omitieron explícitamente sin pérdida silenciosa.",
+      "exportSummary": "El archivo {fileName} se exportó con {count} aviso(s) de compatibilidad parcial con CADe_SIMU.",
+      "codes": {
+        "UNSUPPORTED_SYMBOL": "SÍMBOLO",
+        "LOSSY_PROPERTY": "PROPIEDAD",
+        "MULTISHEET_TRUNCATED": "HOJAS",
+        "COORDINATE_CLAMPED": "COORD",
+        "DIAGONAL_WIRE_ORTHOGONALIZED": "CABLE"
+      },
+      "close": "Entendido"
     },
     "shortcuts": {
       "heading": "Atajos de teclado",

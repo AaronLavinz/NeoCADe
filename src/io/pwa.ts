@@ -10,6 +10,7 @@ export interface BeforeInstallPromptEvent extends Event {
 export interface LaunchFileLike {
   readonly name: string;
   text(): Promise<string>;
+  arrayBuffer?: () => Promise<ArrayBuffer>;
 }
 
 export interface LaunchFileHandleLike {

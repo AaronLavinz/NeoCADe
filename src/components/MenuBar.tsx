@@ -13,6 +13,7 @@ import {
 } from '../store/editActions';
 import {
   createNewDocumentAction,
+  exportCadAction,
   exportPngAction,
   exportSvgAction,
   loadExampleAction,
@@ -119,6 +120,7 @@ export function MenuBar() {
       { kind: 'item', label: t('menuItems.loadSampleStarDelta'), onClick: () => runAndClose(() => loadExampleAction('star-delta')) },
       { kind: 'separator' },
       { kind: 'item', label: t('menuItems.titleBlock'), disabled: simActive, onClick: () => runAndClose(() => setTitleBlockModalOpen(true)) },
+      { kind: 'item', label: t('menuItems.exportCad'), onClick: () => runAndClose(() => { void exportCadAction(); }) },
       { kind: 'item', label: t('menuItems.exportSvg'), onClick: () => runAndClose(() => { exportSvgAction(); }) },
       { kind: 'item', label: t('menuItems.exportPng'), onClick: () => runAndClose(() => { void exportPngAction(3); }) },
       { kind: 'item', label: t('menuItems.print'), shortcut: 'Ctrl+P', onClick: () => runAndClose(() => { printSheetAction(); }) },

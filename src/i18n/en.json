@@ -16,7 +16,7 @@
   },
   "menuItems": {
     "newSheet": "New schematic",
-    "openFile": "Open .ncad...",
+    "openFile": "Open (.ncad / .cad)...",
     "saveFile": "Save .ncad",
     "saveFileAs": "Save as...",
     "loadSampleDirect": "Example 01: Direct-on-line starter",
@@ -25,6 +25,7 @@
     "examplesGallery": "Example circuits gallery...",
     "shareUrl": "Share circuit URL...",
     "titleBlock": "Edit title block...",
+    "exportCad": "Export CADe_SIMU (.cad)...",
     "exportSvg": "Export SVG image...",
     "exportPng": "Export PNG image (3x)...",
     "print": "Print sheet (PDF)",
@@ -423,6 +424,9 @@
     "urlLoaded": "Circuit loaded from URL link",
     "urlError": "Invalid circuit link: {error}",
     "urlCopied": "Link copied to clipboard",
+    "importedCad": "CADe_SIMU schematic imported: {fileName}",
+    "exportedCad": "Exported to CADe_SIMU (.cad): {fileName}",
+    "cadImportError": "Failed to import {fileName}: {error}",
     "cadNotSupportedYet": ".cad file detected ({fileName}): CADe_SIMU import is coming in Phase 6"
   },
   "pwa": {
@@ -542,6 +546,20 @@
       "load": "Load",
       "loadAndSim": "Load & Simulate",
       "close": "Close"
+    },
+    "cadWarnings": {
+      "importHeading": "CADe_SIMU (.cad) Import Warnings",
+      "exportHeading": "CADe_SIMU (.cad) Export Warnings",
+      "importSummary": "File {fileName} was imported with {count} warning(s). Unsupported elements were skipped explicitly without silent data loss.",
+      "exportSummary": "File {fileName} was exported with {count} partial CADe_SIMU compatibility warning(s).",
+      "codes": {
+        "UNSUPPORTED_SYMBOL": "SYMBOL",
+        "LOSSY_PROPERTY": "PROPERTY",
+        "MULTISHEET_TRUNCATED": "SHEETS",
+        "COORDINATE_CLAMPED": "COORD",
+        "DIAGONAL_WIRE_ORTHOGONALIZED": "WIRE"
+      },
+      "close": "Got it"
     },
     "shortcuts": {
       "heading": "Keyboard Shortcuts",

@@ -1,0 +1,349 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { createInitialRuntimeState, stepSimulation } from '../../src/engine';
+import {
+  decodeCadBytes,
+  encodeCadBytes,
+  exportToCad,
+  importFromCad,
+  isCadContent,
+} from '../../src/io/cadesimuCodec';
+import {
+  getComponentSpec,
+  getComponentWorldPins,
+  isOnGrid,
+  NeoCadeDocumentSchema,
+  type NeoCadeDocument,
+  type SheetDocument,
+} from '../../src/model';
+
+function readFixtureBytes(relPath: string): Uint8Array {
+  return new Uint8Array(readFileSync(resolve(process.cwd(), relPath)));
+}
+
+function loadNeoCadeFixture(relPath: string): NeoCadeDocument {
+  const raw = readFileSync(resolve(process.cwd(), relPath), 'utf8');
+  return NeoCadeDocumentSchema.parse(JSON.parse(raw));
+}
+
+function findComponentByTagAndType(
+  sheet: SheetDocument,
+  tag: string,
+  type?: string
+) {
+  const norm = tag.trim().toUpperCase().replace(/^[-=+/]+/, '');
+  return sheet.components.find((c) => {
+    const cNorm = c.tag.trim().toUpperCase().replace(/^[-=+/]+/, '');
+    return cNorm === norm && (type === undefined || c.type === type);
+  });
+}
+
+describe('CADe_SIMU Bidirectional Codec (.cad <-> NeoCadeDocument)', () => {
+  it('decodes Windows-1252 accents losslessly and round-trips bytes cleanly', () => {
+    const bytes = readFixtureBytes(
+      'ejemplos_cadesimu/10-estrella-triangulo-automatico.cad'
+    );
+    expect(isCadContent(bytes)).toBe(true);
+    const decoded = decodeCadBytes(bytes);
+    expect(decoded).toContain('Estrela triângulo');
+    expect(decoded).toContain('rotação automático');
+    expect(decoded).not.toContain('\uFFFD');
+
+    const { document } = importFromCad(bytes, {
+      fileName: '10-estrella-triangulo-automatico.cad',
+    });
+    const tb = document.sheets[0]!.titleBlock;
+    expect(tb.drawnBy).toBe('Rodrigo B.');
+    expect(tb.title).toBe('Est. Triang. Rev. Autom.');
+
+    const reEncoded = encodeCadBytes('Estrela triângulo — Automação');
+    expect(decodeCadBytes(reEncoded)).toBe('Estrela triângulo — Automação');
+  });
+
+  it('imports all 12 real .cad files in ejemplos_cadesimu/ with strict Zod validation and integer grid alignment', () => {
+    const dir = resolve(process.cwd(), 'ejemplos_cadesimu');
+    const cadFiles = readdirSync(dir)
+      .filter((f) => f.toLowerCase().endsWith('.cad'))
+      .sort();
+
+    expect(cadFiles.length).toBe(12);
+
+    for (const fileName of cadFiles) {
+      const bytes = readFixtureBytes(`ejemplos_cadesimu/${fileName}`);
+      const { document } = importFromCad(bytes, { fileName });
+
+      // Must strictly pass NeoCadeDocumentSchema
+      expect(() => NeoCadeDocumentSchema.parse(document)).not.toThrow();
+
+      const sheet = document.sheets[0]!;
+      expect(sheet.components.length).toBeGreaterThan(0);
+      expect(sheet.wires.length).toBeGreaterThan(0);
+
+      // Every wire must be strictly orthogonal, non-zero, and on GRID_STEP = 10
+      for (const w of sheet.wires) {
+        expect(isOnGrid(w.x1)).toBe(true);
+        expect(isOnGrid(w.y1)).toBe(true);
+        expect(isOnGrid(w.x2)).toBe(true);
+        expect(isOnGrid(w.y2)).toBe(true);
+        expect(w.x1 === w.x2 || w.y1 === w.y2).toBe(true);
+        expect(w.x1 === w.x2 && w.y1 === w.y2).toBe(false);
+      }
+
+      // Every component pin must land on GRID_STEP = 10
+      for (const comp of sheet.components) {
+        const spec = getComponentSpec(comp.type);
+        expect(spec).toBeDefined();
+        for (const pin of getComponentWorldPins(comp, spec!.pins)) {
+          expect(isOnGrid(pin.x)).toBe(true);
+          expect(isOnGrid(pin.y)).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('simulates real imported inversor-giro.cad end-to-end (CW, interlock, stop, CCW)', () => {
+    const bytes = readFixtureBytes('tests/io/fixtures/inversor-giro.cad');
+    const { document, warnings } = importFromCad(bytes, {
+      fileName: 'inversor-giro.cad',
+    });
+
+    expect(warnings).toHaveLength(0);
+    const sheet = document.sheets[0]!;
+    const motor = findComponentByTagAndType(sheet, '-M', 'motor_3ph_3t');
+    expect(motor).toBeDefined();
+
+    // Verify graphic text annotations were imported
+    const texts = sheet.annotations
+      .filter((a) => a.kind === 'text')
+      .map((a) => a.text);
+    expect(texts).toContain('FUERZA');
+    expect(texts).toContain('MANDO');
+
+    let state = createInitialRuntimeState(sheet);
+    // Close all manual disconnectors (-F)
+    let res = stepSimulation(sheet, state, {
+      actions: [{ type: 'SET_BREAKER_CLOSED', tag: '-F', closed: true }],
+    });
+    state = res.state;
+    expect(res.status).toBe('RUNNING');
+    expect(res.components.get(motor!.id)?.motor).toEqual({
+      state: 'STOPPED',
+      mode: 'NONE',
+    });
+
+    // Press MAR1 -> KM1 seals in, motor runs CW
+    res = stepSimulation(sheet, state, { pressedTags: ['MAR1'] });
+    state = res.state;
+    res = stepSimulation(sheet, state);
+    state = res.state;
+    expect(res.components.get(motor!.id)?.motor).toEqual({
+      state: 'RUNNING_CW',
+      mode: 'DIRECT',
+    });
+
+    // Press MAR2 while running CW -> electrical interlock prevents short circuit
+    res = stepSimulation(sheet, state, { pressedTags: ['MAR2'] });
+    state = res.state;
+    expect(res.status).toBe('RUNNING');
+    expect(res.components.get(motor!.id)?.motor).toEqual({
+      state: 'RUNNING_CW',
+      mode: 'DIRECT',
+    });
+
+    // Press stop -S -> motor stops
+    res = stepSimulation(sheet, state, { pressedTags: ['-S'] });
+    state = res.state;
+    expect(res.components.get(motor!.id)?.motor).toEqual({
+      state: 'STOPPED',
+      mode: 'NONE',
+    });
+
+    // Press MAR2 -> KM2 seals in, motor runs CCW
+    res = stepSimulation(sheet, state, { pressedTags: ['MAR2'] });
+    state = res.state;
+    res = stepSimulation(sheet, state);
+    state = res.state;
+    expect(res.components.get(motor!.id)?.motor).toEqual({
+      state: 'RUNNING_CCW',
+      mode: 'DIRECT',
+    });
+  });
+
+  it('imports TON timers and 6-terminal Star-Delta motors with automatic A3 promotion and pin compensation', () => {
+    // 1. TON timer fixture (llenado-tanque-ton.cad)
+    const tonBytes = readFixtureBytes('tests/io/fixtures/llenado-tanque-ton.cad');
+    const tonRes = importFromCad(tonBytes, { fileName: 'llenado-tanque-ton.cad' });
+    const tonSheet = tonRes.document.sheets[0]!;
+    const t1Coil = findComponentByTagAndType(tonSheet, 'T1', 'coil_ton');
+    expect(t1Coil).toBeDefined();
+    expect(t1Coil?.props['delaySec']).toBe(2);
+
+    // 2. 6-terminal Star-Delta fixture (estrella-triangulo-6t.cad, includes un-truncated EOF tail)
+    const ydBytes = readFixtureBytes('tests/io/fixtures/estrella-triangulo-6t.cad');
+    const ydRes = importFromCad(ydBytes, { fileName: 'estrella-triangulo-6t.cad' });
+    const ydSheet = ydRes.document.sheets[0]!;
+    expect(ydSheet.sheetFormat).toBe('A3_LANDSCAPE');
+    const m6 = ydSheet.components.find((c) => c.type === 'motor_3ph_6t');
+    expect(m6).toBeDefined();
+
+    // Verify all 6 winding terminals (U1,V1,W1,W2,U2,V2) of the 6t motor touch imported/bridged wires
+    const spec6 = getComponentSpec('motor_3ph_6t')!;
+    const worldPins = getComponentWorldPins(m6!, spec6.pins);
+    for (const pinId of ['U1', 'V1', 'W1', 'W2', 'U2', 'V2']) {
+      const pin = worldPins.find((p) => p.pinId === pinId)!;
+      const connected = ydSheet.wires.some(
+        (w) =>
+          (w.x1 === pin.x && w.y1 === pin.y) ||
+          (w.x2 === pin.x && w.y2 === pin.y) ||
+          (w.y1 === w.y2 &&
+            pin.y === w.y1 &&
+            pin.x >= Math.min(w.x1, w.x2) &&
+            pin.x <= Math.max(w.x1, w.x2)) ||
+          (w.x1 === w.x2 &&
+            pin.x === w.x1 &&
+            pin.y >= Math.min(w.y1, w.y2) &&
+            pin.y <= Math.max(w.y1, w.y2))
+      );
+      expect(connected).toBe(true);
+    }
+  });
+
+  it('emits explicit warnings without silent data loss on unsupported Phase 7–10 symbols, diagonal wires, and multi-sheet docs', () => {
+    const mixedBytes = readFixtureBytes(
+      'tests/io/fixtures/dosificadora-logo-pneumatics.cad'
+    );
+    const { document, warnings } = importFromCad(mixedBytes, {
+      fileName: 'dosificadora-logo-pneumatics.cad',
+    });
+
+    expect(warnings.length).toBeGreaterThan(0);
+    expect(warnings.some((w) => w.code === 'UNSUPPORTED_SYMBOL' && w.message.includes('10202'))).toBe(true);
+    expect(warnings.some((w) => w.code === 'UNSUPPORTED_SYMBOL' && w.message.includes('10501'))).toBe(true);
+    expect(warnings.some((w) => w.code === 'UNSUPPORTED_SYMBOL' && w.message.includes('Ladder'))).toBe(true);
+
+    // Electrical parts (DC supplies, solenoid coils Y1..Y3, pilot lamps) are still imported
+    const sheet = document.sheets[0]!;
+    expect(sheet.components.some((c) => c.type === 'supply_dc_pos')).toBe(true);
+    expect(sheet.components.some((c) => c.type === 'coil_solenoid')).toBe(true);
+    expect(sheet.components.some((c) => c.type === 'pilot_lamp')).toBe(true);
+
+    // Synthetic diagonal wire orthogonalization warning
+    const diagCad =
+      'CADe_SIMU*0*4000##########*0*0*0*0*0*0*0*0*30*30*60*60*0*0*0*0*0*0*0*0*0*0*0#$$$*1*1*1*2*4*0*1*0*0*279*210&&&*           *           *           *           *                         *Diag                     *22-Dec-2026*1          *1          *diag.cad             *1*1*1*1*1*1*1*1*1*1*1*1*1*1***$$$&&&';
+    const diagRes = importFromCad(diagCad, { fileName: 'diag.cad' });
+    expect(
+      diagRes.warnings.some((w) => w.code === 'DIAGONAL_WIRE_ORTHOGONALIZED')
+    ).toBe(true);
+    expect(diagRes.document.sheets[0]!.wires.length).toBe(2);
+
+    // Multi-sheet export truncation warning
+    const multiDoc: NeoCadeDocument = {
+      ...document,
+      sheets: [
+        document.sheets[0]!,
+        { ...document.sheets[0]!, id: 'sheet-2', name: 'Hoja 2' },
+      ],
+    };
+    const multiExport = exportToCad(multiDoc);
+    expect(
+      multiExport.warnings.some((w) => w.code === 'MULTISHEET_TRUNCATED')
+    ).toBe(true);
+  });
+
+  it('preserves full simulation fidelity across NeoCade -> .cad -> NeoCade round-trip for all 3 reference circuits', () => {
+    // 1. Direct Start
+    const directOrig = loadNeoCadeFixture(
+      'tests/circuits/fixtures/01-direct-start.neocade.json'
+    );
+    const directCad = exportToCad(directOrig);
+    expect(directCad.warnings).toHaveLength(0);
+    const directRt = importFromCad(directCad.bytes, {
+      fileName: '01-direct-start.cad',
+    });
+    expect(directRt.warnings).toHaveLength(0);
+    const ds = directRt.document.sheets[0]!;
+    const dsMotor = findComponentByTagAndType(ds, '-M1', 'motor_3ph_3t')!;
+    let state = createInitialRuntimeState(ds);
+    let res = stepSimulation(ds, state, {
+      actions: [
+        { type: 'SET_BREAKER_CLOSED', tag: '-Q1', closed: true },
+        { type: 'SET_BREAKER_CLOSED', tag: '-Q2', closed: true },
+      ],
+    });
+    state = res.state;
+    res = stepSimulation(ds, state, { pressedTags: ['-S1'] });
+    state = res.state;
+    res = stepSimulation(ds, state);
+    state = res.state;
+    expect(res.components.get(dsMotor.id)?.motor).toEqual({
+      state: 'RUNNING_CW',
+      mode: 'DIRECT',
+    });
+
+    // 2. Reversing Starter
+    const revOrig = loadNeoCadeFixture(
+      'tests/circuits/fixtures/02-reversing-starter.neocade.json'
+    );
+    const revCad = exportToCad(revOrig);
+    expect(revCad.warnings).toHaveLength(0);
+    const revRt = importFromCad(revCad.bytes, {
+      fileName: '02-reversing-starter.cad',
+    });
+    const rs = revRt.document.sheets[0]!;
+    const rsMotor = findComponentByTagAndType(rs, '-M1', 'motor_3ph_3t')!;
+    state = createInitialRuntimeState(rs);
+    res = stepSimulation(rs, state, {
+      actions: [
+        { type: 'SET_BREAKER_CLOSED', tag: '-Q1', closed: true },
+        { type: 'SET_BREAKER_CLOSED', tag: '-Q2', closed: true },
+      ],
+    });
+    state = res.state;
+    res = stepSimulation(rs, state, { pressedTags: ['-S2'] });
+    state = res.state;
+    res = stepSimulation(rs, state);
+    state = res.state;
+    expect(res.components.get(rsMotor.id)?.motor).toEqual({
+      state: 'RUNNING_CCW',
+      mode: 'DIRECT',
+    });
+
+    // 3. Star-Delta Starter (Y -> Δ after 5 s)
+    const ydOrig = loadNeoCadeFixture(
+      'tests/circuits/fixtures/03-star-delta.neocade.json'
+    );
+    const ydCad = exportToCad(ydOrig);
+    expect(ydCad.warnings).toHaveLength(0);
+    const ydRt = importFromCad(ydCad.bytes, {
+      fileName: '03-star-delta.cad',
+    });
+    const yds = ydRt.document.sheets[0]!;
+    const ydMotor = findComponentByTagAndType(yds, '-M1', 'motor_3ph_6t')!;
+    state = createInitialRuntimeState(yds);
+    res = stepSimulation(yds, state, {
+      actions: [
+        { type: 'SET_BREAKER_CLOSED', tag: '-Q1', closed: true },
+        { type: 'SET_BREAKER_CLOSED', tag: '-Q2', closed: true },
+      ],
+    });
+    state = res.state;
+    res = stepSimulation(yds, state, { pressedTags: ['-S1'] });
+    state = res.state;
+    res = stepSimulation(yds, state);
+    state = res.state;
+    expect(res.components.get(ydMotor.id)?.motor).toEqual({
+      state: 'RUNNING_CW',
+      mode: 'STAR',
+    });
+
+    // Advance 5100 ms -> transitions cleanly to DELTA
+    res = stepSimulation(yds, state, { dtMs: 5100 });
+    state = res.state;
+    expect(res.status).toBe('RUNNING');
+    expect(res.components.get(ydMotor.id)?.motor).toEqual({
+      state: 'RUNNING_CW',
+      mode: 'DELTA',
+    });
+  });
+});

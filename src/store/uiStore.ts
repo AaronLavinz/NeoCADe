@@ -6,6 +6,7 @@ import {
   type CameraState,
 } from '../canvas/camera';
 import type { WireBendMode } from '../canvas/wiring';
+import type { CadConversionWarning } from '../io/cadesimuCodec';
 import type { Locale } from '../i18n';
 import type { ClipboardPayload, GridPoint, Rotation, WireStyle } from '../model/types';
 
@@ -99,6 +100,11 @@ interface UiStoreState {
   feedbackModalOpen: boolean;
   shareModalOpen: boolean;
   examplesModalOpen: boolean;
+  cadWarningsModal: {
+    readonly direction: 'import' | 'export';
+    readonly fileName: string;
+    readonly warnings: readonly CadConversionWarning[];
+  } | null;
   editingComponentId: string | null;
   editingAnnotationId: string | null;
   pendingTextPosition: GridPoint | null;
@@ -138,6 +144,13 @@ interface UiStoreState {
   setFeedbackModalOpen: (open: boolean) => void;
   setShareModalOpen: (open: boolean) => void;
   setExamplesModalOpen: (open: boolean) => void;
+  setCadWarningsModal: (
+    payload: {
+      readonly direction: 'import' | 'export';
+      readonly fileName: string;
+      readonly warnings: readonly CadConversionWarning[];
+    } | null
+  ) => void;
   setEditingComponentId: (id: string | null) => void;
   setEditingAnnotationId: (id: string | null) => void;
   setPendingTextPosition: (pos: GridPoint | null) => void;
@@ -176,6 +189,7 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   feedbackModalOpen: false,
   shareModalOpen: false,
   examplesModalOpen: false,
+  cadWarningsModal: null,
   editingComponentId: null,
   editingAnnotationId: null,
   pendingTextPosition: null,
@@ -308,6 +322,8 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   setShareModalOpen: (shareModalOpen) => set({ shareModalOpen }),
 
   setExamplesModalOpen: (examplesModalOpen) => set({ examplesModalOpen }),
+
+  setCadWarningsModal: (cadWarningsModal) => set({ cadWarningsModal }),
 
   setEditingComponentId: (editingComponentId) => set({ editingComponentId }),
 

@@ -16,6 +16,7 @@ import { ComponentPropertiesModal } from './components/modals/ComponentPropertie
 import { AnnotationPropertiesModal } from './components/modals/AnnotationPropertiesModal';
 import { ShareUrlModal } from './components/modals/ShareUrlModal';
 import { ExamplesGalleryModal } from './components/modals/ExamplesGalleryModal';
+import { CadWarningsModal } from './components/modals/CadWarningsModal';
 import { SchematicCanvas } from './canvas/SchematicCanvas';
 import { useDocumentStore } from './store/documentStore';
 import { useSimulationStore } from './store/simulationStore';
@@ -376,6 +377,7 @@ export function App() {
         ui.shortcutsModalOpen ||
         ui.shareModalOpen ||
         ui.examplesModalOpen ||
+        ui.cadWarningsModal !== null ||
         ui.editingComponentId !== null ||
         ui.editingAnnotationId !== null ||
         ui.pendingTextPosition !== null
@@ -743,6 +745,7 @@ export function App() {
       <AnnotationPropertiesModal />
       <ShareUrlModal />
       <ExamplesGalleryModal />
+      <CadWarningsModal />
       <KeyboardShortcutsModal />
       <FeedbackModal />
       <AboutModal />

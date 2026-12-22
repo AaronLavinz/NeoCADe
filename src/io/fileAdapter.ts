@@ -3,6 +3,7 @@ import { NeoCadeDocumentSchema, type NeoCadeDocument } from '../model/schema';
 export interface OpenedDocumentFile {
   readonly fileName: string;
   readonly rawJson: string;
+  readonly rawBytes?: Uint8Array;
   readonly handle?: unknown;
 }
 
@@ -27,7 +28,7 @@ export interface FileStorageAdapter {
 }
 
 interface FileSystemWritableFileStreamLike {
-  write(data: string): Promise<void>;
+  write(data: string | Uint8Array | Blob): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -92,11 +93,46 @@ function normalizeFileName(name: string): string {
   return `${trimmed}.ncad`;
 }
 
+function normalizeCadFileName(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) {
+    return 'esquema.cad';
+  }
+  const stripped = trimmed
+    .replace(/\.ncad$/i, '')
+    .replace(/\.neocade\.json$/i, '')
+    .replace(/\.json$/i, '')
+    .replace(/\.cad$/i, '');
+  return `${stripped || 'esquema'}.cad`;
+}
+
+async function readOpenedFile(
+  file: File,
+  handle?: unknown
+): Promise<OpenedDocumentFile> {
+  if (file.name.toLowerCase().endsWith('.cad')) {
+    const buffer = await file.arrayBuffer();
+    const rawBytes = new Uint8Array(buffer);
+    return {
+      fileName: file.name,
+      rawJson: '',
+      rawBytes,
+      ...(handle !== undefined ? { handle } : {}),
+    };
+  }
+  const rawJson = await file.text();
+  return {
+    fileName: file.name,
+    rawJson,
+    ...(handle !== undefined ? { handle } : {}),
+  };
+}
+
 function openViaFileInput(): Promise<OpenedDocumentFile | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.ncad,.neocade.json,.json,application/json';
+    input.accept = '.ncad,.cad,.neocade.json,.json,application/json';
     input.style.display = 'none';
 
     let settled = false;
@@ -115,9 +151,8 @@ function openViaFileInput(): Promise<OpenedDocumentFile | null> {
         finish(null);
         return;
       }
-      void file
-        .text()
-        .then((rawJson) => finish({ fileName: file.name, rawJson }))
+      void readOpenedFile(file)
+        .then((opened) => finish(opened))
         .catch(() => finish(null));
     });
 
@@ -144,8 +179,18 @@ function saveViaDownloadBlob(rawJson: string, suggestedName: string): SavedDocum
 
 const NEOCADE_OPEN_PICKER_TYPES: readonly FilePickerAcceptType[] = [
   {
-    description: 'NeoCADe Schematic (.ncad)',
-    accept: { 'application/vnd.neocade+json': ['.ncad', '.json'] },
+    description: 'NeoCADe / CADe_SIMU (.ncad, .cad)',
+    accept: {
+      'application/vnd.neocade+json': ['.ncad', '.json'],
+      'application/x-cadesimu': ['.cad'],
+    },
+  },
+];
+
+const CADESIMU_SAVE_PICKER_TYPES: readonly FilePickerAcceptType[] = [
+  {
+    description: 'CADe_SIMU Schematic (.cad)',
+    accept: { 'application/x-cadesimu': ['.cad'] },
   },
 ];
 
@@ -170,8 +215,7 @@ export const webFileAdapter: FileStorageAdapter = {
           return null;
         }
         const file = await handle.getFile();
-        const rawJson = await file.text();
-        return { fileName: file.name, rawJson, handle };
+        return await readOpenedFile(file, handle);
       } catch (err) {
         if (isAbortError(err)) {
           return null;
@@ -267,4 +311,47 @@ export function parseNeoCadeJson(rawJson: string): ParseDocumentResult {
  */
 export function serializeNeoCadeJson(document: NeoCadeDocument): string {
   return JSON.stringify(document, null, 2);
+}
+
+/**
+ * Save or download raw Windows-1252 `.cad` bytes to disk.
+ */
+export async function saveCadFileBytes(
+  bytes: Uint8Array,
+  suggestedName: string
+): Promise<SavedDocumentFile | null> {
+  const fileName = normalizeCadFileName(suggestedName);
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  const blob = new Blob([copy], { type: 'application/octet-stream' });
+
+  const win = window as unknown as WindowWithFileSystemAccess;
+  if (typeof win.showSaveFilePicker === 'function') {
+    try {
+      const handle = await win.showSaveFilePicker({
+        suggestedName: fileName,
+        types: CADESIMU_SAVE_PICKER_TYPES,
+      });
+      const writable = await handle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      return { fileName: handle.name, handle };
+    } catch (err) {
+      if (isAbortError(err)) {
+        return null;
+      }
+      // Fall back to Blob download
+    }
+  }
+
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = fileName;
+  anchor.style.display = 'none';
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return { fileName };
 }

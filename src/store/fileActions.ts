@@ -1,9 +1,15 @@
 import {
   parseNeoCadeJson,
+  saveCadFileBytes,
   serializeNeoCadeJson,
   webFileAdapter,
   type FileStorageAdapter,
 } from '../io/fileAdapter';
+import {
+  exportToCad,
+  importFromCad,
+  isCadContent,
+} from '../io/cadesimuCodec';
 import type { LaunchFileHandleLike } from '../io/pwa';
 import { clearAutosave } from '../io/autosave';
 import { getExampleCircuitById, type ExampleCircuitMeta } from '../io/examples';
@@ -45,7 +51,12 @@ export async function openDocumentAction(
     return false;
   }
 
-  return loadOpenedRawDocument(opened.fileName, opened.rawJson, opened.handle);
+  return loadOpenedRawDocument(
+    opened.fileName,
+    opened.rawJson,
+    opened.handle,
+    opened.rawBytes
+  );
 }
 
 export async function openDocumentFromFileHandle(
@@ -56,11 +67,17 @@ export async function openDocumentFromFileHandle(
     const file = await handle.getFile();
     const fileName = file.name || handle.name;
     if (fileName.toLowerCase().endsWith('.cad')) {
-      ui.showToast(
-        translate(ui.locale, 'notifications.cadNotSupportedYet', { fileName }),
-        'info'
-      );
-      return false;
+      if (typeof file.arrayBuffer === 'function') {
+        const buffer = await file.arrayBuffer();
+        return loadOpenedRawDocument(
+          fileName,
+          '',
+          undefined,
+          new Uint8Array(buffer)
+        );
+      }
+      const rawCad = await file.text();
+      return loadOpenedRawDocument(fileName, rawCad);
     }
     const rawJson = await file.text();
     return loadOpenedRawDocument(fileName, rawJson, handle);
@@ -77,9 +94,64 @@ export async function openDocumentFromFileHandle(
 function loadOpenedRawDocument(
   fileName: string,
   rawJson: string,
-  handle?: unknown
+  handle?: unknown,
+  rawBytes?: Uint8Array
 ): boolean {
   const ui = useUiStore.getState();
+  const treatAsCad =
+    fileName.toLowerCase().endsWith('.cad') ||
+    (rawBytes !== undefined && isCadContent(rawBytes)) ||
+    isCadContent(rawJson);
+
+  if (treatAsCad) {
+    try {
+      const result = importFromCad(rawBytes ?? rawJson, { fileName });
+      const sim = useSimulationStore.getState();
+      sim.stop();
+      sim.clearTagTracks();
+      const loaded = useDocumentStore.getState().loadDocument(result.document);
+      if (!loaded) {
+        ui.showToast(
+          translate(ui.locale, 'notifications.cadImportError', {
+            fileName,
+            error: 'Invalid imported document',
+          }),
+          'error'
+        );
+        return false;
+      }
+
+      // Clear native file handle so Ctrl+S saves as native lossless .ncad
+      resetActiveFileHandle();
+      useDocumentStore.getState().markClean();
+      ui.clearSelection();
+      ui.setActiveTool({ kind: 'pan' });
+      ui.requestFitToSheet();
+      if (result.warnings.length > 0) {
+        ui.setCadWarningsModal({
+          direction: 'import',
+          fileName,
+          warnings: result.warnings,
+        });
+      }
+      ui.showToast(
+        translate(ui.locale, 'notifications.importedCad', { fileName }),
+        'success'
+      );
+      return true;
+    } catch (err) {
+      const error = err instanceof Error ? err.message : String(err);
+      ui.showToast(
+        translate(ui.locale, 'notifications.cadImportError', {
+          fileName,
+          error,
+        }),
+        'error'
+      );
+      return false;
+    }
+  }
+
   const parsed = parseNeoCadeJson(rawJson);
   if (!parsed.ok) {
     ui.showToast(
@@ -267,6 +339,47 @@ export async function exportPngAction(scale: 2 | 3 = 3): Promise<boolean> {
     );
     ui.showToast(
       translate(ui.locale, 'notifications.exportedFile', { fileName }),
+      'success'
+    );
+    return true;
+  } catch (err) {
+    const error = err instanceof Error ? err.message : String(err);
+    ui.showToast(
+      translate(ui.locale, 'notifications.exportError', { error }),
+      'error'
+    );
+    return false;
+  }
+}
+
+export async function exportCadAction(): Promise<boolean> {
+  const ui = useUiStore.getState();
+  const docStore = useDocumentStore.getState();
+  const sheet = docStore.getActiveSheet();
+  try {
+    const exported = exportToCad(docStore.document);
+    const suggestedName = resolveSuggestedFileName(
+      sheet.titleBlock.fileName,
+      docStore.document.metadata.title,
+      false
+    ).replace(/\.ncad$/i, '.cad');
+
+    const saved = await saveCadFileBytes(exported.bytes, suggestedName);
+    if (!saved) {
+      return false;
+    }
+
+    if (exported.warnings.length > 0) {
+      ui.setCadWarningsModal({
+        direction: 'export',
+        fileName: saved.fileName,
+        warnings: exported.warnings,
+      });
+    }
+    ui.showToast(
+      translate(ui.locale, 'notifications.exportedCad', {
+        fileName: saved.fileName,
+      }),
       'success'
     );
     return true;
