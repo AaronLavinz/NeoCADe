@@ -39,7 +39,7 @@ export const SHORTCUT_SECTIONS: readonly ShortcutSectionDef[] = [
     titleKey: 'modals.shortcuts.sections.edit',
     items: [
       { id: 'undo', labelKey: 'modals.shortcuts.items.undo', chords: [[lit('Ctrl'), lit('Z')]] },
-      { id: 'redo', labelKey: 'modals.shortcuts.items.redo', chords: [[lit('Ctrl'), lit('Y')], [lit('Ctrl'), lit('Shift'), lit('Z')]] },
+      { id: 'redo', labelKey: 'modals.shortcuts.items.redo', chords: [[lit('Ctrl'), lit('Y')]] },
       { id: 'cut', labelKey: 'modals.shortcuts.items.cut', chords: [[lit('Ctrl'), lit('X')]] },
       { id: 'copy', labelKey: 'modals.shortcuts.items.copy', chords: [[lit('Ctrl'), lit('C')]] },
       { id: 'paste', labelKey: 'modals.shortcuts.items.paste', chords: [[lit('Ctrl'), lit('V')]] },
@@ -75,7 +75,6 @@ export const SHORTCUT_SECTIONS: readonly ShortcutSectionDef[] = [
       { id: 'junction', labelKey: 'modals.shortcuts.items.junction', chords: [[lit('J')]] },
       { id: 'textAnnotation', labelKey: 'modals.shortcuts.items.textAnnotation', chords: [[lit('T')]] },
       { id: 'flipWireBend', labelKey: 'modals.shortcuts.items.flipWireBend', chords: [[key('modals.shortcuts.keys.space')], [lit('Tab')]] },
-      { id: 'cancelWireRightClick', labelKey: 'modals.shortcuts.items.cancelWireRightClick', chords: [[key('modals.shortcuts.keys.rightClick')]] },
     ],
   },
   {

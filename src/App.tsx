@@ -468,12 +468,9 @@ export function App() {
           return;
         }
 
-        if (key === 'z') {
+        if (key === 'z' && !e.shiftKey) {
           e.preventDefault();
-          if (e.shiftKey) {
-            commitElasticSession();
-            doc.redo();
-          } else if (elasticSession) {
+          if (elasticSession) {
             // Undo while still holding Ctrl reverts the entire in-flight elastic session cleanly
             cancelElasticSession();
           } else {

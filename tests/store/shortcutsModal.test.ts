@@ -64,4 +64,13 @@ describe('KeyboardShortcutsModal state & i18n coverage', () => {
       }
     }
   });
+
+  it('uses only Ctrl+Y for redo and omits the removed right-click wire shortcut explanation', () => {
+    const allItems = SHORTCUT_SECTIONS.flatMap((section) => section.items);
+    const redoItem = allItems.find((item) => item.id === 'redo');
+
+    expect(redoItem).toBeDefined();
+    expect(redoItem?.chords).toEqual([[{ literal: 'Ctrl' }, { literal: 'Y' }]]);
+    expect(allItems.some((item) => item.id === 'cancelWireRightClick')).toBe(false);
+  });
 });
