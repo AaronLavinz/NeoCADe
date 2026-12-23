@@ -619,10 +619,10 @@ Todos los símbolos cableables del catálogo ubican el 100 % de sus bornes sobre
 | | `transformer_1ph`, `transformer_3ph`, `rectifier_bridge`, `psu_ac_dc_1ph`, `psu_ac_dc_3ph`, `diode`, `socket_outlet_1ph` | Transformadores 1F/3F, Puente rectificador, Fuentes AC/DC 1F/3F, Diodo, Toma de corriente | `-T1`, `-G1`, `-V1`, `-X1` | Primario/Secundario aislados | Conversión AC/DC, diodo y enchufe |
 | **2. Fusibles / Secc.** | `fuse_1p`, `fuse_1p_n`, `fuse_2p`, `fuse_3p`, `fuse_3p_n` | Fusible `1P` / `1P+N` / `2P` / `3P` / `3P+N` | `-F1` | `1-2` .. `7-8` | Protección fusible ($Z=0$ sano) |
 | | `fuse_disconnector_1p`, `1p_n`, `2p`, `3p`, `3p_n` | Seccionador portafusibles `1P` / `1P+N` / `2P` / `3P` / `3P+N` | `-Q1` | `1-2` .. `7-8` | Seccionador + Fusible |
-| **3. Automáticos** | `mcb_1p`, `mcb_1p_n`, `mcb_2p`, `mcb_3p`, `mcb_4p` | Magnetotérmico PIA `1P` / `1P+N` / `2P` / `3P` / `4P` | `-Q1` | `1-2` .. `7-8` | Protección manual + corto |
+| **3. Automáticos** | `mcb_1p`, `mcb_1p_n`, `mcb_2p`, `mcb_3p`, `mcb_4p` | Magnetotérmico PIA `1P` / `1P+N` / `2P` / `3P` / `4P` | `-F1` | `1-2` .. `7-8` | Protección manual + corto |
 | | `rcd_2p`, `rcd_4p` | Interruptor Diferencial `2P` / `4P` | `-QD1` | `1-2`, `3-4` (+ `5-6`, `7-8`) | Protección manual + `PE` |
 | | `thermal_relay_3p` | Relé Térmico Bimetálico `3P` | `-F1` | `1-2`, `3-4`, `5-6` | Sensor sobrecarga / falta fase |
-| | `motor_breaker_1p`, `1p_n`, `2p`, `3p`, `4p` | Disyuntor / Guardamotor `1P` .. `4P` | `-QM1` | `1-2` .. `7-8` | Protección corto + térmico |
+| | `motor_breaker_1p`, `1p_n`, `2p`, `3p`, `4p` | Disyuntor `1P` .. `4P` | `-Q1` | `1-2` .. `7-8` | Protección corto + térmico |
 | | `spd_1p_n`, `spd_3p_n` | Limitador de sobretensiones `1N` / `3N` | `-FA1` | Líneas + `PE` | Descargador sobretensiones |
 | **4. Contactores** | `contactor_1p`, `contactor_2p`, `contactor_3p`, `contactor_4p`, `contactor_3p_arc` | Contactor de Potencia `1P` / `2P` / `3P` / `4P` / `Contactor III` | `-KM1` | `1-2` .. `7-8` | Polos esclavos de tag `KM` |
 | | `switch_rotary_1p`, `2p`, `3p`, `4p` | Interruptor Seccionador Manual `1P` .. `4P` | `-QS1` | `1-2` .. `7-8` | Conmutación manual mantenida |
