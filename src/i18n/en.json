@@ -64,6 +64,7 @@
     "sheetA3Landscape": "A3 Landscape",
     "barStandard": "Standard toolbar",
     "barCategories": "Category toolbar",
+    "barElements": "Elements toolbar",
     "barLeftDraw": "Left drawing toolbar",
     "barRightPalette": "Right color palette",
     "barStatus": "Status bar",

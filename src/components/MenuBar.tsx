@@ -177,6 +177,7 @@ export function MenuBar() {
     bars: [
       { kind: 'item', label: t('menuItems.barStandard'), checked: visibleBars.standard, onClick: () => runAndClose(() => toggleBar('standard')) },
       { kind: 'item', label: t('menuItems.barCategories'), checked: visibleBars.categories, onClick: () => runAndClose(() => toggleBar('categories')) },
+      { kind: 'item', label: t('menuItems.barElements'), checked: visibleBars.elements, onClick: () => runAndClose(() => toggleBar('elements')) },
       { kind: 'item', label: t('menuItems.barLeftDraw'), checked: visibleBars.leftDraw, onClick: () => runAndClose(() => toggleBar('leftDraw')) },
       { kind: 'item', label: t('menuItems.barRightPalette'), checked: visibleBars.rightPalette, onClick: () => runAndClose(() => toggleBar('rightPalette')) },
       { kind: 'item', label: t('menuItems.barStatus'), checked: visibleBars.status, onClick: () => runAndClose(() => toggleBar('status')) },

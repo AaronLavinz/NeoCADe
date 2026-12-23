@@ -70,6 +70,7 @@ export type ActiveTool =
 export interface VisibleBarsState {
   readonly standard: boolean;
   readonly categories: boolean;
+  readonly elements: boolean;
   readonly leftDraw: boolean;
   readonly rightPalette: boolean;
   readonly status: boolean;
@@ -179,6 +180,7 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   visibleBars: {
     standard: true,
     categories: true,
+    elements: true,
     leftDraw: true,
     rightPalette: true,
     status: true,
@@ -304,12 +306,16 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   setShowCrossReferences: (showCrossReferences) => set({ showCrossReferences }),
 
   toggleBar: (bar) =>
-    set((state) => ({
-      visibleBars: {
-        ...state.visibleBars,
-        [bar]: !state.visibleBars[bar],
-      },
-    })),
+    set((state) => {
+      const nextValue = !state.visibleBars[bar];
+      return {
+        visibleBars: {
+          ...state.visibleBars,
+          [bar]: nextValue,
+        },
+        ...(bar === 'elements' && !nextValue ? { activeCategory: null } : {}),
+      };
+    }),
 
   setTitleBlockModalOpen: (titleBlockModalOpen) => set({ titleBlockModalOpen }),
 

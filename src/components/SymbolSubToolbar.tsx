@@ -1,8 +1,9 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { getCatalogEntriesByCategory } from '../catalog/registry';
 import { useTranslation } from '../i18n/useTranslation';
 import type { TranslationKey } from '../i18n';
 import { useUiStore, type ActiveTool } from '../store/uiStore';
+import { InstantTooltip, useInstantTooltip } from './InstantTooltip';
 
 interface WireToolItem {
   readonly id: string;
@@ -26,18 +27,9 @@ const WIRE_TOOLS: readonly WireToolItem[] = [
   { id: 'junction_node', labelKey: 'symbols.junction_node', tool: { kind: 'junction' }, color: '#111827', junction: true },
 ];
 
-interface HoveredPreview {
-  readonly key: string;
-  readonly label: string;
-  readonly left: number;
-  readonly top: number;
-  readonly preview: ReactNode;
-  readonly tool: ActiveTool;
-}
-
-function renderWireIcon(wt: WireToolItem, activeColor: string, className: string): ReactNode {
+function renderWireIcon(wt: WireToolItem, activeColor: string): ReactNode {
   return (
-    <svg viewBox="0 0 28 18" className={className} fill="none">
+    <svg viewBox="0 0 28 18" className="h-7 w-9" fill="none">
       {wt.junction ? (
         <>
           <line x1={4} y1={9} x2={24} y2={9} stroke="#111827" strokeWidth={1.6} />
@@ -70,47 +62,17 @@ function renderWireIcon(wt: WireToolItem, activeColor: string, className: string
   );
 }
 
-function isToolMatch(activeTool: ActiveTool, tool: ActiveTool): boolean {
-  if (tool.kind === 'junction') {
-    return activeTool.kind === 'junction';
-  }
-  if (tool.kind === 'wire') {
-    return (
-      activeTool.kind === 'wire' &&
-      activeTool.style === tool.style &&
-      Boolean(activeTool.bus3f) === Boolean(tool.bus3f)
-    );
-  }
-  if (tool.kind === 'place_component') {
-    return (
-      activeTool.kind === 'place_component' &&
-      activeTool.componentType === tool.componentType
-    );
-  }
-  return false;
-}
-
-function computeAnchorPosition(el: HTMLElement): { readonly left: number; readonly top: number } {
-  const rect = el.getBoundingClientRect();
-  const centerX = rect.left + rect.width / 2;
-  const clampedX = Math.max(88, Math.min(window.innerWidth - 88, centerX));
-  return {
-    left: clampedX,
-    top: Math.max(0, rect.top - 2),
-  };
-}
-
 export function SymbolSubToolbar() {
   const { t } = useTranslation();
   const activeCategory = useUiStore((s) => s.activeCategory);
   const activeTool = useUiStore((s) => s.activeTool);
   const activeColor = useUiStore((s) => s.activeColor);
   const setActiveTool = useUiStore((s) => s.setActiveTool);
-  const [hovered, setHovered] = useState<HoveredPreview | null>(null);
+  const { tooltip, show, hide } = useInstantTooltip();
 
   useEffect(() => {
-    setHovered(null);
-  }, [activeCategory]);
+    hide();
+  }, [activeCategory, hide]);
 
   if (activeCategory === null) {
     return null;
@@ -121,25 +83,19 @@ export function SymbolSubToolbar() {
   return (
     <>
       <div
-        onScroll={() => setHovered(null)}
-        className="flex h-9 items-center gap-1 overflow-x-auto border-b border-zinc-300 bg-white px-2 select-none"
+        onScroll={hide}
+        onMouseLeave={hide}
+        className="flex h-12 items-center gap-1 overflow-x-auto border-b border-zinc-300 bg-white px-2 select-none"
       >
         {activeCategory === 'wires' &&
           WIRE_TOOLS.map((wt) => {
-            const isActive = isToolMatch(activeTool, wt.tool);
+            const isActive =
+              (wt.tool.kind === 'junction' && activeTool.kind === 'junction') ||
+              (wt.tool.kind === 'wire' &&
+                activeTool.kind === 'wire' &&
+                activeTool.style === wt.tool.style &&
+                Boolean(activeTool.bus3f) === Boolean(wt.tool.bus3f));
             const label = t(wt.labelKey);
-
-            const showHover = (el: HTMLElement) => {
-              const pos = computeAnchorPosition(el);
-              setHovered({
-                key: wt.id,
-                label,
-                left: pos.left,
-                top: pos.top,
-                preview: renderWireIcon(wt, activeColor, 'h-11 w-14'),
-                tool: wt.tool,
-              });
-            };
 
             return (
               <button
@@ -147,70 +103,51 @@ export function SymbolSubToolbar() {
                 type="button"
                 aria-label={label}
                 onClick={() => setActiveTool(wt.tool)}
-                onMouseEnter={(e) => showHover(e.currentTarget)}
-                onFocus={(e) => showHover(e.currentTarget)}
-                onBlur={() =>
-                  setHovered((cur) => (cur?.key === wt.id ? null : cur))
-                }
-                className={`flex h-7 w-9 shrink-0 items-center justify-center rounded border px-1 transition-colors ${
+                onMouseEnter={(e) => show(e.currentTarget, label)}
+                onMouseLeave={hide}
+                onFocus={(e) => show(e.currentTarget, label)}
+                onBlur={hide}
+                className={`flex h-10 w-12 shrink-0 items-center justify-center rounded border px-1 transition-colors ${
                   isActive
-                    ? 'border-amber-600/80 bg-amber-50 text-amber-950 shadow-2xs'
-                    : 'border-zinc-200 bg-zinc-50/70 text-zinc-700 hover:border-amber-500 hover:bg-amber-50 hover:text-amber-950 focus-visible:border-amber-500 focus-visible:bg-amber-50 focus-visible:text-amber-950'
+                    ? 'border-amber-600/80 bg-amber-50 text-amber-950'
+                    : 'border-zinc-200 bg-zinc-50/70 text-zinc-700 hover:border-zinc-400 hover:bg-zinc-100'
                 }`}
               >
-                {renderWireIcon(wt, activeColor, 'h-5 w-7')}
+                {renderWireIcon(wt, activeColor)}
               </button>
             );
           })}
 
         {entries.map((entry) => {
-          const tool: ActiveTool = {
-            kind: 'place_component',
-            componentType: entry.spec.type,
-          };
-          const isActive = isToolMatch(activeTool, tool);
+          const isActive =
+            activeTool.kind === 'place_component' &&
+            activeTool.componentType === entry.spec.type;
           const label = t(entry.labelKey);
-
-          const showHover = (el: HTMLElement) => {
-            const pos = computeAnchorPosition(el);
-            setHovered({
-              key: entry.spec.type,
-              label,
-              left: pos.left,
-              top: pos.top,
-              preview: (
-                <svg
-                  viewBox={entry.previewViewBox}
-                  className="h-14 w-18"
-                  preserveAspectRatio="xMidYMid meet"
-                >
-                  {entry.render({})}
-                </svg>
-              ),
-              tool,
-            });
-          };
 
           return (
             <button
               key={entry.spec.type}
               type="button"
               aria-label={label}
-              onClick={() => setActiveTool(tool)}
-              onMouseEnter={(e) => showHover(e.currentTarget)}
-              onFocus={(e) => showHover(e.currentTarget)}
-              onBlur={() =>
-                setHovered((cur) => (cur?.key === entry.spec.type ? null : cur))
+              onClick={() =>
+                setActiveTool({
+                  kind: 'place_component',
+                  componentType: entry.spec.type,
+                })
               }
-              className={`flex h-7 w-9 shrink-0 items-center justify-center rounded border px-1 transition-colors ${
+              onMouseEnter={(e) => show(e.currentTarget, label)}
+              onMouseLeave={hide}
+              onFocus={(e) => show(e.currentTarget, label)}
+              onBlur={hide}
+              className={`flex h-10 w-12 shrink-0 items-center justify-center rounded border px-1 transition-colors ${
                 isActive
-                  ? 'border-amber-600/80 bg-amber-50 text-amber-950 shadow-2xs'
-                  : 'border-zinc-200 bg-zinc-50/70 text-zinc-700 hover:border-amber-500 hover:bg-amber-50 hover:text-amber-950 focus-visible:border-amber-500 focus-visible:bg-amber-50 focus-visible:text-amber-950'
+                  ? 'border-amber-600/80 bg-amber-50 text-amber-950'
+                  : 'border-zinc-200 bg-zinc-50/70 text-zinc-700 hover:border-zinc-400 hover:bg-zinc-100'
               }`}
             >
               <svg
                 viewBox={entry.previewViewBox}
-                className="h-6 w-7"
+                className="h-8 w-10"
                 preserveAspectRatio="xMidYMid meet"
               >
                 {entry.render({})}
@@ -219,31 +156,7 @@ export function SymbolSubToolbar() {
           );
         })}
       </div>
-
-      {hovered && (
-        <button
-          type="button"
-          title={hovered.label}
-          aria-label={hovered.label}
-          onClick={() => setActiveTool(hovered.tool)}
-          onMouseLeave={() => setHovered(null)}
-          style={{
-            left: `${hovered.left}px`,
-            top: `${hovered.top}px`,
-            transform: 'translateX(-50%)',
-          }}
-          className={`fixed z-50 flex min-w-22 cursor-pointer flex-col items-center justify-center rounded border px-2.5 py-1.5 shadow-md ${
-            isToolMatch(activeTool, hovered.tool)
-              ? 'border-amber-600 bg-amber-100 text-amber-950'
-              : 'border-amber-500 bg-amber-50 text-amber-950'
-          }`}
-        >
-          {hovered.preview}
-          <span className="mt-1.5 whitespace-nowrap text-[11.5px] leading-tight font-medium">
-            {hovered.label}
-          </span>
-        </button>
-      )}
+      <InstantTooltip tooltip={tooltip} />
     </>
   );
 }

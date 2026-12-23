@@ -382,19 +382,17 @@ export function SchematicCanvas() {
       return;
     }
 
-    // Right-click cancels active wire chain, returns to Hand (pan) tool, and folds open category
+    // Right-click cancels active wire chain or returns to Hand (pan) tool
     if (e.button === 2 && !isReadOnly) {
       e.preventDefault();
       if (extendingWireId !== null) {
         finishWireExtension();
       } else if (wireStart !== null) {
         setWireStart(null);
-      } else {
+      } else if (activeTool.kind !== 'pan') {
         const ui = useUiStore.getState();
-        if (activeTool.kind !== 'pan') {
-          ui.setActiveTool({ kind: 'pan' });
-        }
-        if (ui.activeCategory !== null) {
+        ui.setActiveTool({ kind: 'pan' });
+        if (!ui.visibleBars.elements) {
           ui.setActiveCategory(null);
         }
       }
