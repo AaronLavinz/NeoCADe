@@ -4,6 +4,7 @@ import { useTranslation } from '../i18n/useTranslation';
 import type { TranslationKey } from '../i18n';
 import { useUiStore, type ActiveTool } from '../store/uiStore';
 import { InstantTooltip, useInstantTooltip } from './InstantTooltip';
+import { ScrollableToolbarRow } from './ScrollableToolbarRow';
 
 interface WireToolItem {
   readonly id: string;
@@ -82,10 +83,12 @@ export function SymbolSubToolbar() {
 
   return (
     <>
-      <div
+      <ScrollableToolbarRow
         onScroll={hide}
         onMouseLeave={hide}
-        className="flex h-12 items-center gap-1 overflow-x-auto border-b border-zinc-300 bg-white px-2 select-none"
+        resetScrollKey={activeCategory}
+        className="h-12 border-b border-zinc-300 bg-white"
+        innerClassName="gap-1 px-2"
       >
         {activeCategory === 'wires' &&
           WIRE_TOOLS.map((wt) => {
@@ -155,7 +158,7 @@ export function SymbolSubToolbar() {
             </button>
           );
         })}
-      </div>
+      </ScrollableToolbarRow>
       <InstantTooltip tooltip={tooltip} />
     </>
   );

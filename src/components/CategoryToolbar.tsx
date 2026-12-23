@@ -3,6 +3,7 @@ import { CATALOG_CATEGORIES } from '../catalog/categories';
 import { useTranslation } from '../i18n/useTranslation';
 import { useUiStore, type CategoryId } from '../store/uiStore';
 import { InstantTooltip, useInstantTooltip } from './InstantTooltip';
+import { ScrollableToolbarRow } from './ScrollableToolbarRow';
 
 function renderCategoryIcon(id: CategoryId): ReactNode {
   switch (id) {
@@ -112,10 +113,11 @@ export function CategoryToolbar() {
 
   return (
     <>
-      <div
+      <ScrollableToolbarRow
         onScroll={hide}
         onMouseLeave={hide}
-        className="flex h-10 items-center gap-0.5 overflow-x-auto border-b border-zinc-300 bg-zinc-100 px-1.5 select-none"
+        className="h-10 border-b border-zinc-300 bg-zinc-100"
+        innerClassName="gap-0.5 px-1.5"
       >
         {CATALOG_CATEGORIES.map((cat) => {
           const isActive = activeCategory === cat.id;
@@ -125,7 +127,7 @@ export function CategoryToolbar() {
             : `${label} — ${t('app.plannedForPhase', { phase: cat.plannedPhase ?? 5 })}`;
 
           return (
-            <div key={cat.id} className="flex items-center">
+            <div key={cat.id} className="flex shrink-0 items-center">
               {cat.groupDividerBefore && (
                 <div className="mx-1 h-6 w-px bg-zinc-300" />
               )}
@@ -160,7 +162,7 @@ export function CategoryToolbar() {
             </div>
           );
         })}
-      </div>
+      </ScrollableToolbarRow>
       <InstantTooltip tooltip={tooltip} />
     </>
   );

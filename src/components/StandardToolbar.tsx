@@ -4,6 +4,7 @@ import { useDocumentStore } from '../store/documentStore';
 import { useSimulationStore } from '../store/simulationStore';
 import { useUiStore } from '../store/uiStore';
 import { ModeToggle } from './ModeToggle';
+import { ScrollableToolbarRow } from './ScrollableToolbarRow';
 import {
   copySelection,
   cutSelection,
@@ -45,7 +46,7 @@ function ToolBtn({
       title={title}
       disabled={disabled}
       onClick={onClick}
-      className={`flex h-6 min-w-6 items-center justify-center rounded border px-1 transition-colors ${colorClass}`}
+      className={`flex h-6 min-w-6 shrink-0 items-center justify-center rounded border px-1 transition-colors ${colorClass}`}
     >
       {children}
     </button>
@@ -53,7 +54,7 @@ function ToolBtn({
 }
 
 function Divider() {
-  return <div className="mx-1 h-4 w-px bg-zinc-300" />;
+  return <div className="mx-1 h-4 w-px shrink-0 bg-zinc-300" />;
 }
 
 export function StandardToolbar() {
@@ -88,7 +89,10 @@ export function StandardToolbar() {
   const canRotate = hasSelection || activeTool.kind === 'place_component';
 
   return (
-    <div className="flex h-8 items-center gap-0.5 overflow-x-auto border-b border-zinc-300 bg-zinc-50 px-1.5 select-none">
+    <ScrollableToolbarRow
+      className="h-8 border-b border-zinc-300 bg-zinc-50"
+      innerClassName="gap-0.5 px-1.5"
+    >
       {/* File group */}
       <ToolBtn
         title={t('toolbar.new')}
@@ -244,7 +248,7 @@ export function StandardToolbar() {
       <Divider />
 
       {/* Circuit title input (independent from .ncad file name) */}
-      <div className="flex min-w-0 items-center gap-1 pl-0.5">
+      <div className="flex shrink-0 items-center gap-1 pl-0.5">
         <input
           type="text"
           aria-label={t('toolbar.circuitTitle')}
@@ -294,6 +298,6 @@ export function StandardToolbar() {
           </ToolBtn>
         </>
       )}
-    </div>
+    </ScrollableToolbarRow>
   );
 }

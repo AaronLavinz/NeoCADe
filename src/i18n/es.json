@@ -110,7 +110,9 @@
     "simSpeed": "Velocidad de simulación",
     "ref2d": "Vista 2D / Referencias",
     "share": "Compartir URL",
-    "help": "Ayuda / Acerca de"
+    "help": "Ayuda / Acerca de",
+    "scrollLeft": "Desplazar página anterior",
+    "scrollRight": "Desplazar página siguiente"
   },
   "simBar": {
     "pause": "Pausar",

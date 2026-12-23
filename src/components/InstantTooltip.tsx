@@ -40,7 +40,7 @@ export function InstantTooltip({ tooltip }: { readonly tooltip: InstantTooltipSt
         top: `${tooltip.top}px`,
         transform: 'translateX(-50%)',
       }}
-      className="pointer-events-none fixed z-50 rounded border border-zinc-700 bg-zinc-800 px-2 py-1 text-[15px] leading-tight font-medium whitespace-nowrap text-white"
+      className="pointer-events-none fixed z-50 rounded border border-zinc-700 bg-zinc-700 px-2 py-1 text-[15px] leading-tight font-medium whitespace-nowrap text-white"
     >
       {tooltip.text}
     </div>

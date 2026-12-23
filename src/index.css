@@ -68,3 +68,12 @@ body,
 .neocade-status-sim-pulse {
   animation: neocade-status-sim-pulse 0.8s infinite;
 }
+
+.neocade-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.neocade-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
