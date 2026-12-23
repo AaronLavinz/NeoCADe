@@ -660,7 +660,7 @@ export const CAD_SYMBOL_DESCRIPTORS: readonly CadSymbolDescriptor[] = [
     cadTypeCode: 6009,
     neoType: 'motor_breaker_3p',
     bbox: [-21, -3, 18, 24],
-    anchorOffset: { dx: 20, dy: 20 },
+    anchorOffset: { dx: 20, dy: 30 },
     cadPinsInSteps: VERTICAL_3P_7,
     defaultPinLabels: ['1', '3', '5', '2', '4', '6'],
     visiblePinCount: 6,

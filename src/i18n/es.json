@@ -204,7 +204,7 @@
     "motor_breaker_1p": "Disyuntor 1P",
     "motor_breaker_1p_n": "Disyuntor 1P+N",
     "motor_breaker_2p": "Disyuntor 2P",
-    "motor_breaker_3p": "Guardamotor 3P",
+    "motor_breaker_3p": "Disyuntor 3P",
     "motor_breaker_4p": "Disyuntor 4P",
     "thermal_relay_3p": "Relé Térmico 3P",
     "spd_1p_n": "Limitador Sobretens. 1N",

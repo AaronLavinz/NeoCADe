@@ -400,7 +400,7 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
   // =========================================================================
   {
     type: 'mcb_1p',
-    defaultTag: '-Q1',
+    defaultTag: '-F1',
     pins: verticalPoles(POLE_1, X_1),
     role: {
       kind: 'protection',
@@ -411,7 +411,7 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
   },
   {
     type: 'mcb_1p_n',
-    defaultTag: '-Q1',
+    defaultTag: '-F1',
     pins: verticalPoles(POLE_2, X_2),
     role: {
       kind: 'protection',
@@ -422,7 +422,7 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
   },
   {
     type: 'mcb_2p',
-    defaultTag: '-Q1',
+    defaultTag: '-F1',
     pins: verticalPoles(POLE_2, X_2),
     role: {
       kind: 'protection',
@@ -433,7 +433,7 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
   },
   {
     type: 'mcb_3p',
-    defaultTag: '-Q1',
+    defaultTag: '-F1',
     pins: verticalPoles(POLE_3, X_3),
     role: {
       kind: 'protection',
@@ -444,7 +444,7 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
   },
   {
     type: 'mcb_4p',
-    defaultTag: '-Q1',
+    defaultTag: '-F1',
     pins: verticalPoles(POLE_4, X_4),
     role: {
       kind: 'protection',
@@ -486,8 +486,8 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
   },
   {
     type: 'motor_breaker_1p',
-    defaultTag: '-QM1',
-    pins: verticalPoles(POLE_1, X_1),
+    defaultTag: '-Q1',
+    pins: verticalPoles(POLE_1, X_1, 30),
     role: {
       kind: 'protection',
       protectionType: 'motor_breaker',
@@ -498,8 +498,8 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
   },
   {
     type: 'motor_breaker_1p_n',
-    defaultTag: '-QM1',
-    pins: verticalPoles(POLE_2, X_2),
+    defaultTag: '-Q1',
+    pins: verticalPoles(POLE_2, X_2, 30),
     role: {
       kind: 'protection',
       protectionType: 'motor_breaker',
@@ -510,8 +510,8 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
   },
   {
     type: 'motor_breaker_2p',
-    defaultTag: '-QM1',
-    pins: verticalPoles(POLE_2, X_2),
+    defaultTag: '-Q1',
+    pins: verticalPoles(POLE_2, X_2, 30),
     role: {
       kind: 'protection',
       protectionType: 'motor_breaker',
@@ -522,8 +522,8 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
   },
   {
     type: 'motor_breaker_3p',
-    defaultTag: '-QM1',
-    pins: verticalPoles(POLE_3, X_3),
+    defaultTag: '-Q1',
+    pins: verticalPoles(POLE_3, X_3, 30),
     role: {
       kind: 'protection',
       protectionType: 'motor_breaker',
@@ -534,8 +534,8 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
   },
   {
     type: 'motor_breaker_4p',
-    defaultTag: '-QM1',
-    pins: verticalPoles(POLE_4, X_4),
+    defaultTag: '-Q1',
+    pins: verticalPoles(POLE_4, X_4, 30),
     role: {
       kind: 'protection',
       protectionType: 'motor_breaker',

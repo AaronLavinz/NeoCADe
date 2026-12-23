@@ -284,6 +284,14 @@ function computePreviewViewBox(spec: ComponentSpec): string {
     maxY = Math.max(maxY, 34);
   }
   if (
+    spec.role.kind === 'protection' &&
+    spec.role.protectionType === 'motor_breaker'
+  ) {
+    minX = Math.min(minX, (spec.pins[0]?.dx ?? 0) - 20);
+    minY = -34;
+    maxY = 34;
+  }
+  if (
     spec.type === 'overvoltage_protector_2p' ||
     spec.type === 'overvoltage_protector_4p'
   ) {

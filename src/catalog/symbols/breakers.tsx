@@ -85,7 +85,7 @@ function thermalElement(x: number, stroke: string): ReactNode {
   );
 }
 
-function motorBreakerDecor(leftX: number, stroke: string, tripped?: boolean): ReactNode {
+function piaDecor(leftX: number, stroke: string, tripped?: boolean): ReactNode {
   const c = tripped ? TRIP_STROKE : stroke;
   return (
     <g>
@@ -98,6 +98,144 @@ function motorBreakerDecor(leftX: number, stroke: string, tripped?: boolean): Re
       <text x={leftX - 10} y={13} fontSize={6} textAnchor="middle" fill={stroke} fontFamily="monospace">
         I&gt;
       </text>
+    </g>
+  );
+}
+
+function largeBreakerPole(
+  x: number,
+  stroke: string,
+  isNeutral: boolean = false,
+  closed?: boolean,
+  tripped?: boolean
+): ReactNode {
+  const bladeColor = tripped ? TRIP_STROKE : stroke;
+  return (
+    <g key={x} stroke={stroke} strokeWidth={1.5} fill="none">
+      {/* Top terminal lead */}
+      <line x1={x} y1={-30} x2={x} y2={-22} />
+      {/* IEC circuit breaker cross mark or neutral circle */}
+      {isNeutral ? (
+        <circle cx={x} cy={-22} r={2} fill="#ffffff" />
+      ) : (
+        <g strokeWidth={1.3}>
+          <line x1={x - 2.5} y1={-24.5} x2={x + 2.5} y2={-19.5} />
+          <line x1={x + 2.5} y1={-24.5} x2={x - 2.5} y2={-19.5} />
+        </g>
+      )}
+      {/* Movable blade */}
+      {closed ? (
+        <line x1={x} y1={-8} x2={x} y2={-22} stroke={bladeColor} strokeWidth={2} />
+      ) : (
+        <line x1={x} y1={-8} x2={x - 6} y2={-21} stroke={bladeColor} strokeWidth={tripped ? 1.8 : 1.5} />
+      )}
+      {isNeutral ? (
+        <line x1={x} y1={-8} x2={x} y2={30} />
+      ) : (
+        <>
+          <line x1={x} y1={-8} x2={x} y2={-4} />
+          {/* Thermal overload release box */}
+          <rect
+            x={x - 6}
+            y={-4}
+            width={12}
+            height={12}
+            fill="#ffffff"
+            stroke={bladeColor}
+            strokeWidth={1.2}
+          />
+          <polyline
+            points={`${x},-4 ${x},-1 ${x - 3},-1 ${x - 3},5 ${x},5 ${x},8`}
+            fill="none"
+            stroke={bladeColor}
+            strokeWidth={1.2}
+          />
+          <line x1={x} y1={8} x2={x} y2={11} />
+          {/* Magnetic short-circuit release box */}
+          <rect
+            x={x - 6}
+            y={11}
+            width={12}
+            height={12}
+            fill="#ffffff"
+            stroke={bladeColor}
+            strokeWidth={1.2}
+          />
+          <text
+            x={x}
+            y={19.5}
+            textAnchor="middle"
+            fontSize={7}
+            fontWeight={600}
+            fill={bladeColor}
+            stroke="none"
+            fontFamily="monospace"
+          >
+            I&gt;
+          </text>
+          {/* Bottom terminal lead */}
+          <line x1={x} y1={23} x2={x} y2={30} />
+        </>
+      )}
+    </g>
+  );
+}
+
+function largeBreakerLinkage(xs: readonly number[], stroke: string, tripped?: boolean): ReactNode {
+  const first = xs[0];
+  const last = xs[xs.length - 1];
+  if (first === undefined || last === undefined) {
+    return null;
+  }
+  const c = tripped ? TRIP_STROKE : stroke;
+  const linkX = first - 10;
+  return (
+    <g>
+      {/* Horizontal dashed mechanical linkage across blades */}
+      <line
+        x1={first - 13}
+        y1={-15}
+        x2={last - 2}
+        y2={-15}
+        stroke={c}
+        strokeWidth={1}
+        strokeDasharray="3 2"
+      />
+      {/* Manual operating actuator handle */}
+      <polyline
+        points={`${first - 13},-19 ${first - 16},-19 ${first - 16},-11 ${first - 13},-11`}
+        fill="none"
+        stroke={stroke}
+        strokeWidth={1.3}
+      />
+      {/* Vertical dashed trip bar down to thermal & magnetic boxes */}
+      <line
+        x1={linkX}
+        y1={-15}
+        x2={linkX}
+        y2={17}
+        stroke={c}
+        strokeWidth={1}
+        strokeDasharray="3 2"
+      />
+      <line
+        x1={linkX}
+        y1={2}
+        x2={first - 6}
+        y2={2}
+        stroke={c}
+        strokeWidth={1}
+        strokeDasharray="2 1.5"
+      />
+      <line
+        x1={linkX}
+        y1={17}
+        x2={first - 6}
+        y2={17}
+        stroke={c}
+        strokeWidth={1}
+        strokeDasharray="2 1.5"
+      />
     </g>
   );
 }
@@ -142,6 +280,7 @@ export const BREAKER_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
   mcb_1p: ({ stroke = STROKE, sim }) => (
     <g>
       {breakerPole(0, stroke, false, sim?.contactClosed?.[0], sim?.tripped)}
+      {piaDecor(0, stroke, sim?.tripped)}
       {sim?.tripped && tripBadge(0, 0)}
     </g>
   ),
@@ -150,6 +289,7 @@ export const BREAKER_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
       {breakerPole(0, stroke, false, sim?.contactClosed?.[0], sim?.tripped)}
       {breakerPole(20, stroke, true, sim?.contactClosed?.[1], sim?.tripped)}
       {gangedDashed([0, 20], 0, stroke)}
+      {piaDecor(0, stroke, sim?.tripped)}
       {sim?.tripped && tripBadge(10, 0)}
     </g>
   ),
@@ -158,6 +298,7 @@ export const BREAKER_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
       {breakerPole(0, stroke, false, sim?.contactClosed?.[0], sim?.tripped)}
       {breakerPole(20, stroke, false, sim?.contactClosed?.[1], sim?.tripped)}
       {gangedDashed([0, 20], 0, stroke)}
+      {piaDecor(0, stroke, sim?.tripped)}
       {sim?.tripped && tripBadge(10, 0)}
     </g>
   ),
@@ -167,6 +308,7 @@ export const BREAKER_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
         breakerPole(x, stroke, false, sim?.contactClosed?.[idx], sim?.tripped)
       )}
       {gangedDashed([-20, 0, 20], 0, stroke)}
+      {piaDecor(-20, stroke, sim?.tripped)}
       {sim?.tripped && tripBadge(0, 0)}
     </g>
   ),
@@ -176,6 +318,7 @@ export const BREAKER_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
         breakerPole(x, stroke, false, sim?.contactClosed?.[idx], sim?.tripped)
       )}
       {gangedDashed([-20, 0, 20, 40], 0, stroke)}
+      {piaDecor(-20, stroke, sim?.tripped)}
       {sim?.tripped && tripBadge(10, 0)}
     </g>
   ),
@@ -201,47 +344,43 @@ export const BREAKER_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
 
   motor_breaker_1p: ({ stroke = STROKE, sim }) => (
     <g>
-      {breakerPole(0, stroke, false, sim?.contactClosed?.[0], sim?.tripped)}
-      {motorBreakerDecor(0, stroke, sim?.tripped)}
-      {sim?.tripped && tripBadge(0, 0)}
+      {largeBreakerPole(0, stroke, false, sim?.contactClosed?.[0], sim?.tripped)}
+      {largeBreakerLinkage([0], stroke, sim?.tripped)}
+      {sim?.tripped && tripBadge(0, -15)}
     </g>
   ),
   motor_breaker_1p_n: ({ stroke = STROKE, sim }) => (
     <g>
-      {breakerPole(0, stroke, false, sim?.contactClosed?.[0], sim?.tripped)}
-      {breakerPole(20, stroke, true, sim?.contactClosed?.[1], sim?.tripped)}
-      {gangedDashed([0, 20], 0, stroke)}
-      {motorBreakerDecor(0, stroke, sim?.tripped)}
-      {sim?.tripped && tripBadge(10, 0)}
+      {largeBreakerPole(0, stroke, false, sim?.contactClosed?.[0], sim?.tripped)}
+      {largeBreakerPole(20, stroke, true, sim?.contactClosed?.[1], sim?.tripped)}
+      {largeBreakerLinkage([0, 20], stroke, sim?.tripped)}
+      {sim?.tripped && tripBadge(10, -15)}
     </g>
   ),
   motor_breaker_2p: ({ stroke = STROKE, sim }) => (
     <g>
-      {breakerPole(0, stroke, false, sim?.contactClosed?.[0], sim?.tripped)}
-      {breakerPole(20, stroke, false, sim?.contactClosed?.[1], sim?.tripped)}
-      {gangedDashed([0, 20], 0, stroke)}
-      {motorBreakerDecor(0, stroke, sim?.tripped)}
-      {sim?.tripped && tripBadge(10, 0)}
+      {largeBreakerPole(0, stroke, false, sim?.contactClosed?.[0], sim?.tripped)}
+      {largeBreakerPole(20, stroke, false, sim?.contactClosed?.[1], sim?.tripped)}
+      {largeBreakerLinkage([0, 20], stroke, sim?.tripped)}
+      {sim?.tripped && tripBadge(10, -15)}
     </g>
   ),
   motor_breaker_3p: ({ stroke = STROKE, sim }) => (
     <g>
       {[-20, 0, 20].map((x, idx) =>
-        breakerPole(x, stroke, false, sim?.contactClosed?.[idx], sim?.tripped)
+        largeBreakerPole(x, stroke, false, sim?.contactClosed?.[idx], sim?.tripped)
       )}
-      {gangedDashed([-20, 0, 20], 0, stroke)}
-      {motorBreakerDecor(-20, stroke, sim?.tripped)}
-      {sim?.tripped && tripBadge(0, 0)}
+      {largeBreakerLinkage([-20, 0, 20], stroke, sim?.tripped)}
+      {sim?.tripped && tripBadge(0, -15)}
     </g>
   ),
   motor_breaker_4p: ({ stroke = STROKE, sim }) => (
     <g>
       {[-20, 0, 20, 40].map((x, idx) =>
-        breakerPole(x, stroke, false, sim?.contactClosed?.[idx], sim?.tripped)
+        largeBreakerPole(x, stroke, false, sim?.contactClosed?.[idx], sim?.tripped)
       )}
-      {gangedDashed([-20, 0, 20, 40], 0, stroke)}
-      {motorBreakerDecor(-20, stroke, sim?.tripped)}
-      {sim?.tripped && tripBadge(10, 0)}
+      {largeBreakerLinkage([-20, 0, 20, 40], stroke, sim?.tripped)}
+      {sim?.tripped && tripBadge(10, -15)}
     </g>
   ),
 

@@ -193,10 +193,10 @@ describe('Tag Normalization, Didactic Linting & SignalBus Coupling', () => {
       ],
       wires: [
         { id: 'w1', x1: 40, y1: 20, x2: 140, y2: 20, style: 'PHASE' },
-        { id: 'w2', x1: 40, y1: 20, x2: 40, y2: 40, style: 'PHASE' },
+        { id: 'w2', x1: 40, y1: 20, x2: 40, y2: 30, style: 'PHASE' },
         { id: 'w3', x1: 100, y1: 20, x2: 100, y2: 40, style: 'PHASE' },
         { id: 'w4', x1: 140, y1: 20, x2: 140, y2: 40, style: 'PHASE' },
-        { id: 'w5', x1: 40, y1: 80, x2: 40, y2: 100, style: 'PHASE' },
+        { id: 'w5', x1: 40, y1: 90, x2: 40, y2: 100, style: 'PHASE' },
         { id: 'w6', x1: 100, y1: 80, x2: 100, y2: 100, style: 'PHASE' },
         { id: 'w7', x1: 140, y1: 80, x2: 140, y2: 100, style: 'PHASE' },
         { id: 'w8', x1: 40, y1: 140, x2: 40, y2: 180, style: 'NEUTRAL' },

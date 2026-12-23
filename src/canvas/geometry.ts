@@ -66,8 +66,21 @@ export function getDefaultLabelOffset(spec: ComponentSpec): {
   if (spec.role.kind === 'motor') {
     return { dx: -24, dy: 3 };
   }
-  if (spec.type === 'motor_breaker_3p') {
+  if (spec.type === 'motor_breaker_3p' || spec.type === 'motor_breaker_4p') {
+    return { dx: -41, dy: 3 };
+  }
+  if (
+    spec.type === 'motor_breaker_1p' ||
+    spec.type === 'motor_breaker_1p_n' ||
+    spec.type === 'motor_breaker_2p'
+  ) {
+    return { dx: -22, dy: 3 };
+  }
+  if (spec.type === 'mcb_3p' || spec.type === 'mcb_4p') {
     return { dx: -39, dy: 3 };
+  }
+  if (spec.type === 'mcb_1p' || spec.type === 'mcb_1p_n' || spec.type === 'mcb_2p') {
+    return { dx: -20, dy: 3 };
   }
   if (spec.type === 'thermal_relay_3p' || spec.type === 'switch_rotary_3p') {
     return { dx: -33, dy: 3 };

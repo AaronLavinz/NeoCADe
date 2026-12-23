@@ -248,18 +248,18 @@ describe('Phase 3 document editing, transactional undo/redo, and smart clipboard
       expect(dups.find((c) => c.type === 'contact_thermal_nc')?.tag).toBe('-F2');
     }
 
-    // 2. Motor breaker + thermal contact duplicated together both become -QM2
-    const qm1 = doc.addComponent('motor_breaker_3p', { x: 100, y: 200 })!;
-    const qm1Contact = doc.addComponent('contact_thermal_nc', { x: 160, y: 200 })!;
-    doc.updateComponent(qm1Contact.id, { tag: '-QM1' });
-    useUiStore.getState().setSelectedIds([qm1.id, qm1Contact.id]);
+    // 2. Motor breaker + thermal contact duplicated together both become -Q2
+    const q1 = doc.addComponent('motor_breaker_3p', { x: 100, y: 200 })!;
+    const q1Contact = doc.addComponent('contact_thermal_nc', { x: 160, y: 200 })!;
+    doc.updateComponent(q1Contact.id, { tag: '-Q1' });
+    useUiStore.getState().setSelectedIds([q1.id, q1Contact.id]);
     expect(duplicateSelection()).toBe(true);
     {
       const sheet = useDocumentStore.getState().getActiveSheet();
       const dupIds = new Set(useUiStore.getState().selectedIds);
       const dups = sheet.components.filter((c) => dupIds.has(c.id));
-      expect(dups.find((c) => c.type === 'motor_breaker_3p')?.tag).toBe('-QM2');
-      expect(dups.find((c) => c.type === 'contact_thermal_nc')?.tag).toBe('-QM2');
+      expect(dups.find((c) => c.type === 'motor_breaker_3p')?.tag).toBe('-Q2');
+      expect(dups.find((c) => c.type === 'contact_thermal_nc')?.tag).toBe('-Q2');
     }
 
     // 3. Standalone auxiliary contact keeps its tag; standalone power contactor scopes to contactor family
@@ -328,8 +328,13 @@ describe('Phase 3 document editing, transactional undo/redo, and smart clipboard
     expect(l1a.tag).toBe('L1');
     expect(l1b.tag).toBe('L1');
 
-    const q1 = doc.addComponent('mcb_3p', { x: 100, y: 100 })!;
-    const q2 = doc.addComponent('mcb_1p', { x: 200, y: 100 })!;
+    const f1 = doc.addComponent('mcb_3p', { x: 100, y: 100 })!;
+    const f2 = doc.addComponent('mcb_1p', { x: 200, y: 100 })!;
+    expect(f1.tag).toBe('-F1');
+    expect(f2.tag).toBe('-F2');
+
+    const q1 = doc.addComponent('motor_breaker_3p', { x: 100, y: 150 })!;
+    const q2 = doc.addComponent('motor_breaker_1p', { x: 200, y: 150 })!;
     expect(q1.tag).toBe('-Q1');
     expect(q2.tag).toBe('-Q2');
 
