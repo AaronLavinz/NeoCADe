@@ -110,6 +110,7 @@ const CATEGORY_BY_TYPE: Readonly<Record<string, CategoryId>> = {
   resistor_1p: 'power_blocks',
   resistor_3p: 'power_blocks',
   capacitor_bank_3p: 'power_blocks',
+  autotransformer_3p: 'power_blocks',
   soft_starter_power_3p: 'power_blocks',
   soft_starter_ctrl_1d: 'power_blocks',
   soft_starter_ctrl_2d: 'power_blocks',

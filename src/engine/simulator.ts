@@ -92,6 +92,8 @@ export interface DeviceRuntimeState {
   readonly coilEnergized?: boolean;
   readonly impulseLatched?: boolean;
   readonly prevCoilEnergized?: boolean;
+  readonly prevCountUpEnergized?: boolean;
+  readonly prevCountDownEnergized?: boolean;
   readonly counterValue?: number;
   readonly counterPreset?: number;
   readonly electronicRelayMode?: 'OFF' | 'FWD' | 'REV';
@@ -1818,22 +1820,76 @@ export function stepSimulation(
           nextEnergizedByTag.set(normTag, true);
         }
       } else if (role.coilKind === 'pulse_counter') {
-        const prevStateEnergized = prevState.devices.get(comp.id)?.coilEnergized ?? false;
-        const baseCount = prevState.devices.get(comp.id)?.counterValue ?? 0;
+        const prevDevState = prevState.devices.get(comp.id);
+        const prevStateEnergized = prevDevState?.coilEnergized ?? false;
+        const prevCountUp = prevDevState?.prevCountUpEnergized ?? false;
+        const prevCountDown = prevDevState?.prevCountDownEnergized ?? false;
+        const baseCount = prevDevState?.counterValue ?? 0;
         const preset = getCounterPreset(comp.props);
-        const risingEdge = !prevStateEnergized && energized;
-        // Respect any RESET_COUNTER action applied before the loop
+
+        // Evaluate optional CADe_SIMU C (count up), D (count down), and R (reset) pins relative to A2
+        const potB = netB !== undefined ? netPotentials.get(netB) : undefined;
+        let countUpActive = false;
+        if (role.countUpPin) {
+          const vUp = topology.pinToVertex.get(pinKey(comp.id, role.countUpPin));
+          const netUp = vUp !== undefined ? dsu.find(vUp) : undefined;
+          countUpActive = isTwoTerminalLoadEnergized(
+            netUp,
+            netB,
+            netUp !== undefined ? netPotentials.get(netUp) : undefined,
+            potB
+          );
+        }
+        let countDownActive = false;
+        if (role.countDownPin) {
+          const vDn = topology.pinToVertex.get(pinKey(comp.id, role.countDownPin));
+          const netDn = vDn !== undefined ? dsu.find(vDn) : undefined;
+          countDownActive = isTwoTerminalLoadEnergized(
+            netDn,
+            netB,
+            netDn !== undefined ? netPotentials.get(netDn) : undefined,
+            potB
+          );
+        }
+        let resetPinActive = false;
+        if (role.resetPin) {
+          const vRst = topology.pinToVertex.get(pinKey(comp.id, role.resetPin));
+          const netRst = vRst !== undefined ? dsu.find(vRst) : undefined;
+          resetPinActive = isTwoTerminalLoadEnergized(
+            netRst,
+            netB,
+            netRst !== undefined ? netPotentials.get(netRst) : undefined,
+            potB
+          );
+        }
+
+        const risingA1 = !prevStateEnergized && energized;
+        const risingUp = !prevCountUp && countUpActive;
+        const risingDown = !prevCountDown && countDownActive;
+
+        // Respect any RESET_COUNTER action applied before the loop or energized R pin
         const wasResetThisStep =
-          input.actions?.some(
+          resetPinActive ||
+          (input.actions?.some(
             (a) => a.type === 'RESET_COUNTER' && matchesActionTarget(comp, a)
-          ) ?? false;
-        const startCount = wasResetThisStep ? 0 : baseCount;
-        const nextCount = risingEdge ? Math.min(preset, startCount + 1) : startCount;
+          ) ??
+            false);
+        let nextCount = wasResetThisStep ? 0 : baseCount;
+        if (!wasResetThisStep) {
+          if (risingUp || risingA1) {
+            nextCount = Math.min(preset, nextCount + 1);
+          }
+          if (risingDown) {
+            nextCount = Math.max(0, nextCount - 1);
+          }
+        }
         const active = nextCount >= preset;
         devices.set(comp.id, {
           ...prevDev,
-          coilEnergized: energized,
+          coilEnergized: energized || countUpActive,
           prevCoilEnergized: prevStateEnergized,
+          prevCountUpEnergized: countUpActive,
+          prevCountDownEnergized: countDownActive,
           counterValue: nextCount,
           counterPreset: preset,
         });
@@ -2378,14 +2434,14 @@ export function stepSimulation(
               break;
             }
             case 'brake': {
-              const u = getPinNetAndPot(comp.id, 'U');
-              const v = getPinNetAndPot(comp.id, 'V');
-              const w = getPinNetAndPot(comp.id, 'W');
-              const released =
-                hasAllThreeAcPhases(u.pots, v.pots, w.pots) ||
-                isTwoTerminalLoadEnergized(u.net, v.net, u.pots, v.pots) ||
-                isTwoTerminalLoadEnergized(u.net, w.net, u.pots, w.pots) ||
-                isTwoTerminalLoadEnergized(v.net, w.net, v.pots, w.pots);
+              const u1 = getPinNetAndPot(comp.id, 'U1');
+              const v1 = getPinNetAndPot(comp.id, 'V1');
+              const released = isTwoTerminalLoadEnergized(
+                u1.net,
+                v1.net,
+                u1.pots,
+                v1.pots
+              );
               motorEval = released
                 ? { state: 'RUNNING_CW', mode: 'DIRECT' }
                 : { state: 'STOPPED', mode: 'NONE' };

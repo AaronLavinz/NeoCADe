@@ -252,8 +252,13 @@ export const ELECTRONIC_RELAY_SYMBOLS: Readonly<Record<string, SymbolRenderer>> 
   phase_sequence_relay: ({ stroke = STROKE, sim, trackColor }) =>
     renderPhaseMonitor(stroke, sim?.phaseStatus, trackColor, 'S', false),
 
-  overvoltage_protector_2p: ({ stroke = STROKE, sim }) =>
-    renderOvervoltageBreaker([0, 20], stroke, sim?.contactClosed, sim?.tripped),
+  overvoltage_protector_2p: ({ stroke = STROKE, sim }) => (
+    <g>
+      {renderOvervoltageBreaker([0, 20], stroke, sim?.contactClosed, sim?.tripped)}
+      <line x1={40} y1={-20} x2={40} y2={-9} stroke={stroke} strokeWidth={1.4} />
+      <line x1={40} y1={9} x2={40} y2={20} stroke={stroke} strokeWidth={1.4} />
+    </g>
+  ),
 
   overvoltage_protector_4p: ({ stroke = STROKE, sim }) =>
     renderOvervoltageBreaker([-20, 0, 20, 40], stroke, sim?.contactClosed, sim?.tripped),

@@ -179,7 +179,11 @@ export type ComponentRole =
       readonly coilKind: CoilKind;
       readonly pinA: string;
       readonly pinB: string;
-      /** Optional reset pin for 2-winding latching coils (A3 relative to pinB common A2). */
+      /** Optional count-up pin for pulse counters (C relative to pinB common A2). */
+      readonly countUpPin?: string;
+      /** Optional count-down pin for pulse counters (D relative to pinB common A2). */
+      readonly countDownPin?: string;
+      /** Optional reset pin for latching coils (A3) or pulse counters (R relative to pinB common A2). */
       readonly resetPin?: string;
     }
   | {

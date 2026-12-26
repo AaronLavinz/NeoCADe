@@ -239,6 +239,7 @@
     "resistor_1p": "1P Resistor",
     "resistor_3p": "3P Resistor",
     "capacitor_bank_3p": "3P Capacitor Bank",
+    "autotransformer_3p": "3P Autotransformer",
     "soft_starter_power_3p": "3-Ph Soft Starter Stage",
     "soft_starter_ctrl_1d": "Soft Starter Ctrl 1-Dir",
     "soft_starter_ctrl_2d": "Soft Starter Ctrl 2-Dir",

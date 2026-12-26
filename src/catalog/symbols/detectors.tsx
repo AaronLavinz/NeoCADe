@@ -121,11 +121,13 @@ export const DETECTOR_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
       <g stroke={c} strokeWidth={1.4} fill="none">
         <line x1={-10} y1={-20} x2={-10} y2={-11} />
         <line x1={10} y1={-20} x2={10} y2={-11} />
+        <line x1={-20} y1={11} x2={-20} y2={20} />
         <line x1={0} y1={11} x2={0} y2={20} />
+        <line x1={20} y1={11} x2={20} y2={20} />
         <rect
-          x={-16}
+          x={-24}
           y={-11}
-          width={32}
+          width={48}
           height={22}
           rx={2}
           fill={powered && active ? '#DCFCE7' : powered ? '#EFF6FF' : '#ffffff'}

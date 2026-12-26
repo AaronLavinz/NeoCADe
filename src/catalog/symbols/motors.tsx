@@ -322,6 +322,7 @@ export const MOTOR_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
       <g stroke={stroke} strokeWidth={1.5} fill="none">
         <line x1={-20} y1={0} x2={-16} y2={0} />
         <line x1={16} y1={0} x2={20} y2={0} />
+        <line x1={0} y1={13.5} x2={0} y2={20} stroke="#16A34A" strokeDasharray="3 2" />
         <rect x={-16} y={-3.5} width={3} height={7} fill={stroke} />
         <rect x={13} y={-3.5} width={3} height={7} fill={stroke} />
         <circle cx={0} cy={0} r={13.5} fill={vis.fill} stroke={vis.ringStroke} strokeWidth={1.7} />
@@ -347,6 +348,7 @@ export const MOTOR_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
         {/* Armature brushes A1(-20,0) .. A2(20,0) */}
         <line x1={-20} y1={0} x2={-16} y2={0} />
         <line x1={16} y1={0} x2={20} y2={0} />
+        <line x1={0} y1={13.5} x2={0} y2={20} stroke="#16A34A" strokeDasharray="3 2" />
         <rect x={-16} y={-3.5} width={3} height={7} fill={stroke} />
         <rect x={13} y={-3.5} width={3} height={7} fill={stroke} />
         <circle cx={0} cy={0} r={13.5} fill={vis.fill} stroke={vis.ringStroke} strokeWidth={1.7} />
@@ -366,6 +368,7 @@ export const MOTOR_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
     return (
       <g stroke={stroke} strokeWidth={1.5} fill="none">
         <line x1={0} y1={-30} x2={0} y2={-16} />
+        <line x1={20} y1={-30} x2={10} y2={-13} />
         {[-30, -10, 10, 30].map((x) => (
           <line key={x} x1={x} y1={30} x2={x * 0.45} y2={14} />
         ))}
@@ -408,7 +411,7 @@ export const MOTOR_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
       <g stroke={c} strokeWidth={1.5} fill="none">
         <line x1={-20} y1={-20} x2={-10} y2={-6 + lift} />
         <line x1={0} y1={-20} x2={0} y2={-6 + lift} />
-        <line x1={20} y1={-20} x2={10} y2={-6 + lift} />
+        <line x1={20} y1={-20} x2={10} y2={-6 + lift} stroke="#16A34A" strokeDasharray="3 2" />
         <polygon
           points={`-12,${-6 + lift} 12,${-6 + lift} 18,${4 + lift} -18,${4 + lift}`}
           fill={released ? '#DCFCE7' : '#ffffff'}

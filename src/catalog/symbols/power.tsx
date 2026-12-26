@@ -201,6 +201,7 @@ export const POWER_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
       <g stroke={c} strokeWidth={1.4} fill="none">
         <line x1={-10} y1={-20} x2={-10} y2={-13} />
         <line x1={10} y1={-20} x2={10} y2={-13} />
+        <line x1={30} y1={-20} x2={16} y2={-10} stroke="#16A34A" strokeDasharray="3 2" />
         <line x1={-10} y1={13} x2={-10} y2={20} />
         <line x1={10} y1={13} x2={10} y2={20} />
         <rect
@@ -230,6 +231,7 @@ export const POWER_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
         <line x1={-20} y1={-20} x2={-20} y2={-13} />
         <line x1={0} y1={-20} x2={0} y2={-13} />
         <line x1={20} y1={-20} x2={20} y2={-13} />
+        <line x1={40} y1={-20} x2={26} y2={-10} stroke="#16A34A" strokeDasharray="3 2" />
         <line x1={-10} y1={13} x2={-10} y2={20} />
         <line x1={10} y1={13} x2={10} y2={20} />
         <rect

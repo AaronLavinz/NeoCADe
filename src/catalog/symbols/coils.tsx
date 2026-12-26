@@ -382,13 +382,16 @@ export const COIL_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
     return (
       <g stroke={c} strokeWidth={1.5} fill="none">
         <line x1={0} y1={-20} x2={0} y2={-9} />
+        <line x1={20} y1={-20} x2={20} y2={-9} />
+        <line x1={40} y1={-20} x2={40} y2={-9} />
+        <line x1={60} y1={-20} x2={60} y2={-9} />
         <line x1={0} y1={9} x2={0} y2={20} />
-        <rect x={-15} y={-9} width={30} height={18} fill={fill} />
-        <line x1={-6} y1={-9} x2={-6} y2={9} strokeWidth={1.1} />
-        <text x={-10.5} y={2.5} textAnchor="middle" fontSize={6.5} fontWeight={700} fill={c} stroke="none" fontFamily="monospace">
+        <rect x={-12} y={-9} width={80} height={18} fill={fill} />
+        <line x1={8} y1={-9} x2={8} y2={9} strokeWidth={1.1} />
+        <text x={-2} y={2.5} textAnchor="middle" fontSize={6.5} fontWeight={700} fill={c} stroke="none" fontFamily="monospace">
           #
         </text>
-        <text x={4.5} y={2.5} textAnchor="middle" fontSize={6.5} fontWeight={700} fill={c} stroke="none" fontFamily="monospace">
+        <text x={38} y={2.5} textAnchor="middle" fontSize={6.5} fontWeight={700} fill={c} stroke="none" fontFamily="monospace">
           {sim ? `${count}/${preset}` : `0/${preset}`}
         </text>
       </g>

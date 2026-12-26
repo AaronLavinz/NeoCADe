@@ -225,6 +225,7 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
     pins: [
       pin('L', -10, -20),
       pin('N', 10, -20),
+      pin('PE', 30, -20),
       pin('+', -10, 20),
       pin('-', 10, 20),
     ],
@@ -242,6 +243,7 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
       pin('L1', -20, -20),
       pin('L2', 0, -20),
       pin('L3', 20, -20),
+      pin('PE', 40, -20),
       pin('+', -10, 20),
       pin('-', 10, 20),
     ],
@@ -801,7 +803,7 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
   {
     type: 'motor_dc_pm',
     defaultTag: '-M1',
-    pins: [pin('A1', -20, 0), pin('A2', 20, 0)],
+    pins: [pin('A1', -20, 0), pin('A2', 20, 0), pin('PE', 0, 20)],
     role: { kind: 'motor', motorKind: 'dc_pm' },
   },
   {
@@ -812,6 +814,7 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
       pin('A2', 20, 0),
       pin('F1', -20, -20),
       pin('F2', 20, -20),
+      pin('PE', 0, 20),
     ],
     role: { kind: 'motor', motorKind: 'dc_shunt' },
   },
@@ -820,6 +823,7 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
     defaultTag: '-M1',
     pins: [
       pin('COM', 0, -30),
+      pin('COM2', 20, -30, 'C2'),
       pin('A', -30, 30),
       pin('B', -10, 30),
       pin('C', 10, 30),
@@ -840,8 +844,8 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
   },
   {
     type: 'motor_brake',
-    defaultTag: '-YB1',
-    pins: [pin('U', -20, -20), pin('V', 0, -20), pin('W', 20, -20)],
+    defaultTag: '-Fr1',
+    pins: [pin('U1', -20, -20), pin('V1', 0, -20), pin('PE', 20, -20)],
     role: { kind: 'motor', motorKind: 'brake' },
   },
   {
@@ -879,12 +883,39 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
     },
   },
   {
+    type: 'autotransformer_3p',
+    defaultTag: '-T1',
+    pins: [
+      pin('1', -20, -20),
+      pin('4', 0, -20),
+      pin('7', 20, -20),
+      pin('2', -20, 0),
+      pin('5', 0, 0),
+      pin('8', 20, 0),
+      pin('3', -20, 20),
+      pin('6', 0, 20),
+      pin('9', 20, 20),
+    ],
+    role: {
+      kind: 'passthrough',
+      pairs: [
+        ['1', '2'],
+        ['2', '3'],
+        ['4', '5'],
+        ['5', '6'],
+        ['7', '8'],
+        ['8', '9'],
+      ],
+    },
+  },
+  {
     type: 'soft_starter_power_3p',
     defaultTag: '-U1',
     pins: [
       pin('L1', -20, -30),
       pin('L2', 0, -30),
       pin('L3', 20, -30),
+      pin('PE', 40, -30),
       pin('T1', -20, 30),
       pin('T2', 0, 30),
       pin('T3', 20, 30),
@@ -899,7 +930,7 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
   {
     type: 'soft_starter_ctrl_1d',
     defaultTag: '-U1',
-    pins: [pin('A1', -10, -20), pin('A2', 10, -20)],
+    pins: [pin('IN', -30, -20), pin('A1', -10, -20), pin('A2', 10, -20)],
     role: {
       kind: 'power_drive',
       driveKind: 'drive_ctrl_1d',
@@ -910,7 +941,12 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
   {
     type: 'soft_starter_ctrl_2d',
     defaultTag: '-U1',
-    pins: [pin('FWD', -20, -20, 'I1'), pin('REV', 0, -20, 'I2'), pin('COM', 20, -20, 'C')],
+    pins: [
+      pin('A1', -40, -20),
+      pin('FWD', -20, -20, 'I1'),
+      pin('REV', 0, -20, 'I2'),
+      pin('COM', 20, -20, 'A2'),
+    ],
     role: {
       kind: 'power_drive',
       driveKind: 'drive_ctrl_2d',
@@ -925,9 +961,11 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
     pins: [
       pin('L', -10, -30),
       pin('N', 10, -30),
+      pin('PE', 30, -30),
       pin('U', -20, 30),
       pin('V', 0, 30),
       pin('W', 20, 30),
+      pin('PE2', 40, 30, 'PE'),
     ],
     role: {
       kind: 'power_drive',
@@ -943,9 +981,11 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
       pin('L1', -20, -30),
       pin('L2', 0, -30),
       pin('L3', 20, -30),
+      pin('PE', 40, -30),
       pin('U', -20, 30),
       pin('V', 0, 30),
       pin('W', 20, 30),
+      pin('PE2', 40, 30, 'PE'),
     ],
     role: {
       kind: 'power_drive',
@@ -957,7 +997,15 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
   {
     type: 'vfd_ctrl_ac',
     defaultTag: '-U1',
-    pins: [pin('FWD', -20, -20, 'I1'), pin('REV', 0, -20, 'I2'), pin('COM', 20, -20, 'C')],
+    pins: [
+      pin('RA', -60, -20),
+      pin('RC', -40, -20),
+      pin('FWD', -20, -20, 'I1'),
+      pin('REV', 0, -20, 'I2'),
+      pin('COM', 20, -20, '+'),
+      pin('I3', 40, -20),
+      pin('I4', 60, -20),
+    ],
     role: {
       kind: 'power_drive',
       driveKind: 'drive_ctrl_2d',
@@ -972,6 +1020,7 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
     pins: [
       pin('L', -10, -30),
       pin('N', 10, -30),
+      pin('PE', 30, -30),
       pin('M1', -10, 30, '+'),
       pin('M2', 10, 30, '-'),
     ],
@@ -988,6 +1037,7 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
     pins: [
       pin('L', -10, -30),
       pin('N', 10, -30),
+      pin('PE', 30, -30),
       pin('M1', -30, 30),
       pin('M2', -10, 30),
       pin('F1', 10, 30),
@@ -1008,6 +1058,7 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
       pin('L1', -20, -30),
       pin('L2', 0, -30),
       pin('L3', 20, -30),
+      pin('PE', 40, -30),
       pin('M1', -10, 30, '+'),
       pin('M2', 10, 30, '-'),
     ],
@@ -1025,6 +1076,7 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
       pin('L1', -20, -30),
       pin('L2', 0, -30),
       pin('L3', 20, -30),
+      pin('PE', 40, -30),
       pin('M1', -30, 30),
       pin('M2', -10, 30),
       pin('F1', 10, 30),
@@ -1041,7 +1093,15 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
   {
     type: 'dc_drive_ctrl',
     defaultTag: '-U1',
-    pins: [pin('FWD', -20, -20, 'I1'), pin('REV', 0, -20, 'I2'), pin('COM', 20, -20, 'C')],
+    pins: [
+      pin('RA', -60, -20),
+      pin('RC', -40, -20),
+      pin('FWD', -20, -20, 'IN'),
+      pin('REV', 0, -20, 'V+'),
+      pin('COM', 20, -20, '+'),
+      pin('AI', 40, -20),
+      pin('0V', 60, -20),
+    ],
     role: {
       kind: 'power_drive',
       driveKind: 'drive_ctrl_2d',
@@ -1056,7 +1116,8 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
     pins: [
       pin('FWD', -20, -20, 'I1'),
       pin('REV', 0, -20, 'I2'),
-      pin('COM', 20, -20, 'C'),
+      pin('COM', 20, -20, 'I3'),
+      pin('I4', 40, -20, 'I4'),
       pin('A', -30, 20),
       pin('B', -10, 20),
       pin('C', 10, 20),
@@ -1078,6 +1139,7 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
       pin('FWD', -20, -20, 'CW'),
       pin('REV', 0, -20, 'CCW'),
       pin('COM', 20, -20, 'C'),
+      pin('I4', 40, -20, 'I4'),
       pin('A', -30, 20),
       pin('B', -10, 20),
       pin('C', 10, 20),
@@ -1755,13 +1817,23 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
   {
     type: 'photo_barrier',
     defaultTag: '-B3',
-    pins: [pin('+', -10, -20), pin('-', 10, -20), pin('S', 0, 20, 'OUT')],
+    pins: [
+      pin('+', -10, -20, '1'),
+      pin('-', 10, -20, '2'),
+      pin('3', -20, 20, '3'),
+      pin('S', 0, 20, '4'),
+      pin('5', 20, 20, '5'),
+    ],
     role: {
       kind: 'electronic_relay',
       relayKind: 'photo_barrier_3w',
       pinA: '+',
       pinB: '-',
-      contacts: [{ pinA: '+', pinB: 'S', normallyClosed: false }],
+      contacts: [
+        { pinA: '+', pinB: 'S', normallyClosed: false },
+        { pinA: '3', pinB: 'S', normallyClosed: false },
+        { pinA: '3', pinB: '5', normallyClosed: true },
+      ],
     },
   },
   {
@@ -1938,8 +2010,22 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
   {
     type: 'coil_pulse_counter',
     defaultTag: '-KC1',
-    pins: [pin('A1', 0, -20), pin('A2', 0, 20)],
-    role: { kind: 'coil', coilKind: 'pulse_counter', pinA: 'A1', pinB: 'A2' },
+    pins: [
+      pin('A1', 0, -20),
+      pin('C', 20, -20),
+      pin('D', 40, -20),
+      pin('R', 60, -20),
+      pin('A2', 0, 20),
+    ],
+    role: {
+      kind: 'coil',
+      coilKind: 'pulse_counter',
+      pinA: 'A1',
+      pinB: 'A2',
+      countUpPin: 'C',
+      countDownPin: 'D',
+      resetPin: 'R',
+    },
   },
   {
     type: 'pilot_lamp',
@@ -2163,7 +2249,11 @@ export const MVP_COMPONENT_SPECS: readonly ComponentSpec[] = [
   {
     type: 'overvoltage_protector_2p',
     defaultTag: '-QU1',
-    pins: verticalPoles(POLE_2, X_2),
+    pins: [
+      ...verticalPoles(POLE_2, X_2),
+      pin('A1', 40, -20),
+      pin('A2', 40, 20),
+    ],
     role: {
       kind: 'protection',
       protectionType: 'overvoltage',

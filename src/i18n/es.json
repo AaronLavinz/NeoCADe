@@ -239,6 +239,7 @@
     "resistor_1p": "Resistencia 1P",
     "resistor_3p": "Resistencias 3P",
     "capacitor_bank_3p": "Condensadores 3P",
+    "autotransformer_3p": "Autotransformador 3F",
     "soft_starter_power_3p": "Arrancador Pot. 3F",
     "soft_starter_ctrl_1d": "Ctrl. Arrancador 1S",
     "soft_starter_ctrl_2d": "Ctrl. Arrancador 2S",
