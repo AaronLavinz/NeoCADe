@@ -595,6 +595,19 @@ export function importFromCad(
   }> = [];
 
   for (const rec of records) {
+    // 0. Internal CADe_SIMU v4 sentinel / metadata marker (not a visible or electrical symbol)
+    // CADe_SIMU v4 appends a zero-bbox `20000#XXX` record at the end of saved files.
+    if (
+      rec.typeCode === 20000 &&
+      rec.tag === 'XXX' &&
+      rec.bbox[0] === 0 &&
+      rec.bbox[1] === 0 &&
+      rec.bbox[2] === 0 &&
+      rec.bbox[3] === 0
+    ) {
+      continue;
+    }
+
     // 1. Graphic primitives (typeCode < 100)
     if (rec.typeCode < 100) {
       const gx1 = cadCoordToNeo(rec.x1);

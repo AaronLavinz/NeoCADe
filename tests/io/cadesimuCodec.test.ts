@@ -346,4 +346,51 @@ describe('CADe_SIMU Bidirectional Codec (.cad <-> NeoCadeDocument)', () => {
       mode: 'DELTA',
     });
   });
+
+  it('ignores CADe_SIMU v4 internal 20000#XXX sentinel and simulates 01-motor-arranque-directo.cad with zero warnings', () => {
+    const bytes = readFixtureBytes(
+      'ejemplos_cadesimu/01-motor-arranque-directo.cad'
+    );
+    const { document, warnings } = importFromCad(bytes, {
+      fileName: '01-motor-arranque-directo.cad',
+    });
+
+    expect(warnings).toHaveLength(0);
+    const sheet = document.sheets[0]!;
+    expect(sheet.components).toHaveLength(15);
+    expect(findComponentByTagAndType(sheet, '-Q1', 'motor_breaker_3p')).toBeDefined();
+    expect(findComponentByTagAndType(sheet, '-Q1', 'motor_breaker_1p')).toBeDefined();
+
+    const motor = findComponentByTagAndType(sheet, '-M', 'motor_3ph_3t')!;
+    const lampRun = findComponentByTagAndType(sheet, '-H1', 'pilot_lamp')!;
+    const lampFault = findComponentByTagAndType(sheet, '-H2', 'pilot_lamp')!;
+
+    let state = createInitialRuntimeState(sheet);
+    let res = stepSimulation(sheet, state, {
+      actions: [{ type: 'SET_BREAKER_CLOSED', tag: '-Q1', closed: true }],
+    });
+    state = res.state;
+    expect(res.components.get(motor.id)?.motor?.state).toBe('STOPPED');
+
+    // Press -S1 -> latches -K1, starts -M, turns on -H1
+    res = stepSimulation(sheet, state, { pressedTags: ['-S1'] });
+    state = res.state;
+    res = stepSimulation(sheet, state);
+    state = res.state;
+    expect(res.components.get(motor.id)?.motor).toEqual({
+      state: 'RUNNING_CW',
+      mode: 'DIRECT',
+    });
+    expect(res.components.get(lampRun.id)?.energized).toBe(true);
+    expect(res.components.get(lampFault.id)?.energized).toBe(false);
+
+    // Trip thermal relay -F1 -> stops -M, turns off -H1, turns on -H2
+    res = stepSimulation(sheet, state, {
+      actions: [{ type: 'TRIP_THERMAL', tag: '-F1' }],
+    });
+    state = res.state;
+    expect(res.components.get(motor.id)?.motor?.state).toBe('STOPPED');
+    expect(res.components.get(lampRun.id)?.energized).toBe(false);
+    expect(res.components.get(lampFault.id)?.energized).toBe(true);
+  });
 });

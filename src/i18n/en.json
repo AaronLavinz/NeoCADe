@@ -553,7 +553,7 @@
     "cadWarnings": {
       "importHeading": "CADe_SIMU (.cad) Import Warnings",
       "exportHeading": "CADe_SIMU (.cad) Export Warnings",
-      "importSummary": "File {fileName} was imported with {count} warning(s). Unsupported elements were skipped explicitly without silent data loss.",
+      "importSummary": "File {fileName} was imported with {count} warning(s). Unsupported elements were skipped.",
       "exportSummary": "File {fileName} was exported with {count} partial CADe_SIMU compatibility warning(s).",
       "codes": {
         "UNSUPPORTED_SYMBOL": "SYMBOL",

@@ -668,9 +668,9 @@ export const CAD_SYMBOL_DESCRIPTORS: readonly CadSymbolDescriptor[] = [
   },
   {
     cadTypeCode: 6010,
-    neoType: 'mcb_1p',
+    neoType: 'motor_breaker_1p',
     bbox: [-21, -3, 6, 24],
-    anchorOffset: { dx: 0, dy: 20 },
+    anchorOffset: { dx: 0, dy: 30 },
     cadPinsInSteps: VERTICAL_1P_7,
     defaultPinLabels: ['1', '2'],
     visiblePinCount: 2,
@@ -1206,6 +1206,20 @@ export const CAD_SYMBOL_DESCRIPTORS: readonly CadSymbolDescriptor[] = [
   },
 ];
 
+// Export-only fallbacks for NeoCADe types whose distinct CADe_SIMU typeCode
+// has not yet been captured from a real .cad file (import still maps 6010 -> motor_breaker_1p).
+const EXPORT_ONLY_FALLBACKS: readonly CadSymbolDescriptor[] = [
+  {
+    cadTypeCode: 6010,
+    neoType: 'mcb_1p',
+    bbox: [-21, -3, 6, 24],
+    anchorOffset: { dx: 0, dy: 20 },
+    cadPinsInSteps: VERTICAL_1P_7,
+    defaultPinLabels: ['1', '2'],
+    visiblePinCount: 2,
+  },
+];
+
 const BY_CAD_CODE = new Map<number, CadSymbolDescriptor>(
   CAD_SYMBOL_DESCRIPTORS.map((d) => [d.cadTypeCode, d])
 );
@@ -1213,6 +1227,11 @@ const BY_CAD_CODE = new Map<number, CadSymbolDescriptor>(
 const BY_NEO_TYPE = new Map<string, CadSymbolDescriptor>();
 for (const desc of CAD_SYMBOL_DESCRIPTORS) {
   if (desc.canonicalExport || !BY_NEO_TYPE.has(desc.neoType)) {
+    BY_NEO_TYPE.set(desc.neoType, desc);
+  }
+}
+for (const desc of EXPORT_ONLY_FALLBACKS) {
+  if (!BY_NEO_TYPE.has(desc.neoType)) {
     BY_NEO_TYPE.set(desc.neoType, desc);
   }
 }
