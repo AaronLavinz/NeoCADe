@@ -233,12 +233,6 @@ function cadWireCodeToStyle(cadTypeCode: number): WireStyle | null {
   switch (cadTypeCode) {
     case 4000:
     case 4002:
-    case 4003:
-    case 4004:
-    case 4005:
-    case 4006:
-    case 4007:
-    case 4008:
       return 'PHASE';
     case 4009:
       return 'NEUTRAL';
@@ -249,9 +243,7 @@ function cadWireCodeToStyle(cadTypeCode: number): WireStyle | null {
     case 4019:
       return 'DC_NEG';
     default:
-      return cadTypeCode >= 4000 && cadTypeCode < 4050 && cadTypeCode !== 4001
-        ? 'PHASE'
-        : null;
+      return null;
   }
 }
 

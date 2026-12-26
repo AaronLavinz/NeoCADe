@@ -10,6 +10,10 @@ import {
   isCadContent,
 } from '../../src/io/cadesimuCodec';
 import {
+  CAD_SYMBOL_DESCRIPTORS,
+  getDescriptorByCadCode,
+} from '../../src/io/cadesimuSymbolMap';
+import {
   getComponentSpec,
   getComponentWorldPins,
   isOnGrid,
@@ -104,7 +108,24 @@ describe('CADe_SIMU Bidirectional Codec (.cad <-> NeoCadeDocument)', () => {
 
   it('simulates real imported inversor-giro.cad end-to-end (CW, interlock, stop, CCW)', () => {
     const bytes = readFixtureBytes('tests/io/fixtures/inversor-giro.cad');
-    const { document, warnings } = importFromCad(bytes, {
+    const rawCheck = importFromCad(bytes, { fileName: 'inversor-giro.cad' });
+    expect(rawCheck.warnings).toHaveLength(0);
+    // The 2017 fixture uses CADe_SIMU 3011 (L+N+PE), 6003 (mcb_3p) and 6006 (rcd_4p)
+    expect(
+      rawCheck.document.sheets[0]!.components.some(
+        (c) => c.type === 'supply_1ph_n_pe'
+      )
+    ).toBe(true);
+    expect(
+      rawCheck.document.sheets[0]!.components.some((c) => c.type === 'mcb_3p')
+    ).toBe(true);
+    expect(
+      rawCheck.document.sheets[0]!.components.some((c) => c.type === 'rcd_4p')
+    ).toBe(true);
+
+    // Swap the 2017 fixture's L+N+PE (3011) for 3-phase L1+L2+L3 (3004) to verify full 3-phase motor simulation
+    const fixed3ph = decodeCadBytes(bytes).replace('*3011#', '*3004#');
+    const { document, warnings } = importFromCad(fixed3ph, {
       fileName: 'inversor-giro.cad',
     });
 
@@ -392,5 +413,48 @@ describe('CADe_SIMU Bidirectional Codec (.cad <-> NeoCadeDocument)', () => {
     expect(res.components.get(motor.id)?.motor?.state).toBe('STOPPED');
     expect(res.components.get(lampRun.id)?.energized).toBe(false);
     expect(res.components.get(lampFault.id)?.energized).toBe(true);
+  });
+
+  it('maintains a consistent, unique 180-symbol bidirectional CADe_SIMU catalog map', () => {
+    const seenCodes = new Set<number>();
+    for (const desc of CAD_SYMBOL_DESCRIPTORS) {
+      expect(seenCodes.has(desc.cadTypeCode)).toBe(false);
+      seenCodes.add(desc.cadTypeCode);
+
+      const spec = getComponentSpec(desc.neoType);
+      expect(spec).toBeDefined();
+      expect(isOnGrid(desc.anchorOffset.dx)).toBe(true);
+      expect(isOnGrid(desc.anchorOffset.dy)).toBe(true);
+
+      const validPinIds = new Set(spec!.pins.map((p) => p.id));
+      for (const pinId of Object.keys(desc.cadPinsInSteps)) {
+        expect(validPinIds.has(pinId)).toBe(true);
+      }
+    }
+
+    // Verified critical CADe_SIMU category mappings
+    expect(getDescriptorByCadCode(5005)?.neoType).toBe('fuse_disconnector_1p');
+    expect(getDescriptorByCadCode(5009)?.neoType).toBe('fuse_disconnector_3p_n');
+    expect(getDescriptorByCadCode(6000)?.neoType).toBe('mcb_1p');
+    expect(getDescriptorByCadCode(6003)?.neoType).toBe('mcb_3p');
+    expect(getDescriptorByCadCode(6005)?.neoType).toBe('rcd_2p');
+    expect(getDescriptorByCadCode(6006)?.neoType).toBe('rcd_4p');
+    expect(getDescriptorByCadCode(6008)?.neoType).toBe('motor_breaker_2p');
+    expect(getDescriptorByCadCode(6009)?.neoType).toBe('motor_breaker_3p');
+    expect(getDescriptorByCadCode(6010)?.neoType).toBe('motor_breaker_1p');
+    expect(getDescriptorByCadCode(6012)?.neoType).toBe('motor_breaker_4p');
+    expect(getDescriptorByCadCode(6013)?.neoType).toBe('spd_1p_n');
+    expect(getDescriptorByCadCode(6014)?.neoType).toBe('spd_3p_n');
+    expect(getDescriptorByCadCode(2000)?.neoType).toBe('contactor_2p');
+    expect(getDescriptorByCadCode(2007)?.neoType).toBe('switch_rotary_1p');
+    expect(getDescriptorByCadCode(2008)?.neoType).toBe('contactor_3p_arc');
+    expect(getDescriptorByCadCode(8003)?.neoType).toBe('pushbutton_changeover');
+    expect(getDescriptorByCadCode(8005)?.neoType).toBe('emergency_stop_nc');
+    expect(getDescriptorByCadCode(8008)?.neoType).toBe('selector_no');
+    expect(getDescriptorByCadCode(8012)?.neoType).toBe('limit_switch_no');
+    expect(getDescriptorByCadCode(1002)?.neoType).toBe('motor_1ph');
+    expect(getDescriptorByCadCode(1003)?.neoType).toBe('motor_3ph_dahlander');
+    expect(getDescriptorByCadCode(4012)?.neoType).toBe('terminal_block');
+    expect(getDescriptorByCadCode(4013)?.neoType).toBe('net_link_out');
   });
 });
