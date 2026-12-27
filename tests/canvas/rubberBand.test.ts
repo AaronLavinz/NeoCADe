@@ -319,17 +319,17 @@ describe('Orthogonal rubber-banding (Ctrl+Drag / Ctrl+Arrow elastic move)', () =
     const doc = NeoCadeDocumentSchema.parse(JSON.parse(raw));
     const baseSheet = doc.sheets[0]!;
 
-    // -H1 is at (360, 340), X1=(360, 320), X2=(360, 360), meeting neutral bus y=380 (240..420)
-    // Move -H1 left by -30 -> X1=(330, 320), X2=(330, 360)
+    // -H1 is at (360, 380), X1=(360, 360), X2=(360, 400), meeting neutral bus y=420 (240..420)
+    // Move -H1 left by -30 -> X1=(330, 360), X2=(330, 400)
     const movedLeft = applyElasticMove(baseSheet, ['h1'], -30, 0, nextId, { cleanup: true });
     assertAllWiresValid(movedLeft);
 
-    // Blue wire from -H1 X2 goes STRAIGHT DOWN (330, 360) -> (330, 380) with NO 90° horizontal dogleg
-    expect(hasWire(movedLeft.wires, 330, 360, 330, 380)).toBe(true);
-    // Horizontal neutral bus remains clean (240, 380) -> (420, 380)
-    expect(hasWire(movedLeft.wires, 240, 380, 420, 380)).toBe(true);
-    // No horizontal neutral stub at y=360
-    expect(movedLeft.wires.some((w) => w.y1 === 360 && w.y2 === 360)).toBe(false);
+    // Blue wire from -H1 X2 goes STRAIGHT DOWN (330, 400) -> (330, 420) with NO 90° horizontal dogleg
+    expect(hasWire(movedLeft.wires, 330, 400, 330, 420)).toBe(true);
+    // Horizontal neutral bus remains clean (240, 420) -> (420, 420)
+    expect(hasWire(movedLeft.wires, 240, 420, 420, 420)).toBe(true);
+    // No horizontal neutral stub at y=400
+    expect(movedLeft.wires.some((w) => w.y1 === 400 && w.y2 === 400)).toBe(false);
 
     // Circuit still simulates identically (-H1 energizes when -Q1/-Q2 closed and -S1 pressed)
     let state = createInitialRuntimeState(movedLeft);
@@ -404,18 +404,18 @@ describe('Orthogonal rubber-banding (Ctrl+Drag / Ctrl+Arrow elastic move)', () =
     const doc = NeoCadeDocumentSchema.parse(JSON.parse(raw));
     const baseSheet = doc.sheets[0]!;
 
-    // -F1 NO contact is at (420, 140) with pins 97=(420, 120) and 98=(420, 160).
-    // -H2 is at (420, 340) with X1=(420, 320). Drag -H2 UP and RIGHT by (+240, -260) -> (660, 80), X1=(660, 60)
+    // -F1 NO contact is at (420, 180) with pins 97=(420, 160) and 98=(420, 200).
+    // -H2 is at (420, 380) with X1=(420, 360). Drag -H2 UP and RIGHT by (+240, -260) -> (660, 120), X1=(660, 100)
     const moved = applyElasticMove(baseSheet, ['h2'], 240, -260, nextId, { cleanup: true });
     assertAllWiresValid(moved);
 
-    // No wire may cut vertically through -F1's body (x=420, y strictly between 120 and 160)
+    // No wire may cut vertically through -F1's body (x=420, y strictly between 160 and 200)
     const cutsThroughF1 = moved.wires.some(
       (w) =>
         w.x1 === 420 &&
         w.x2 === 420 &&
-        Math.min(w.y1, w.y2) < 160 &&
-        Math.max(w.y1, w.y2) > 120
+        Math.min(w.y1, w.y2) < 200 &&
+        Math.max(w.y1, w.y2) > 160
     );
     expect(cutsThroughF1).toBe(false);
 
@@ -447,26 +447,26 @@ describe('Orthogonal rubber-banding (Ctrl+Drag / Ctrl+Arrow elastic move)', () =
     const doc = NeoCadeDocumentSchema.parse(JSON.parse(raw));
     const baseSheet = doc.sheets[0]!;
 
-    // -H1 is at (360, 340). Drag -H1 RIGHT and UP by (+200, -120) -> (560, 220), X1=(560, 200), X2=(560, 240)
-    // Brown bus is at y=300, Blue neutral bus is at y=380.
+    // -H1 is at (360, 380). Drag -H1 RIGHT and UP by (+200, -120) -> (560, 260), X1=(560, 240), X2=(560, 280)
+    // Brown bus is at y=340, Blue neutral bus is at y=420.
     const moved = applyElasticMove(baseSheet, ['h1'], 200, -120, nextId, { cleanup: true });
     assertAllWiresValid(moved);
 
-    // No PHASE wire may cut through -H1's body (x=560, y between 200 and 240) or overlap NEUTRAL at x=560 below 240
+    // No PHASE wire may cut through -H1's body (x=560, y between 240 and 280) or overlap NEUTRAL at x=560 below 280
     const phaseThroughH1 = moved.wires.some(
       (w) =>
         w.style === 'PHASE' &&
         w.x1 === 560 &&
         w.x2 === 560 &&
-        Math.max(w.y1, w.y2) > 200
+        Math.max(w.y1, w.y2) > 240
     );
     expect(phaseThroughH1).toBe(false);
 
-    // PHASE wire leaves X1=(560, 200) cleanly above the bulb to x=540 and routes around its left side to y=300
-    expect(hasWire(moved.wires, 540, 200, 560, 200)).toBe(true);
-    expect(hasWire(moved.wires, 540, 200, 540, 300)).toBe(true);
-    // NEUTRAL wire goes straight down from X2=(560, 240) to the blue bus (560, 380)
-    expect(hasWire(moved.wires, 560, 240, 560, 380)).toBe(true);
+    // PHASE wire leaves X1=(560, 240) cleanly above the bulb to x=540 and routes around its left side to y=340
+    expect(hasWire(moved.wires, 540, 240, 560, 240)).toBe(true);
+    expect(hasWire(moved.wires, 540, 240, 540, 340)).toBe(true);
+    // NEUTRAL wire goes straight down from X2=(560, 280) to the blue bus (560, 420)
+    expect(hasWire(moved.wires, 560, 280, 560, 420)).toBe(true);
 
     // Simulation MUST NOT short-circuit L1 <-> N, and -H1 energizes cleanly when -S1 is pressed!
     let state = createInitialRuntimeState(moved);

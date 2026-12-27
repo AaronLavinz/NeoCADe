@@ -70,9 +70,17 @@ export function ExamplesGalleryModal() {
                     loadExampleAction(ex.id, { startSimulation: true });
                     setOpen(false);
                   }}
-                  className="rounded bg-emerald-700 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-emerald-800"
+                  className="inline-flex items-center gap-1.5 rounded border border-amber-600/80 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-950 shadow-2xs transition-colors hover:border-amber-600 hover:bg-amber-100"
                 >
-                  ▶ {t('modals.examples.loadAndSim')}
+                  <svg
+                    viewBox="0 0 16 16"
+                    className="h-3 w-3 shrink-0 text-emerald-700"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <polygon points="4,2.5 13.5,8 4,13.5" />
+                  </svg>
+                  {t('modals.examples.loadAndSim')}
                 </button>
               </div>
             </div>

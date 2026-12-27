@@ -27,7 +27,6 @@ describe('useSimulationStore live interactive integration', () => {
     expect(sim.mode).toBe('running');
     expect(sim.snapshot?.status).toBe('RUNNING');
 
-    const q1 = findIdByTag('-Q1');
     const q2 = findIdByTag('-Q2');
     const s1 = findIdByTag('-S1');
     const s0 = findIdByTag('-S0');
@@ -37,8 +36,7 @@ describe('useSimulationStore live interactive integration', () => {
     const h1 = findIdByTag('-H1');
     const h2 = findIdByTag('-H2');
 
-    // Close power & control breakers
-    useSimulationStore.getState().dispatchAction({ type: 'TOGGLE_BREAKER', componentId: q1 });
+    // Close control PIA (-F0 power fuses start intact)
     useSimulationStore.getState().dispatchAction({ type: 'TOGGLE_BREAKER', componentId: q2 });
 
     // Momentary press and release of S1 -> KM1 latches, motor runs CW, H1 lit
@@ -153,14 +151,12 @@ describe('useSimulationStore live interactive integration', () => {
     expect(useSimulationStore.getState().speed).toBe(2);
 
     // Latch motor, trip thermal, advance time, then reset
-    const q1 = findIdByTag('-Q1');
     const q2 = findIdByTag('-Q2');
     const s1 = findIdByTag('-S1');
     const f1 = findIdByTag('-F1', 'thermal_relay');
     const m1 = findIdByTag('-M1');
     const h2 = findIdByTag('-H2');
 
-    useSimulationStore.getState().dispatchAction({ type: 'TOGGLE_BREAKER', componentId: q1 });
     useSimulationStore.getState().dispatchAction({ type: 'TOGGLE_BREAKER', componentId: q2 });
     useSimulationStore.getState().pressComponent(s1);
     useSimulationStore.getState().releaseComponent(s1);
@@ -235,12 +231,10 @@ describe('useSimulationStore live interactive integration', () => {
   it('latches and unlatches momentary pushbuttons independently of pointer release', () => {
     expect(loadExampleAction('direct-start', { startSimulation: true })).toBe(true);
 
-    const q1 = findIdByTag('-Q1');
     const q2 = findIdByTag('-Q2');
     const s1 = findIdByTag('-S1');
     const km1Coil = findIdByTag('-KM1', 'coil_');
 
-    useSimulationStore.getState().dispatchAction({ type: 'TOGGLE_BREAKER', componentId: q1 });
     useSimulationStore.getState().dispatchAction({ type: 'TOGGLE_BREAKER', componentId: q2 });
 
     // Shift+click latches S1 pressed

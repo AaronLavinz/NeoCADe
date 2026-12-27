@@ -88,8 +88,8 @@ describe('Circuit 02 — Reversing Starter with Electrical Interlock (Inversión
       ),
       wires: [
         ...base.wires,
-        { id: 'bypass-1', x1: 300, y1: 310, x2: 300, y2: 350, style: 'PHASE' },
-        { id: 'bypass-2', x1: 420, y1: 310, x2: 420, y2: 350, style: 'PHASE' },
+        { id: 'bypass-1', x1: 300, y1: 350, x2: 300, y2: 390, style: 'PHASE' },
+        { id: 'bypass-2', x1: 420, y1: 350, x2: 420, y2: 390, style: 'PHASE' },
       ],
     };
 

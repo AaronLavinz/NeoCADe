@@ -80,6 +80,7 @@
     "keyboardShortcuts": "Keyboard shortcuts...",
     "sendFeedback": "Suggestions / Report error...",
     "openGithubIssue": "Open GitHub issue",
+    "projectWebsite": "Project website",
     "about": "About NeoCADe..."
   },
   "toolbar": {
@@ -458,18 +459,18 @@
   "examples": {
     "directStart": {
       "title": "01. Direct-on-line 3-phase motor starter",
-      "description": "Classic power and control schematic with contactor latching (-KM1), circuit breakers (-Q1, -Q2), thermal overload relay (-F1), and run/fault pilot lamps (-H1, -H2).",
-      "hint": "Close -Q1 and -Q2, press -S1 to start, -S0 to stop, or click -F1 to trigger a thermal trip."
+      "description": "Classic power and control schematic with 3-phase fuses (-F0), control MCB (-Q2), contactor latching (-KM1), thermal overload relay (-F1), and run/fault pilot lamps (-H1, -H2).",
+      "hint": "Close MCB -Q2, press -S1 to start, -S0 to stop, or click -F1 to trigger a thermal trip. Try clicking a single fuse pole on -F0 to blow it and see the motor phase fault!"
     },
     "reversing": {
       "title": "02. Reversing starter with electrical interlock",
-      "description": "3-phase direction reverser using -KM1 (CW) and -KM2 (CCW) with cross-interlocked NC contacts to prevent phase-to-phase short circuits.",
-      "hint": "Close -Q1 and -Q2, press -S1 (CW), try pressing -S2 (interlocked), stop with -S0, then press -S2 (CCW)."
+      "description": "3-phase direction reverser with motor circuit breaker (-Q1), control MCB (-Q2), and -KM1 (CW) / -KM2 (CCW) cross-interlocked NC contacts to prevent phase-to-phase short circuits.",
+      "hint": "Close motor breaker -Q1 and MCB -Q2, press -S1 (CW), try pressing -S2 (interlocked), stop with -S0, then press -S2 (CCW)."
     },
     "starDelta": {
       "title": "03. Timed Star-Delta starter (Y/Δ)",
-      "description": "6-terminal 3-phase motor starting in Star (-KM1 + -KM2) and automatically switching to Delta (-KM1 + -KM3) after 5 s via a TON timer (-KT1).",
-      "hint": "Close -Q1 and -Q2, press -S1, and watch the 5 s countdown on -KT1 and the Y to Δ transition on -M1."
+      "description": "6-terminal 3-phase motor protected by motor breaker (-Q1) and control MCB (-Q2), starting in Star (-KM1 + -KM2) and automatically switching to Delta (-KM1 + -KM3) after 5 s via a TON timer (-KT1).",
+      "hint": "Close motor breaker -Q1 and MCB -Q2, press -S1, and watch the 5 s countdown on -KT1 and the Y to Δ transition on -M1."
     }
   },
   "modals": {
@@ -673,6 +674,138 @@
       "sendEmail": "Send email",
       "openGithubIssue": "Open GitHub issue",
       "close": "Close"
+    }
+  },
+  "landing": {
+    "meta": {
+      "title": "NeoCADe — Modern, free & offline electrotechnical CAD and simulator",
+      "description": "Design and simulate IEC 60617 electrical schematics right in your browser. Bidirectional CADe_SIMU .cad compatibility, 100% offline PWA, and open source."
+    },
+    "nav": {
+      "features": "Features",
+      "comparison": "Why NeoCADe",
+      "faq": "FAQ",
+      "openSource": "Open Source",
+      "github": "GitHub",
+      "openApp": "Open app",
+      "languageLabel": "Switch language"
+    },
+    "hero": {
+      "badge": "Open Source · 100% Offline · .cad Compatible",
+      "title": "The modern electrotechnical simulator for classrooms & labs",
+      "subtitle": "Design, wire, and simulate industrial control circuits following IEC 60617 right in your browser. Instantly familiar if you already use CADe_SIMU — yet fast, cross-platform, and zero-install.",
+      "ctaPrimary": "Open NeoCADe",
+      "ctaSecondary": "View on GitHub",
+      "metaOffline": "Works offline (PWA)",
+      "metaStandards": "IEC 60617 / 81346 symbols",
+      "metaCad": "Imports & exports .cad",
+      "mockupTitle": "NeoCADe — Direct-on-line starter with latching.ncad",
+      "mockupModeSim": "Simulation running",
+      "mockupBadgeGrid": "10 px grid · IEC 60617",
+      "mockupMotorRunning": "M1 · 1450 rpm",
+      "mockupStatus": "L1-L2-L3 400 V · KM1 energized"
+    },
+    "features": {
+      "eyebrow": "Capabilities",
+      "title": "Everything you need for electrical automation",
+      "subtitle": "Built from scratch with a real-time simulation engine, strict integer grid geometry, and crisp vector exports.",
+      "iec": {
+        "title": "IEC 60617 symbols & title block",
+        "desc": "Vector catalog with power supplies, fuses, breakers, contactors, thermal relays, timers, pushbuttons, pilot lamps, and three-phase/single-phase motors on standard A4/A3 sheets."
+      },
+      "cad": {
+        "title": "Bidirectional .cad compatibility",
+        "desc": "Open existing CADe_SIMU v4.x lab exercises and export back to .cad without leaving your teaching materials behind, with explicit warnings for any unsupported symbol."
+      },
+      "sim": {
+        "title": "Realistic electrical simulation",
+        "desc": "See live voltage on every wire, latching circuits, on/off-delay timers, motor rotation, and realistic upstream fuse or breaker tripping on short circuits."
+      },
+      "share": {
+        "title": "Serverless URL sharing",
+        "desc": "Generate a compact link for Moodle, Google Classroom, or email. Students open the circuit straight in Simulation mode and can switch to Edit mode with a single click."
+      },
+      "pwa": {
+        "title": "100% offline & installable (PWA)",
+        "desc": "No accounts, no telemetry, and no internet required in the lab. Install it as a standalone desktop app from Chrome or Edge on Windows, Linux, macOS, and Chromebooks."
+      },
+      "export": {
+        "title": "Vector printing & export",
+        "desc": "Export schematics to crisp SVG, high-resolution PNG, or print directly to A4/A3 PDF with an editable title block ready for student submissions."
+      }
+    },
+    "comparison": {
+      "eyebrow": "A modern evolution",
+      "title": "Same muscle memory, none of the classic frustrations",
+      "subtitle": "NeoCADe preserves CADe_SIMU's toolbar layout and workflow so teachers and students stay productive immediately, while removing its historical limitations.",
+      "colAspect": "Aspect",
+      "colClassic": "Classic CADe_SIMU",
+      "colNeocade": "NeoCADe",
+      "row1": {
+        "aspect": "Platforms & setup",
+        "classic": "Windows-only (.exe) with a startup password prompt",
+        "neocade": "Web & PWA on Windows, Linux, macOS, and Chromebooks — zero install"
+      },
+      "row2": {
+        "aspect": "Wire connections & crossings",
+        "classic": "Silent 1 px misalignment bugs and ambiguous wire crossings",
+        "neocade": "Strict integer grid: pins always snap cleanly and T-junctions connect automatically"
+      },
+      "row3": {
+        "aspect": "Navigation & editing",
+        "classic": "Limited zoom, unreliable undo, and rigid selection",
+        "neocade": "Smooth Figma-style cursor zoom, box selection, and unlimited Ctrl+Z / Ctrl+Y"
+      },
+      "row4": {
+        "aspect": "Sharing class exercises",
+        "classic": "Manually attaching and downloading .cad files",
+        "neocade": "Serverless #circuit=... links plus full .cad and .ncad file support"
+      },
+      "row5": {
+        "aspect": "Codebase & extensibility",
+        "classic": "Closed-source legacy software",
+        "neocade": "Open source in TypeScript with an isolated engine and automated tests"
+      }
+    },
+    "faq": {
+      "eyebrow": "Frequently asked questions",
+      "title": "Built for real classrooms and labs",
+      "subtitle": "Quick answers for vocational teachers, technical schools, universities, and students.",
+      "q1": {
+        "question": "Does it work completely offline on lab computers?",
+        "answer": "Yes. NeoCADe is a 100% offline PWA with zero external runtime dependencies. Once opened or installed in the browser, you can design, simulate, save, and print without internet."
+      },
+      "q2": {
+        "question": "Can we run it on Chromebooks, Linux, or macOS without admin rights?",
+        "answer": "Yes. Because it runs directly in any modern browser (Chrome, Edge, Firefox, or Safari), no installers or administrator privileges are needed on school machines."
+      },
+      "q3": {
+        "question": "Can I open my existing CADe_SIMU .cad files?",
+        "answer": "Yes. NeoCADe includes a bidirectional codec to import and export CADe_SIMU v4.x .cad files, clearly reporting any symbol that is not yet supported."
+      },
+      "q4": {
+        "question": "Where are my schematics stored? Are they uploaded to a server?",
+        "answer": "Your files stay on your device. There are no servers or user accounts: you save directly to disk (.ncad or .cad), and shared links encode the circuit inside the URL itself."
+      },
+      "q5": {
+        "question": "How do I install NeoCADe as a desktop app?",
+        "answer": "Open /app/ in Chrome or Edge and click the install icon in the address bar (or the install button inside the app). It opens in its own standalone window and handles .ncad and .cad files."
+      }
+    },
+    "openSource": {
+      "eyebrow": "Open source",
+      "title": "Built in the open with educators and engineers",
+      "subtitle": "NeoCADe is an open-source project hosted on GitHub. Inspect the code, report issues with real .cad files, or propose new symbols and features.",
+      "ctaApp": "Launch NeoCADe now",
+      "ctaRepo": "Browse repository",
+      "ctaIssues": "Report an issue"
+    },
+    "footer": {
+      "tagline": "Modern, free, and 100% offline electrotechnical CAD and simulator.",
+      "version": "Version v{version}",
+      "openApp": "Open app",
+      "github": "GitHub",
+      "issues": "Issues"
     }
   }
 }

@@ -80,6 +80,7 @@
     "keyboardShortcuts": "Atajos de teclado...",
     "sendFeedback": "Sugerencias / Reportar error...",
     "openGithubIssue": "Abrir issue en GitHub",
+    "projectWebsite": "Página del proyecto",
     "about": "Acerca de NeoCADe..."
   },
   "toolbar": {
@@ -458,18 +459,18 @@
   "examples": {
     "directStart": {
       "title": "01. Arranque directo de motor trifásico",
-      "description": "Esquema clásico de fuerza y mando con enclavamiento de contactor (-KM1), protección magnetotérmica (-Q1, -Q2), relé térmico (-F1) y pilotos de marcha/avería (-H1, -H2).",
-      "hint": "Cierra -Q1 y -Q2, pulsa -S1 para arrancar, -S0 para parar o haz clic en -F1 para disparar el térmico."
+      "description": "Esquema clásico de fuerza y mando con fusibles trifásicos (-F0), PIA de mando (-Q2), enclavamiento de contactor (-KM1), relé térmico (-F1) y pilotos de marcha/avería (-H1, -H2).",
+      "hint": "Cierra el PIA -Q2, pulsa -S1 para arrancar, -S0 para parar o haz clic en -F1 para disparar el térmico. ¡Prueba también a hacer clic sobre un fusible de -F0 para fundirlo y ver el fallo de fase en el motor!"
     },
     "reversing": {
       "title": "02. Inversión de giro con enclavamiento eléctrico",
-      "description": "Inversor trifásico mediante -KM1 (horario) y -KM2 (antihorario) con contactos cruzados NC de seguridad para impedir el cortocircuito entre fases.",
-      "hint": "Cierra -Q1 y -Q2, pulsa -S1 (horario), prueba a pulsar -S2 (bloqueado), para con -S0 y pulsa -S2 (antihorario)."
+      "description": "Inversor trifásico con disyuntor (-Q1), PIA de mando (-Q2) y contactores -KM1 (horario) y -KM2 (antihorario) con contactos cruzados NC de seguridad para impedir el cortocircuito entre fases.",
+      "hint": "Cierra el disyuntor -Q1 y el PIA -Q2, pulsa -S1 (horario), prueba a pulsar -S2 (bloqueado), para con -S0 y pulsa -S2 (antihorario)."
     },
     "starDelta": {
       "title": "03. Arranque Estrella-Triángulo temporizado (Y/Δ)",
-      "description": "Motor de 6 bornes arrancado en Estrella (-KM1 + -KM2) con conmutación automática a Triángulo (-KM1 + -KM3) tras 5 s mediante temporizador TON (-KT1).",
-      "hint": "Cierra -Q1 y -Q2, pulsa -S1 y observa la cuenta atrás de 5 s en -KT1 y el cambio de Y a Δ en -M1."
+      "description": "Motor de 6 bornes protegido por disyuntor (-Q1) y PIA de mando (-Q2), arrancado en Estrella (-KM1 + -KM2) con conmutación automática a Triángulo (-KM1 + -KM3) tras 5 s mediante temporizador TON (-KT1).",
+      "hint": "Cierra el disyuntor -Q1 y el PIA -Q2, pulsa -S1 y observa la cuenta atrás de 5 s en -KT1 y el cambio de Y a Δ en -M1."
     }
   },
   "modals": {
@@ -673,6 +674,138 @@
       "sendEmail": "Enviar correo",
       "openGithubIssue": "Abrir issue en GitHub",
       "close": "Cerrar"
+    }
+  },
+  "landing": {
+    "meta": {
+      "title": "NeoCADe — CAD y simulador electrotécnico moderno, gratuito y offline",
+      "description": "Diseña y simula esquemas eléctricos IEC 60617 en el navegador. Compatible con archivos .cad de CADe_SIMU, 100 % offline como PWA y de código abierto."
+    },
+    "nav": {
+      "features": "Funcionalidades",
+      "comparison": "Por qué NeoCADe",
+      "faq": "Preguntas frecuentes",
+      "openSource": "Open Source",
+      "github": "GitHub",
+      "openApp": "Abrir app",
+      "languageLabel": "Cambiar idioma"
+    },
+    "hero": {
+      "badge": "Open Source · 100 % Offline · Compatible con .cad",
+      "title": "El simulador electrotécnico moderno para aulas y talleres",
+      "subtitle": "Diseña, cablea y simula circuitos eléctricos industriales bajo norma IEC 60617 directamente desde tu navegador. Familiar desde el primer minuto si ya usas CADe_SIMU, pero rápido, multiplataforma y sin instalación.",
+      "ctaPrimary": "Abrir NeoCADe",
+      "ctaSecondary": "Ver en GitHub",
+      "metaOffline": "Funciona sin Internet (PWA)",
+      "metaStandards": "Simbología IEC 60617 / 81346",
+      "metaCad": "Importa y exporta .cad",
+      "mockupTitle": "NeoCADe — Arranque directo con enclavamiento.ncad",
+      "mockupModeSim": "Simulación activa",
+      "mockupBadgeGrid": "Rejilla 10 px · IEC 60617",
+      "mockupMotorRunning": "M1 · 1450 rpm",
+      "mockupStatus": "L1-L2-L3 400 V · KM1 energizado"
+    },
+    "features": {
+      "eyebrow": "Capacidades",
+      "title": "Todo lo que necesitas para automatismos eléctricos",
+      "subtitle": "Construido desde cero con motor de simulación en tiempo real, geometría estricta en rejilla y exportación vectorial nítida.",
+      "iec": {
+        "title": "Simbología IEC 60617 y cajetín",
+        "desc": "Catálogo vectorial con alimentaciones, protecciones, contactores, relés térmicos, temporizadores, pulsadores, pilotos y motores trifásicos/monofásicos sobre hoja normalizada A4/A3."
+      },
+      "cad": {
+        "title": "Compatibilidad .cad bidireccional",
+        "desc": "Abre prácticas existentes de CADe_SIMU v4.x y vuelve a exportar a .cad sin perder compatibilidad con tus materiales docentes, con aviso transparente de cualquier elemento no soportado."
+      },
+      "sim": {
+        "title": "Simulación eléctrica realista",
+        "desc": "Visualiza tensión en vivo en cada cable, enclavamientos, temporizadores a la conexión/desconexión, giro de motores y disparo realista de fusibles o magnetotérmicos ante cortocircuito."
+      },
+      "share": {
+        "title": "Compartir circuitos por URL",
+        "desc": "Genera un enlace comprimido sin servidor para Moodle, Google Classroom o correo. El alumnado abre el circuito directamente en modo simulación y puede pasar a edición con un clic."
+      },
+      "pwa": {
+        "title": "100 % offline e instalable (PWA)",
+        "desc": "Sin cuentas, sin telemetría y sin depender de Internet en el aula. Instálalo como aplicación de escritorio desde Chrome o Edge en Windows, Linux, macOS y Chromebooks."
+      },
+      "export": {
+        "title": "Impresión vectorial y exportación",
+        "desc": "Exporta tus planos a SVG vectorial, PNG de alta resolución o imprime directamente a PDF en A4 y A3 con cajetín editable listo para entregar prácticas."
+      }
+    },
+    "comparison": {
+      "eyebrow": "Evolución natural",
+      "title": "Misma memoria muscular, cero frustraciones clásicas",
+      "subtitle": "NeoCADe mantiene la disposición de barras y flujo de trabajo de CADe_SIMU para que docentes y estudiantes no pierdan tiempo reaprendiendo, pero elimina sus límites históricos.",
+      "colAspect": "Aspecto",
+      "colClassic": "CADe_SIMU clásico",
+      "colNeocade": "NeoCADe",
+      "row1": {
+        "aspect": "Plataformas e instalación",
+        "classic": "Solo Windows (.exe) y contraseña de acceso en cada arranque",
+        "neocade": "Web y PWA en Windows, Linux, macOS y Chromebooks, sin instalación"
+      },
+      "row2": {
+        "aspect": "Conexiones y cruces de cables",
+        "classic": "Fallos invisibles por desalineación de 1 px y cruces ambiguos",
+        "neocade": "Rejilla entera estricta: bornes siempre alineados y empalmes automáticos en T"
+      },
+      "row3": {
+        "aspect": "Navegación y edición",
+        "classic": "Zoom limitado, sin deshacer fiable y selección rígida",
+        "neocade": "Zoom suave al cursor tipo Figma, selección en bloque y Ctrl+Z / Ctrl+Y ilimitado"
+      },
+      "row4": {
+        "aspect": "Compartir prácticas en clase",
+        "classic": "Adjuntar y descargar archivos .cad manualmente",
+        "neocade": "Enlace directo #circuit=... sin servidor + compatibilidad con .cad y .ncad"
+      },
+      "row5": {
+        "aspect": "Código y extensibilidad",
+        "classic": "Software cerrado y difícil de mantener",
+        "neocade": "Open Source en TypeScript, con motor aislado y pruebas automatizadas"
+      }
+    },
+    "faq": {
+      "eyebrow": "Preguntas frecuentes",
+      "title": "Pensado para el día a día en clase",
+      "subtitle": "Respuestas rápidas para profesorado de FP, institutos técnicos, universidades y estudiantes.",
+      "q1": {
+        "question": "¿Funciona sin conexión a Internet en ordenadores de taller?",
+        "answer": "Sí. NeoCADe es una PWA 100 % offline sin dependencias externas en tiempo de ejecución. Una vez abierta o instalada en el navegador, puedes diseñar, simular, guardar e imprimir sin red."
+      },
+      "q2": {
+        "question": "¿Se puede usar en Chromebooks, Linux o macOS sin permisos de administrador?",
+        "answer": "Sí. Al ejecutarse directamente en cualquier navegador moderno (Chrome, Edge, Firefox o Safari), no requiere instaladores ni privilegios de administrador en los equipos del centro."
+      },
+      "q3": {
+        "question": "¿Puedo abrir mis archivos .cad antiguos de CADe_SIMU?",
+        "answer": "Sí. NeoCADe incluye un codec bidireccional para importar y exportar archivos .cad de CADe_SIMU v4.x, informando claramente si algún símbolo todavía no está cubierto."
+      },
+      "q4": {
+        "question": "¿Dónde se guardan mis circuitos? ¿Se suben a algún servidor?",
+        "answer": "Tus archivos se quedan en tu equipo. No hay servidores ni cuentas de usuario: guardas directamente en disco (.ncad o .cad) y los enlaces compartidos codifican el circuito dentro de la propia URL."
+      },
+      "q5": {
+        "question": "¿Cómo se instala NeoCADe como aplicación en el escritorio?",
+        "answer": "Al abrir /app/ en Chrome o Edge, verás el icono de instalación en la barra de direcciones (o el botón de instalar en la propia app). Se abrirá en su propia ventana independiente y asociará archivos .ncad y .cad."
+      }
+    },
+    "openSource": {
+      "eyebrow": "Código abierto",
+      "title": "Construido en abierto junto a docentes y técnicos",
+      "subtitle": "NeoCADe es un proyecto open source alojado en GitHub. Puedes revisar el código, reportar incidencias con archivos .cad reales o proponer nuevos símbolos y funcionalidades.",
+      "ctaApp": "Probar NeoCADe ahora",
+      "ctaRepo": "Explorar repositorio",
+      "ctaIssues": "Reportar un problema"
+    },
+    "footer": {
+      "tagline": "CAD y simulador electrotécnico moderno, gratuito y 100 % offline.",
+      "version": "Versión v{version}",
+      "openApp": "Abrir app",
+      "github": "GitHub",
+      "issues": "Issues"
     }
   }
 }

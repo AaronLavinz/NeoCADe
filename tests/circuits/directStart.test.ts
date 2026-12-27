@@ -31,12 +31,9 @@ describe('Circuit 01 — Direct Start of 3-Phase Motor (Arranque Directo)', () =
     expect(res.components.get('h1')?.energized).toBe(false);
     expect(res.components.get('h2')?.energized).toBe(false);
 
-    // 2. Close power disconnector -Q1 and control MCB -Q2
+    // 2. Close control MCB (PIA) -Q2 (power 3P fuse -F0 starts intact)
     res = stepSimulation(sheet, state, {
-      actions: [
-        { type: 'SET_BREAKER_CLOSED', tag: '-Q1', closed: true },
-        { type: 'SET_BREAKER_CLOSED', tag: '-Q2', closed: true },
-      ],
+      actions: [{ type: 'SET_BREAKER_CLOSED', tag: '-Q2', closed: true }],
     });
     state = res.state;
     expect(res.components.get('m1')?.motor?.state).toBe('STOPPED');
@@ -95,7 +92,7 @@ describe('Circuit 01 — Direct Start of 3-Phase Motor (Arranque Directo)', () =
     expect(res.components.get('h1')?.energized).toBe(false);
     expect(res.components.get('h2')?.energized).toBe(true);
 
-    // 8. Reset -F1, restart motor, then open a single power fuse pole on -Q1 -> PHASE_FAULT
+    // 8. Reset -F1, restart motor, then blow a single pole on 3P fuse -F0 -> PHASE_FAULT
     res = stepSimulation(sheet, state, {
       actions: [{ type: 'RESET_THERMAL', tag: '-F1' }],
       pressedTags: ['-S1'],
@@ -107,7 +104,7 @@ describe('Circuit 01 — Direct Start of 3-Phase Motor (Arranque Directo)', () =
     });
 
     res = stepSimulation(sheet, state, {
-      actions: [{ type: 'BLOW_FUSE_POLE', tag: '-Q1', poleIndex: 0 }],
+      actions: [{ type: 'TOGGLE_FUSE_POLE', componentId: 'f0', poleIndex: 0 }],
     });
     expect(res.status).toBe('RUNNING');
     expect(res.components.get('m1')?.motor).toEqual({
