@@ -33,12 +33,8 @@ function renderTimerOverlay(
     return null;
   }
 
-  const barFill = timer.timedActive
-    ? (trackColor?.stroke ?? '#16A34A')
-    : (trackColor?.stroke ?? '#2563EB');
-  const textFill = timer.timedActive
-    ? (trackColor?.stroke ?? '#15803D')
-    : (trackColor?.stroke ?? '#1D4ED8');
+  const barFill = trackColor?.stroke ?? '#16A34A';
+  const textFill = trackColor?.stroke ?? '#15803D';
 
   return (
     <g stroke="none">
@@ -204,16 +200,10 @@ export const COIL_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
   coil_ton: ({ stroke = STROKE, sim, trackColor }) => {
     const active = sim?.energized === true;
     const timed = sim?.timer?.timedActive === true;
-    const activeStroke = timed
-      ? (trackColor?.stroke ?? '#15803D')
-      : active
-        ? (trackColor?.stroke ?? '#2563EB')
-        : stroke;
-    const activeFill = timed
-      ? (trackColor?.softBg ?? '#BBF7D0')
-      : active
-        ? (trackColor?.softBg ?? '#DBEAFE')
-        : '#ffffff';
+    const activeStroke =
+      timed || active ? (trackColor?.stroke ?? '#15803D') : stroke;
+    const activeFill =
+      timed || active ? (trackColor?.softBg ?? '#BBF7D0') : '#ffffff';
     return (
       <g stroke={activeStroke} strokeWidth={1.5} fill="none">
         <line x1={0} y1={-20} x2={0} y2={-9} />
@@ -253,16 +243,10 @@ export const COIL_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
   coil_ton_tof: ({ stroke = STROKE, sim, trackColor }) => {
     const active = sim?.energized === true;
     const timed = sim?.timer?.timedActive === true;
-    const activeStroke = timed
-      ? (trackColor?.stroke ?? '#15803D')
-      : active
-        ? (trackColor?.stroke ?? '#2563EB')
-        : stroke;
-    const activeFill = timed
-      ? (trackColor?.softBg ?? '#BBF7D0')
-      : active
-        ? '#DBEAFE'
-        : '#ffffff';
+    const activeStroke =
+      timed || active ? (trackColor?.stroke ?? '#15803D') : stroke;
+    const activeFill =
+      timed || active ? (trackColor?.softBg ?? '#BBF7D0') : '#ffffff';
     return (
       <g stroke={activeStroke} strokeWidth={1.5} fill="none">
         <line x1={0} y1={-20} x2={0} y2={-9} />
@@ -281,16 +265,10 @@ export const COIL_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
   coil_flasher: ({ stroke = STROKE, sim, trackColor }) => {
     const active = sim?.energized === true;
     const outputOn = sim?.timer?.timedActive === true;
-    const activeStroke = outputOn
-      ? (trackColor?.stroke ?? '#15803D')
-      : active
-        ? (trackColor?.stroke ?? '#2563EB')
-        : stroke;
-    const activeFill = outputOn
-      ? (trackColor?.softBg ?? '#BBF7D0')
-      : active
-        ? '#DBEAFE'
-        : '#ffffff';
+    const activeStroke =
+      outputOn || active ? (trackColor?.stroke ?? '#15803D') : stroke;
+    const activeFill =
+      outputOn || active ? (trackColor?.softBg ?? '#BBF7D0') : '#ffffff';
 
     return (
       <g stroke={activeStroke} strokeWidth={1.5} fill="none">
@@ -306,7 +284,13 @@ export const COIL_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
           cx={-11}
           cy={0}
           r={2}
-          fill={outputOn ? '#22C55E' : active ? '#93C5FD' : '#CBD5E1'}
+          fill={
+            outputOn
+              ? (trackColor?.stroke ?? '#22C55E')
+              : active
+                ? '#86EFAC'
+                : '#CBD5E1'
+          }
           stroke="none"
         />
       </g>
@@ -316,16 +300,10 @@ export const COIL_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
   coil_pulse_generator: ({ stroke = STROKE, sim, trackColor }) => {
     const active = sim?.energized === true;
     const outputOn = sim?.timer?.timedActive === true;
-    const activeStroke = outputOn
-      ? (trackColor?.stroke ?? '#15803D')
-      : active
-        ? '#2563EB'
-        : stroke;
-    const activeFill = outputOn
-      ? (trackColor?.softBg ?? '#BBF7D0')
-      : active
-        ? '#DBEAFE'
-        : '#ffffff';
+    const activeStroke =
+      outputOn || active ? (trackColor?.stroke ?? '#15803D') : stroke;
+    const activeFill =
+      outputOn || active ? (trackColor?.softBg ?? '#BBF7D0') : '#ffffff';
     return (
       <g stroke={activeStroke} strokeWidth={1.5} fill="none">
         <line x1={0} y1={-20} x2={0} y2={-9} />
@@ -340,16 +318,9 @@ export const COIL_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
   coil_time_switch: ({ stroke = STROKE, sim, trackColor }) => {
     const outputOn = sim?.timer?.timedActive === true || sim?.closed === true;
     const active = sim?.energized === true;
-    const c = outputOn
-      ? (trackColor?.stroke ?? '#15803D')
-      : active
-        ? '#2563EB'
-        : stroke;
-    const fill = outputOn
-      ? (trackColor?.softBg ?? '#BBF7D0')
-      : active
-        ? '#DBEAFE'
-        : '#ffffff';
+    const c = outputOn || active ? (trackColor?.stroke ?? '#15803D') : stroke;
+    const fill =
+      outputOn || active ? (trackColor?.softBg ?? '#BBF7D0') : '#ffffff';
     return (
       <g stroke={c} strokeWidth={1.5} fill="none">
         <line x1={0} y1={-20} x2={0} y2={-9} />
