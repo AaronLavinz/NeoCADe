@@ -87,6 +87,7 @@ interface UiStoreState {
   placementRotation: Rotation;
   wireBendMode: WireBendMode;
   selectedIds: readonly string[];
+  selectedFromWireChain: boolean;
   clipboard: ClipboardPayload | null;
   pasteCount: number;
   cursorMovedSinceCopy: boolean;
@@ -128,7 +129,10 @@ interface UiStoreState {
   toggleNavigationMode: () => void;
   rotatePlacement: (delta: 90 | -90) => void;
   toggleWireBendMode: () => void;
-  setSelectedIds: (ids: readonly string[]) => void;
+  setSelectedIds: (
+    ids: readonly string[],
+    options?: { readonly fromWireChain?: boolean }
+  ) => void;
   clearSelection: () => void;
   toggleSelectionId: (id: string) => void;
   setClipboard: (payload: ClipboardPayload | null) => void;
@@ -170,6 +174,7 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   placementRotation: 0,
   wireBendMode: 'hv',
   selectedIds: [],
+  selectedFromWireChain: false,
   clipboard: null,
   pasteCount: 0,
   cursorMovedSinceCopy: false,
@@ -275,16 +280,23 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
       wireBendMode: state.wireBendMode === 'hv' ? 'vh' : 'hv',
     })),
 
-  setSelectedIds: (selectedIds) => set({ selectedIds }),
+  setSelectedIds: (selectedIds, options) =>
+    set({ selectedIds, selectedFromWireChain: Boolean(options?.fromWireChain) }),
 
-  clearSelection: () => set({ selectedIds: [] }),
+  clearSelection: () => set({ selectedIds: [], selectedFromWireChain: false }),
 
   toggleSelectionId: (id) =>
     set((state) => {
       if (state.selectedIds.includes(id)) {
-        return { selectedIds: state.selectedIds.filter((item) => item !== id) };
+        return {
+          selectedIds: state.selectedIds.filter((item) => item !== id),
+          selectedFromWireChain: false,
+        };
       }
-      return { selectedIds: [...state.selectedIds, id] };
+      return {
+        selectedIds: [...state.selectedIds, id],
+        selectedFromWireChain: false,
+      };
     }),
 
   setClipboard: (clipboard) =>

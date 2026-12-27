@@ -569,14 +569,69 @@ export function getSelectedWiresLooseEndpoints(
 }
 
 /**
- * If `start` is a loose endpoint of a wire and `target` retreats backward along
+ * Compute all endpoints (both loose and connected to pins/junctions/other wires)
+ * across a given set of selected wire IDs. Deduplicated by coordinate so shared
+ * vertices of multiple selected wires render a single handle.
+ */
+export function getSelectedWiresEndpoints(
+  sheet: Pick<SheetDocument, 'wires'>,
+  selectedIds: readonly string[]
+): LooseWireEndpoint[] {
+  if (selectedIds.length === 0) {
+    return [];
+  }
+  const selectedSet = new Set(selectedIds);
+  const seenPoints = new Set<string>();
+  const result: LooseWireEndpoint[] = [];
+
+  for (const wire of sheet.wires) {
+    if (!selectedSet.has(wire.id)) {
+      continue;
+    }
+    const endpoints: readonly GridPoint[] = [
+      { x: wire.x1, y: wire.y1 },
+      { x: wire.x2, y: wire.y2 },
+    ];
+    for (const ep of endpoints) {
+      const key = pointKey(ep.x, ep.y);
+      if (seenPoints.has(key)) {
+        continue;
+      }
+      seenPoints.add(key);
+      result.push(
+        wire.customColor !== undefined
+          ? {
+              wireId: wire.id,
+              x: ep.x,
+              y: ep.y,
+              style: wire.style,
+              customColor: wire.customColor,
+            }
+          : {
+              wireId: wire.id,
+              x: ep.x,
+              y: ep.y,
+              style: wire.style,
+            }
+      );
+    }
+  }
+  return result;
+}
+
+/**
+ * If `start` is an endpoint of a wire and `target` retreats backward along
  * that wire's axis toward its other endpoint, return a trim plan clamped to the
  * nearest junction, pin, T-tap, or corner (`anchor`). Returns `null` otherwise.
+ *
+ * When `wireId` is provided, that exact wire is targeted even if `start` is
+ * connected to a pin, junction, or another wire.
  */
 export function findBacktrackTrimPlan(
   sheet: Pick<SheetDocument, 'components' | 'wires' | 'junctions'>,
   start: GridPoint,
-  target: GridPoint
+  target: GridPoint,
+  wireId?: string
 ): WireTrimPlan | null {
   const sx = snapToGrid(start.x, GRID_STEP);
   const sy = snapToGrid(start.y, GRID_STEP);
@@ -588,21 +643,31 @@ export function findBacktrackTrimPlan(
   }
 
   const startPt: GridPoint = { x: sx, y: sy };
-  const startKey = pointKey(sx, sy);
-  const pinKeys = collectPinCoordinateKeys(sheet.components);
-  const junctionKeys = new Set(sheet.junctions.map((j) => pointKey(j.x, j.y)));
+  let wire: WireSegment | undefined;
 
-  if (pinKeys.has(startKey) || junctionKeys.has(startKey)) {
-    return null;
+  if (wireId !== undefined) {
+    wire = sheet.wires.find((w) => w.id === wireId);
+    if (!wire) {
+      return null;
+    }
+  } else {
+    const startKey = pointKey(sx, sy);
+    const pinKeys = collectPinCoordinateKeys(sheet.components);
+    const junctionKeys = new Set(sheet.junctions.map((j) => pointKey(j.x, j.y)));
+
+    if (pinKeys.has(startKey) || junctionKeys.has(startKey)) {
+      return null;
+    }
+
+    // Find wires that contain `startPt`
+    const touchingWires = sheet.wires.filter((w) => isPointOnWireSegment(startPt, w));
+    if (touchingWires.length !== 1) {
+      return null;
+    }
+
+    wire = touchingWires[0]!;
   }
 
-  // Find wires that contain `startPt`
-  const touchingWires = sheet.wires.filter((w) => isPointOnWireSegment(startPt, w));
-  if (touchingWires.length !== 1) {
-    return null;
-  }
-
-  const wire = touchingWires[0]!;
   const isAtStart1 = wire.x1 === sx && wire.y1 === sy;
   const isAtStart2 = wire.x2 === sx && wire.y2 === sy;
   if (!isAtStart1 && !isAtStart2) {

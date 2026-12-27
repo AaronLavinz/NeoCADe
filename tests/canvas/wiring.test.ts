@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   detectAutoTJunctions,
   findBacktrackTrimPlan,
+  getSelectedWiresEndpoints,
   getSelectedWiresLooseEndpoints,
   mergeCollinearWires,
   pruneOrphanedJunctions,
@@ -285,5 +286,54 @@ describe('Orthogonal wire routing and IEC 60617 junctions', () => {
     expect(
       selectConnectedWireChain({ components: [], wires, junctions }, 'h').sort()
     ).toEqual(['h', 'j_cross', 'v']);
+  });
+
+  it('returns both endpoints for selected wires even when connected to pins, junctions, or other wires', () => {
+    const comp: ComponentInstance = {
+      id: 'c1',
+      type: 'pilot_lamp',
+      tag: 'H1',
+      position: { x: 100, y: 100 },
+      rotation: 0,
+      mirrorX: false,
+      props: {},
+    };
+    const wires: WireSegment[] = [
+      // w1 starts on pilot_lamp pin (100, 80) and ends at L-corner (160, 80)
+      { id: 'w1', x1: 100, y1: 80, x2: 160, y2: 80, style: 'PHASE' },
+      // w2 meets w1 at (160, 80) and has junction at (160, 140)
+      { id: 'w2', x1: 160, y1: 80, x2: 160, y2: 140, style: 'PHASE' },
+    ];
+    const junctions: JunctionNode[] = [{ id: 'j1', x: 160, y: 140 }];
+
+    // Single wire w1 returns both connected endpoints
+    expect(
+      getSelectedWiresEndpoints({ wires }, ['w1'])
+    ).toEqual([
+      { wireId: 'w1', x: 100, y: 80, style: 'PHASE' },
+      { wireId: 'w1', x: 160, y: 80, style: 'PHASE' },
+    ]);
+
+    // Both w1 and w2 selected: shared vertex (160, 80) is deduplicated
+    expect(
+      getSelectedWiresEndpoints({ wires }, ['w1', 'w2'])
+    ).toEqual([
+      { wireId: 'w1', x: 100, y: 80, style: 'PHASE' },
+      { wireId: 'w1', x: 160, y: 80, style: 'PHASE' },
+      { wireId: 'w2', x: 160, y: 140, style: 'PHASE' },
+    ]);
+
+    // With explicit wireId, backtrack trim works even from connected corner/junction/pin
+    const sheet = { components: [comp], wires, junctions };
+    // Without wireId, connected L-corner returns null
+    expect(findBacktrackTrimPlan(sheet, { x: 160, y: 80 }, { x: 120, y: 80 })).toBeNull();
+    // With wireId, shortening w1 from the L-corner succeeds
+    const fromCorner = findBacktrackTrimPlan(sheet, { x: 160, y: 80 }, { x: 120, y: 80 }, 'w1');
+    expect(fromCorner?.wireId).toBe('w1');
+    expect(fromCorner?.remainingWire).toEqual({ x1: 100, y1: 80, x2: 120, y2: 80 });
+    // With wireId, shortening w2 from the junction succeeds
+    const fromJunction = findBacktrackTrimPlan(sheet, { x: 160, y: 140 }, { x: 160, y: 110 }, 'w2');
+    expect(fromJunction?.wireId).toBe('w2');
+    expect(fromJunction?.remainingWire).toEqual({ x1: 160, y1: 80, x2: 160, y2: 110 });
   });
 });

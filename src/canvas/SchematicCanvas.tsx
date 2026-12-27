@@ -33,7 +33,7 @@ import {
 } from './geometry';
 import {
   findBacktrackTrimPlan,
-  getSelectedWiresLooseEndpoints,
+  getSelectedWiresEndpoints,
   routeBus3F,
   routeOrthogonalL,
   selectConnectedWireChain,
@@ -88,6 +88,7 @@ export function SchematicCanvas() {
   const [isElasticDragging, setIsElasticDragging] = useState(false);
   const [wireStart, setWireStart] = useState<GridPoint | null>(null);
   const [extendingWireId, setExtendingWireId] = useState<string | null>(null);
+  const [extendingFromHandle, setExtendingFromHandle] = useState(false);
   const [snappedPin, setSnappedPin] = useState<WorldPin | null>(null);
   const [snappedWire, setSnappedWire] = useState<WireSnapTarget | null>(null);
   const [marquee, setMarquee] = useState<MarqueePreview | null>(null);
@@ -112,6 +113,7 @@ export function SchematicCanvas() {
   const dashedStroke = useUiStore((s) => s.dashedStroke);
   const showCrossReferences = useUiStore((s) => s.showCrossReferences);
   const selectedIds = useUiStore((s) => s.selectedIds);
+  const selectedFromWireChain = useUiStore((s) => s.selectedFromWireChain);
   const simMode = useSimulationStore((s) => s.mode);
   const simSnapshot = useSimulationStore((s) => s.snapshot);
   const simActive = simMode !== 'stopped';
@@ -131,6 +133,7 @@ export function SchematicCanvas() {
     if (activeTool.kind !== 'wire') {
       setWireStart(null);
       setExtendingWireId(null);
+      setExtendingFromHandle(false);
     }
     if (activeTool.kind !== 'wire' && activeTool.kind !== 'junction') {
       setSnappedPin(null);
@@ -142,12 +145,13 @@ export function SchematicCanvas() {
     if (
       isReadOnly ||
       !sheet ||
+      selectedFromWireChain ||
       (activeTool.kind !== 'pan' && activeTool.kind !== 'select')
     ) {
       return [];
     }
-    return getSelectedWiresLooseEndpoints(sheet, selectedIds);
-  }, [activeTool.kind, isReadOnly, selectedIds, sheet]);
+    return getSelectedWiresEndpoints(sheet, selectedIds);
+  }, [activeTool.kind, isReadOnly, selectedFromWireChain, selectedIds, sheet]);
 
   const trimPlan = useMemo(() => {
     if (
@@ -159,15 +163,25 @@ export function SchematicCanvas() {
     ) {
       return null;
     }
-    return findBacktrackTrimPlan(sheet, wireStart, cursorGrid);
-  }, [activeTool, cursorGrid, isReadOnly, sheet, wireStart]);
+    return findBacktrackTrimPlan(
+      sheet,
+      wireStart,
+      cursorGrid,
+      extendingWireId ?? undefined
+    );
+  }, [activeTool, cursorGrid, extendingWireId, isReadOnly, sheet, wireStart]);
 
   const finishWireExtension = useCallback(() => {
     setWireStart(null);
     setExtendingWireId(null);
+    setExtendingFromHandle(false);
     setSnappedPin(null);
     setSnappedWire(null);
-    useUiStore.getState().setActiveTool({ kind: 'pan' });
+    const ui = useUiStore.getState();
+    ui.setActiveTool({ kind: 'pan' });
+    if (!ui.visibleBars.elements) {
+      ui.setActiveCategory(null);
+    }
   }, []);
 
   const handleExtendEndpoint = useCallback((endpoint: LooseWireEndpoint) => {
@@ -175,8 +189,10 @@ export function SchematicCanvas() {
     if (endpoint.style === 'CUSTOM' && endpoint.customColor) {
       ui.setActiveColor(endpoint.customColor);
     }
+    ui.setActiveCategory('wires');
     ui.setActiveTool({ kind: 'wire', style: endpoint.style });
     setExtendingWireId(endpoint.wireId);
+    setExtendingFromHandle(true);
     setWireStart({ x: endpoint.x, y: endpoint.y });
     setCursorGrid(endpoint.x, endpoint.y);
   }, [setCursorGrid]);
@@ -385,10 +401,11 @@ export function SchematicCanvas() {
     // Right-click cancels active wire chain or returns to Hand (pan) tool
     if (e.button === 2 && !isReadOnly) {
       e.preventDefault();
-      if (extendingWireId !== null) {
+      if (extendingFromHandle) {
         finishWireExtension();
       } else if (wireStart !== null) {
         setWireStart(null);
+        setExtendingWireId(null);
       } else if (activeTool.kind !== 'pan') {
         const ui = useUiStore.getState();
         ui.setActiveTool({ kind: 'pan' });
@@ -449,22 +466,29 @@ export function SchematicCanvas() {
       }
 
       if (snapped.x === wireStart.x && snapped.y === wireStart.y) {
-        if (extendingWireId !== null) {
+        if (extendingFromHandle) {
           finishWireExtension();
         } else {
           setWireStart(null);
+          setExtendingWireId(null);
         }
         return;
       }
 
       if (!ui.activeTool.bus3f) {
-        const activeTrim = findBacktrackTrimPlan(sheet, wireStart, snapped);
+        const activeTrim = findBacktrackTrimPlan(
+          sheet,
+          wireStart,
+          snapped,
+          extendingWireId ?? undefined
+        );
         if (activeTrim) {
           doc.trimWireFromEndpoint(activeTrim);
-          if (extendingWireId !== null) {
+          if (extendingFromHandle) {
             finishWireExtension();
           } else {
             setWireStart(null);
+            setExtendingWireId(null);
           }
           return;
         }
@@ -478,11 +502,14 @@ export function SchematicCanvas() {
         ui.activeTool.style === 'CUSTOM' ? ui.activeColor : undefined;
       doc.addWires(lines, ui.activeTool.style, customColor);
 
-      if (extendingWireId !== null) {
-        finishWireExtension();
-      } else if ((pin || wireSnap) && !ui.activeTool.bus3f) {
-        // Terminated on a pin or another wire: end current chain (keep wire tool active)
-        setWireStart(null);
+      setExtendingWireId(null);
+      if ((pin || wireSnap) && !ui.activeTool.bus3f) {
+        // Terminated on a pin or another wire
+        if (extendingFromHandle) {
+          finishWireExtension();
+        } else {
+          setWireStart(null);
+        }
       } else {
         setWireStart(snapped);
       }
@@ -870,9 +897,9 @@ export function SchematicCanvas() {
         const merged = Array.from(
           new Set([...useUiStore.getState().selectedIds, ...chainIds])
         );
-        useUiStore.getState().setSelectedIds(merged);
+        useUiStore.getState().setSelectedIds(merged, { fromWireChain: true });
       } else {
-        useUiStore.getState().setSelectedIds(chainIds);
+        useUiStore.getState().setSelectedIds(chainIds, { fromWireChain: true });
       }
       return;
     }
