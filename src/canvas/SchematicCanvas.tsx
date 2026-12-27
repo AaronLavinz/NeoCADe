@@ -863,10 +863,17 @@ export function SchematicCanvas() {
       useUiStore.getState().setEditingComponentId(hit.id);
       return;
     }
-    if (hit && hit.kind === 'wire') {
+    if (hit && (hit.kind === 'wire' || hit.kind === 'junction')) {
       e.stopPropagation();
       const chainIds = selectConnectedWireChain(sheet, hit.id);
-      useUiStore.getState().setSelectedIds(chainIds);
+      if (e.shiftKey) {
+        const merged = Array.from(
+          new Set([...useUiStore.getState().selectedIds, ...chainIds])
+        );
+        useUiStore.getState().setSelectedIds(merged);
+      } else {
+        useUiStore.getState().setSelectedIds(chainIds);
+      }
       return;
     }
     if (hit && hit.kind === 'annotation') {

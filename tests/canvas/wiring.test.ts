@@ -240,7 +240,7 @@ describe('Orthogonal wire routing and IEC 60617 junctions', () => {
     expect(undone.junctions).toHaveLength(1);
   });
 
-  it('selects connected degree-2 wire chains across bends and styles, stopping at T-junctions', () => {
+  it('selects full connected wire net including junctions and branches across T-junctions', () => {
     const wires: WireSegment[] = [
       { id: 'a1', x1: 100, y1: 100, x2: 160, y2: 100, style: 'PHASE' },
       { id: 'a2', x1: 160, y1: 100, x2: 160, y2: 160, style: 'NEUTRAL' },
@@ -248,11 +248,42 @@ describe('Orthogonal wire routing and IEC 60617 junctions', () => {
       // T-junction at (240, 160) splits into two branches
       { id: 'b1', x1: 240, y1: 160, x2: 240, y2: 220, style: 'PHASE' },
       { id: 'b2', x1: 240, y1: 160, x2: 300, y2: 160, style: 'PHASE' },
+      // Second junction on b2 interior at (280, 160) with a branch going down
+      { id: 'c1', x1: 280, y1: 160, x2: 280, y2: 220, style: 'PHASE' },
+      // Unrelated perpendicular crossing over a1 at (130, 100) without a junction
+      { id: 'cross', x1: 130, y1: 60, x2: 130, y2: 140, style: 'NEUTRAL' },
     ];
-    const junctions: JunctionNode[] = [{ id: 'j1', x: 240, y: 160 }];
+    const junctions: JunctionNode[] = [
+      { id: 'j1', x: 240, y: 160 },
+      { id: 'j2', x: 280, y: 160 },
+      // Unrelated junction elsewhere
+      { id: 'j_other', x: 400, y: 400 },
+    ];
     const sheet = { components: [], wires, junctions };
 
-    const chain = selectConnectedWireChain(sheet, 'a2').sort();
-    expect(chain).toEqual(['a1', 'a2', 'a3']);
+    const expected = ['a1', 'a2', 'a3', 'b1', 'b2', 'c1', 'j1', 'j2'];
+    expect(selectConnectedWireChain(sheet, 'a2').sort()).toEqual(expected);
+    // Starting from a junction directly selects the same full net
+    expect(selectConnectedWireChain(sheet, 'j1').sort()).toEqual(expected);
+    // The crossing wire without a junction stays isolated
+    expect(selectConnectedWireChain(sheet, 'cross')).toEqual(['cross']);
+  });
+
+  it('connects 4-way wire crossings only when an explicit JunctionNode is present', () => {
+    const wires: WireSegment[] = [
+      { id: 'h', x1: 100, y1: 100, x2: 200, y2: 100, style: 'PHASE' },
+      { id: 'v', x1: 150, y1: 50, x2: 150, y2: 150, style: 'PHASE' },
+    ];
+
+    // Without junction: isolated
+    expect(
+      selectConnectedWireChain({ components: [], wires, junctions: [] }, 'h')
+    ).toEqual(['h']);
+
+    // With junction at the crossing: both wires and the junction are selected
+    const junctions: JunctionNode[] = [{ id: 'j_cross', x: 150, y: 100 }];
+    expect(
+      selectConnectedWireChain({ components: [], wires, junctions }, 'h').sort()
+    ).toEqual(['h', 'j_cross', 'v']);
   });
 });

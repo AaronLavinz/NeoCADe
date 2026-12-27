@@ -748,79 +748,189 @@ export function findBacktrackTrimPlan(
 }
 
 /**
- * Select all wire segments connected to `startWireId` along degree-2 chains
- * (including L-bends of different axes and regardless of style/color), stopping
- * at component pins, T-junctions (JunctionNode or 3+ wire directions), or loose ends.
+ * Select the full connected net of wire segments and junction nodes reachable from
+ * `startId` (a wire ID or junction ID).
+ *
+ * Connectivity mirrors electrical topology (`extractTopology`):
+ * - Wires connect through shared endpoints (L-bends, collinear joins, multi-way nodes),
+ *   T-junctions (one wire's endpoint touching the interior of another wire), explicit
+ *   `JunctionNode`s (including 4-way crosses with a dot), and shared component pins.
+ * - Perpendicular crossings (`+`) without an explicit `JunctionNode`, wire endpoint, or
+ *   component pin at the intersection do NOT connect.
+ * - All `JunctionNode`s lying on any selected wire are included in the returned IDs.
  */
 export function selectConnectedWireChain(
   sheet: Pick<SheetDocument, 'components' | 'wires' | 'junctions'>,
-  startWireId: string
+  startId: string
 ): string[] {
   const wireById = new Map<string, WireSegment>();
-  const wiresByEndpoint = new Map<string, WireSegment[]>();
-
   for (const w of sheet.wires) {
     wireById.set(w.id, w);
-    const k1 = pointKey(w.x1, w.y1);
-    const k2 = pointKey(w.x2, w.y2);
-    const list1 = wiresByEndpoint.get(k1);
-    if (list1) {
-      list1.push(w);
+  }
+
+  const junctionById = new Map<string, JunctionNode>();
+  const pointToJunctions = new Map<string, string[]>();
+  for (const j of sheet.junctions) {
+    junctionById.set(j.id, j);
+    const key = pointKey(j.x, j.y);
+    const list = pointToJunctions.get(key);
+    if (list) {
+      list.push(j.id);
     } else {
-      wiresByEndpoint.set(k1, [w]);
-    }
-    if (k2 !== k1) {
-      const list2 = wiresByEndpoint.get(k2);
-      if (list2) {
-        list2.push(w);
-      } else {
-        wiresByEndpoint.set(k2, [w]);
-      }
+      pointToJunctions.set(key, [j.id]);
     }
   }
 
-  const startWire = wireById.get(startWireId);
-  if (!startWire) {
+  const startWire = wireById.get(startId);
+  const startJunction = startWire ? undefined : junctionById.get(startId);
+  if (!startWire && !startJunction) {
     return [];
   }
 
-  const pinKeys = collectPinCoordinateKeys(sheet.components);
-  const junctionKeys = new Set(sheet.junctions.map((j) => pointKey(j.x, j.y)));
+  // Collect all valid connection points: wire endpoints, explicit junctions, and component pins.
+  // Pure perpendicular crossings without any of these are excluded, preserving IEC 60617 isolation.
+  const connectionPointKeys = new Set<string>();
+  const pointsByY = new Map<number, GridPoint[]>();
+  const pointsByX = new Map<number, GridPoint[]>();
 
-  const isStopPoint = (pt: GridPoint): boolean => {
-    const key = pointKey(pt.x, pt.y);
-    if (pinKeys.has(key) || junctionKeys.has(key)) {
-      return true;
+  const registerPoint = (x: number, y: number): void => {
+    const key = pointKey(x, y);
+    if (connectionPointKeys.has(key)) {
+      return;
     }
-    return countWireDirectionsAtPoint(pt, sheet.wires) >= 3;
+    connectionPointKeys.add(key);
+    const pt: GridPoint = { x, y };
+
+    const row = pointsByY.get(y);
+    if (row) {
+      row.push(pt);
+    } else {
+      pointsByY.set(y, [pt]);
+    }
+
+    const col = pointsByX.get(x);
+    if (col) {
+      col.push(pt);
+    } else {
+      pointsByX.set(x, [pt]);
+    }
   };
 
-  const visited = new Set<string>([startWire.id]);
-  const queue: WireSegment[] = [startWire];
+  for (const w of sheet.wires) {
+    registerPoint(w.x1, w.y1);
+    registerPoint(w.x2, w.y2);
+  }
+  for (const j of sheet.junctions) {
+    registerPoint(j.x, j.y);
+  }
+  for (const comp of sheet.components) {
+    const spec = getComponentSpec(comp.type);
+    if (!spec) {
+      continue;
+    }
+    const pins = getComponentWorldPins(comp, spec.pins);
+    for (const pin of pins) {
+      registerPoint(pin.x, pin.y);
+    }
+  }
 
-  while (queue.length > 0) {
-    const current = queue.shift()!;
-    const endpoints: readonly GridPoint[] = [
-      { x: current.x1, y: current.y1 },
-      { x: current.x2, y: current.y2 },
-    ];
+  // Build bipartite incidence between wires and connection points.
+  const wireToPoints = new Map<string, string[]>();
+  const pointToWires = new Map<string, string[]>();
 
-    for (const ep of endpoints) {
-      if (isStopPoint(ep)) {
+  const linkWirePoint = (wireId: string, key: string): void => {
+    const wPts = wireToPoints.get(wireId);
+    if (wPts) {
+      wPts.push(key);
+    } else {
+      wireToPoints.set(wireId, [key]);
+    }
+    const pWires = pointToWires.get(key);
+    if (pWires) {
+      pWires.push(wireId);
+    } else {
+      pointToWires.set(key, [wireId]);
+    }
+  };
+
+  for (const w of sheet.wires) {
+    if (w.y1 === w.y2) {
+      const minX = Math.min(w.x1, w.x2);
+      const maxX = Math.max(w.x1, w.x2);
+      const candidates = pointsByY.get(w.y1);
+      if (!candidates) {
         continue;
       }
-      const neighbors = wiresByEndpoint.get(pointKey(ep.x, ep.y));
-      if (!neighbors) {
+      for (const pt of candidates) {
+        if (pt.x >= minX && pt.x <= maxX) {
+          linkWirePoint(w.id, pointKey(pt.x, pt.y));
+        }
+      }
+    } else if (w.x1 === w.x2) {
+      const minY = Math.min(w.y1, w.y2);
+      const maxY = Math.max(w.y1, w.y2);
+      const candidates = pointsByX.get(w.x1);
+      if (!candidates) {
         continue;
       }
-      for (const next of neighbors) {
-        if (!visited.has(next.id)) {
-          visited.add(next.id);
-          queue.push(next);
+      for (const pt of candidates) {
+        if (pt.y >= minY && pt.y <= maxY) {
+          linkWirePoint(w.id, pointKey(pt.x, pt.y));
         }
       }
     }
   }
 
-  return Array.from(visited);
+  // BFS over connected wires and junctions.
+  const selectedIds = new Set<string>();
+  const visitedWires = new Set<string>();
+  const visitedPoints = new Set<string>();
+  const wireQueue: string[] = [];
+
+  const visitPoint = (key: string): void => {
+    if (visitedPoints.has(key)) {
+      return;
+    }
+    visitedPoints.add(key);
+
+    const jIds = pointToJunctions.get(key);
+    if (jIds) {
+      for (const jId of jIds) {
+        selectedIds.add(jId);
+      }
+    }
+
+    const neighbors = pointToWires.get(key);
+    if (neighbors) {
+      for (const nextWireId of neighbors) {
+        if (!visitedWires.has(nextWireId)) {
+          visitedWires.add(nextWireId);
+          selectedIds.add(nextWireId);
+          wireQueue.push(nextWireId);
+        }
+      }
+    }
+  };
+
+  if (startWire) {
+    visitedWires.add(startWire.id);
+    selectedIds.add(startWire.id);
+    wireQueue.push(startWire.id);
+  } else if (startJunction) {
+    selectedIds.add(startJunction.id);
+    visitPoint(pointKey(startJunction.x, startJunction.y));
+  }
+
+  while (wireQueue.length > 0) {
+    const currentWireId = wireQueue.shift()!;
+    const pts = wireToPoints.get(currentWireId);
+    if (!pts) {
+      continue;
+    }
+    for (const ptKey of pts) {
+      visitPoint(ptKey);
+    }
+  }
+
+  return Array.from(selectedIds);
 }
