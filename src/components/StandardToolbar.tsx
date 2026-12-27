@@ -4,6 +4,7 @@ import { useDocumentStore } from '../store/documentStore';
 import { useSimulationStore } from '../store/simulationStore';
 import { useUiStore } from '../store/uiStore';
 import { ModeToggle } from './ModeToggle';
+import { GridModeIcon } from './GridModeIcon';
 import { ScrollableToolbarRow } from './ScrollableToolbarRow';
 import {
   copySelection,
@@ -180,21 +181,22 @@ export function StandardToolbar() {
         </svg>
       </ToolBtn>
       <ToolBtn
-        title={t('toolbar.toggleGrid')}
+        title={
+          !(sheet?.showGrid ?? true)
+            ? t('toolbar.gridNone')
+            : (sheet?.gridStyle ?? 'dots') === 'cross'
+              ? t('toolbar.gridCross')
+              : (sheet?.gridStyle ?? 'dots') === 'lines'
+                ? t('toolbar.gridLines')
+                : t('toolbar.gridDots')
+        }
         active={sheet?.showGrid ?? true}
         onClick={toggleGrid}
       >
-        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="currentColor">
-          <circle cx={3} cy={3} r={1.1} />
-          <circle cx={8} cy={3} r={1.1} />
-          <circle cx={13} cy={3} r={1.1} />
-          <circle cx={3} cy={8} r={1.1} />
-          <circle cx={8} cy={8} r={1.1} />
-          <circle cx={13} cy={8} r={1.1} />
-          <circle cx={3} cy={13} r={1.1} />
-          <circle cx={8} cy={13} r={1.1} />
-          <circle cx={13} cy={13} r={1.1} />
-        </svg>
+        <GridModeIcon
+          showGrid={sheet?.showGrid ?? true}
+          gridStyle={sheet?.gridStyle ?? 'dots'}
+        />
       </ToolBtn>
 
       <Divider />

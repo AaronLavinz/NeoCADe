@@ -1,10 +1,12 @@
 import { createElement, isValidElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import {
   getStrokeWeightConfig,
   scaleStroke,
   scaleSvgStrokeWidth,
 } from '../../src/canvas/strokeWeight';
+import { SheetFrame } from '../../src/canvas/SheetFrame';
 import { NeoCadeDocumentSchema } from '../../src/model/schema';
 import { useDocumentStore } from '../../src/store/documentStore';
 import { decodeCircuitFromHash, encodeCircuitToHash } from '../../src/io/urlCodec';
@@ -28,6 +30,14 @@ describe('Document-wide strokeWeight', () => {
     expect(extraThin.pinRadius).toBeLessThan(thin.pinRadius);
     expect(thin.pinRadius).toBeLessThan(normal.pinRadius);
     expect(thick.pinRadius).toBeGreaterThan(normal.pinRadius);
+
+    expect(extraThin.gridDotRadius).toBeLessThan(thin.gridDotRadius);
+    expect(thin.gridDotRadius).toBeLessThan(normal.gridDotRadius);
+    expect(thick.gridDotRadius).toBeGreaterThan(normal.gridDotRadius);
+
+    expect(extraThin.gridCrossArm).toBeLessThan(thin.gridCrossArm);
+    expect(thin.gridCrossArm).toBeLessThan(normal.gridCrossArm);
+    expect(thick.gridCrossArm).toBeGreaterThan(normal.gridCrossArm);
   });
 
   it('scales numeric SVG strokeWidth recursively while preserving <text> halos', () => {
@@ -130,5 +140,68 @@ describe('Document-wide strokeWeight', () => {
 
     useDocumentStore.getState().redo();
     expect(useDocumentStore.getState().document.strokeWeight).toBe('extra_thin');
+  });
+
+  it('scales SheetFrame grid dots, crosses, and lines according to document strokeWeight', () => {
+    const titleBlock = {
+      drawnBy: '',
+      checkedBy: '',
+      date: '',
+      checkedDate: '',
+      firm: '',
+      checkedFirm: '',
+      entity: 'NeoCADe',
+      title: 'Grid Test',
+      fileName: 'grid.ncad',
+      sheetNumber: '1 de 1',
+    };
+
+    const renderFrame = (
+      gridStyle: 'dots' | 'cross' | 'lines',
+      strokeWeight: 'extra_thin' | 'thin' | 'normal' | 'thick',
+      showGrid = true
+    ) =>
+      renderToStaticMarkup(
+        createElement(
+          'svg',
+          null,
+          createElement(SheetFrame, {
+            format: 'A4_LANDSCAPE',
+            showGrid,
+            gridStyle,
+            titleBlock,
+            readOnly: true,
+            onEditTitleBlock: () => undefined,
+            strokeWeight,
+          })
+        )
+      );
+
+    // Dots scale their radius across all 4 stroke weights
+    const dotsExtraThin = renderFrame('dots', 'extra_thin');
+    const dotsThick = renderFrame('dots', 'thick');
+    expect(dotsExtraThin).toContain(`r="${getStrokeWeightConfig('extra_thin').gridDotRadius}"`);
+    expect(dotsThick).toContain(`r="${getStrokeWeightConfig('thick').gridDotRadius}"`);
+
+    // Cross renders centered + arms scaled by strokeWeight
+    const crossNormal = renderFrame('cross', 'normal');
+    expect(crossNormal).toContain('neocade-grid-A4_LANDSCAPE-cross-normal');
+    expect(crossNormal).toContain('x1="3" y1="5" x2="7" y2="5"');
+    expect(crossNormal).toContain('x1="5" y1="3" x2="5" y2="7"');
+
+    // Lines renders full tile lines scaled by strokeWeight
+    const linesExtraThin = renderFrame('lines', 'extra_thin');
+    const linesThick = renderFrame('lines', 'thick');
+    expect(linesExtraThin).toContain('x1="0" y1="5" x2="10" y2="5"');
+    expect(linesExtraThin).toContain(
+      `stroke-width="${scaleStroke(0.55, getStrokeWeightConfig('extra_thin').strokeScale)}"`
+    );
+    expect(linesThick).toContain(
+      `stroke-width="${scaleStroke(0.55, getStrokeWeightConfig('thick').strokeScale)}"`
+    );
+
+    // Hidden grid omits the pattern completely
+    const hidden = renderFrame('dots', 'thin', false);
+    expect(hidden).not.toContain('neocade-grid');
   });
 });

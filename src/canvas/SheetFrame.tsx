@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import {
   GRID_STEP,
+  type GridStyle,
   type SheetFormat,
   type StrokeWeight,
   type TitleBlock,
@@ -12,6 +13,7 @@ import { useTranslation } from '../i18n/useTranslation';
 interface SheetFrameProps {
   readonly format: SheetFormat;
   readonly showGrid: boolean;
+  readonly gridStyle?: GridStyle;
   readonly titleBlock: TitleBlock;
   readonly readOnly: boolean;
   readonly onEditTitleBlock: () => void;
@@ -23,13 +25,14 @@ const FRAME_COLOR = '#52525B';
 export const SheetFrame = memo(function SheetFrame({
   format,
   showGrid,
+  gridStyle = 'dots',
   titleBlock,
   readOnly,
   onEditTitleBlock,
   strokeWeight = 'thin',
 }: SheetFrameProps) {
   const { t } = useTranslation();
-  const { strokeScale } = getStrokeWeightConfig(strokeWeight);
+  const { strokeScale, gridDotRadius, gridCrossArm } = getStrokeWeightConfig(strokeWeight);
   const sw = (base: number) => scaleStroke(base, strokeScale);
   const metrics = getSheetMetrics(format);
   const { width, height, margin, columns, rows } = metrics;
@@ -56,7 +59,8 @@ export const SheetFrame = memo(function SheetFrame({
   const rowSplitY = tbY + 49;
   const midY = tbY + tbH / 2;
 
-  const patternId = `neocade-grid-${format}`;
+  const patternId = `neocade-grid-${format}-${gridStyle}-${strokeWeight}`;
+  const gridHalf = GRID_STEP / 2;
 
   return (
     <g className="neocade-sheet-frame">
@@ -80,17 +84,49 @@ export const SheetFrame = memo(function SheetFrame({
         strokeWidth={sw(1.6)}
       />
 
-      {/* Interior dot grid */}
+      {/* Interior grid (dots, cross, or lines) scaled by document strokeWeight */}
       {showGrid && (
         <>
           <defs>
             <pattern
               id={patternId}
+              x={-gridHalf}
+              y={-gridHalf}
               width={GRID_STEP}
               height={GRID_STEP}
               patternUnits="userSpaceOnUse"
             >
-              <circle cx={0} cy={0} r={0.75} fill="#A1A1AA" fillOpacity={0.55} />
+              {gridStyle === 'dots' && (
+                <circle
+                  cx={gridHalf}
+                  cy={gridHalf}
+                  r={gridDotRadius}
+                  fill="#A1A1AA"
+                  fillOpacity={0.6}
+                />
+              )}
+              {gridStyle === 'cross' && (
+                <g stroke="#A1A1AA" strokeOpacity={0.55} strokeWidth={sw(0.6)}>
+                  <line
+                    x1={gridHalf - gridCrossArm}
+                    y1={gridHalf}
+                    x2={gridHalf + gridCrossArm}
+                    y2={gridHalf}
+                  />
+                  <line
+                    x1={gridHalf}
+                    y1={gridHalf - gridCrossArm}
+                    x2={gridHalf}
+                    y2={gridHalf + gridCrossArm}
+                  />
+                </g>
+              )}
+              {gridStyle === 'lines' && (
+                <g stroke="#A1A1AA" strokeOpacity={0.38} strokeWidth={sw(0.55)}>
+                  <line x1={0} y1={gridHalf} x2={GRID_STEP} y2={gridHalf} />
+                  <line x1={gridHalf} y1={0} x2={gridHalf} y2={GRID_STEP} />
+                </g>
+              )}
             </pattern>
           </defs>
           <rect

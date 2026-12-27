@@ -56,7 +56,10 @@ export function MenuBar() {
   const redo = useDocumentStore((s) => s.redo);
   const setSheetFormat = useDocumentStore((s) => s.setSheetFormat);
   const setStrokeWeight = useDocumentStore((s) => s.setStrokeWeight);
-  const toggleGrid = useDocumentStore((s) => s.toggleGrid);
+  const setShowGrid = useDocumentStore((s) => s.setShowGrid);
+  const setGridStyle = useDocumentStore((s) => s.setGridStyle);
+  const showGrid = sheet?.showGrid ?? true;
+  const gridStyle = sheet?.gridStyle ?? 'dots';
 
   const simMode = useSimulationStore((s) => s.mode);
   const simStart = useSimulationStore((s) => s.start);
@@ -159,7 +162,11 @@ export function MenuBar() {
       { kind: 'item', label: t('menuItems.zoomOut'), onClick: () => runAndClose(() => zoomByFactor(1 / 1.25)) },
       { kind: 'item', label: t('menuItems.zoomFit'), onClick: () => runAndClose(() => requestFitToSheet()) },
       { kind: 'separator' },
-      { kind: 'item', label: t('menuItems.toggleGrid'), checked: sheet?.showGrid ?? true, onClick: () => runAndClose(() => toggleGrid()) },
+      { kind: 'item', label: t('menuItems.gridDots'), shortcut: 'G', checked: showGrid && gridStyle === 'dots', onClick: () => runAndClose(() => setGridStyle('dots')) },
+      { kind: 'item', label: t('menuItems.gridCross'), checked: showGrid && gridStyle === 'cross', onClick: () => runAndClose(() => setGridStyle('cross')) },
+      { kind: 'item', label: t('menuItems.gridLines'), checked: showGrid && gridStyle === 'lines', onClick: () => runAndClose(() => setGridStyle('lines')) },
+      { kind: 'item', label: t('menuItems.gridNone'), checked: !showGrid, onClick: () => runAndClose(() => setShowGrid(false)) },
+      { kind: 'separator' },
       { kind: 'item', label: t('menuItems.toggleCrossRefs'), checked: showCrossReferences, onClick: () => runAndClose(() => toggleCrossReferences()) },
       { kind: 'separator' },
       { kind: 'item', label: t('menuItems.strokeWeightExtraThin'), checked: strokeWeight === 'extra_thin', onClick: () => runAndClose(() => setStrokeWeight('extra_thin')) },

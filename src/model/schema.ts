@@ -30,6 +30,12 @@ export const StrokeWeightSchema = z.enum([
   'thick',
 ]);
 
+export const GridStyleSchema = z.enum([
+  'dots',
+  'cross',
+  'lines',
+]);
+
 export const WireStyleSchema = z.enum([
   'PHASE',
   'NEUTRAL',
@@ -130,6 +136,7 @@ export const SheetSchema = z.object({
   name: z.string().max(80).default('Hoja 1'),
   sheetFormat: SheetFormatSchema.default('A4_LANDSCAPE'),
   showGrid: z.boolean().default(true),
+  gridStyle: GridStyleSchema.optional(),
   titleBlock: TitleBlockSchema,
   components: z.array(ComponentInstanceSchema),
   wires: z.array(WireSegmentSchema),
@@ -163,6 +170,7 @@ export type Potential = z.infer<typeof PotentialSchema>;
 export type Rotation = z.infer<typeof RotationSchema>;
 export type SheetFormat = z.infer<typeof SheetFormatSchema>;
 export type StrokeWeight = z.infer<typeof StrokeWeightSchema>;
+export type GridStyle = z.infer<typeof GridStyleSchema>;
 export type WireStyle = z.infer<typeof WireStyleSchema>;
 export type TitleBlock = z.infer<typeof TitleBlockSchema>;
 export type ComponentInstance = z.infer<typeof ComponentInstanceSchema>;

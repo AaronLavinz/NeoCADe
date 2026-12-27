@@ -104,7 +104,7 @@ describe('ISO 7200 / ISO 5457 Fixed Title Block & CADe_SIMU Fields', () => {
 
       // Dot grid covers the full inner frame (leaving bottom-left usable in A4_LANDSCAPE and A3_LANDSCAPE)
       expect(svgMarkup).toContain(
-        `width="${innerW}" height="${innerH}" fill="url(#neocade-grid-${format})"`
+        `width="${innerW}" height="${innerH}" fill="url(#neocade-grid-${format}-dots-thin)"`
       );
 
       // All Drawn & Checked fields are rendered

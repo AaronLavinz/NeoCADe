@@ -441,4 +441,42 @@ describe('Phase 3 document editing, transactional undo/redo, and smart clipboard
     expect(useDocumentStore.getState().getActiveSheet().showGrid).toBe(true);
     expect(useDocumentStore.getState().past.length).toBe(0);
   });
+
+  it('cycles grid styles (dots -> cross -> lines -> none -> dots) with toggleGrid without polluting Undo/Redo', () => {
+    const store = useDocumentStore.getState();
+    expect(store.getActiveSheet().showGrid).toBe(true);
+    expect(store.getActiveSheet().gridStyle ?? 'dots').toBe('dots');
+
+    // dots -> cross
+    store.toggleGrid();
+    expect(useDocumentStore.getState().getActiveSheet().showGrid).toBe(true);
+    expect(useDocumentStore.getState().getActiveSheet().gridStyle).toBe('cross');
+
+    // cross -> lines
+    store.toggleGrid();
+    expect(useDocumentStore.getState().getActiveSheet().showGrid).toBe(true);
+    expect(useDocumentStore.getState().getActiveSheet().gridStyle).toBe('lines');
+
+    // lines -> none
+    store.toggleGrid();
+    expect(useDocumentStore.getState().getActiveSheet().showGrid).toBe(false);
+
+    // none -> dots
+    store.toggleGrid();
+    expect(useDocumentStore.getState().getActiveSheet().showGrid).toBe(true);
+    expect(useDocumentStore.getState().getActiveSheet().gridStyle).toBe('dots');
+
+    // setGridStyle activates grid and switches directly
+    store.setShowGrid(false);
+    store.setGridStyle('cross');
+    expect(useDocumentStore.getState().getActiveSheet().showGrid).toBe(true);
+    expect(useDocumentStore.getState().getActiveSheet().gridStyle).toBe('cross');
+
+    // Redundant setGridStyle is a no-op
+    const docBefore = useDocumentStore.getState().document;
+    store.setGridStyle('cross');
+    expect(useDocumentStore.getState().document).toBe(docBefore);
+
+    expect(useDocumentStore.getState().past.length).toBe(0);
+  });
 });
