@@ -8,6 +8,7 @@ import {
 import type { WireBendMode } from '../canvas/wiring';
 import type { CadConversionWarning } from '../io/cadesimuCodec';
 import type { Locale } from '../i18n';
+import type { SheetFormat } from '../model/schema';
 import type { ClipboardPayload, GridPoint, Rotation, WireStyle } from '../model/types';
 
 export type CategoryId =
@@ -76,9 +77,35 @@ export interface VisibleBarsState {
   readonly status: boolean;
 }
 
+export type ViewportMode = 'edit' | 'simulation';
+
+export interface ModeCameraContext {
+  readonly documentLoadNonce: number;
+  readonly sheetId: string;
+  readonly sheetFormat: SheetFormat;
+}
+
+export interface SavedModeCamera extends ModeCameraContext {
+  readonly camera: CameraState;
+}
+
+function matchesModeCameraContext(
+  saved: SavedModeCamera | null,
+  context: ModeCameraContext
+): saved is SavedModeCamera {
+  return (
+    saved !== null &&
+    saved.documentLoadNonce === context.documentLoadNonce &&
+    saved.sheetId === context.sheetId &&
+    saved.sheetFormat === context.sheetFormat
+  );
+}
+
 interface UiStoreState {
   locale: Locale;
   camera: CameraState;
+  savedEditCamera: SavedModeCamera | null;
+  savedSimulationCamera: SavedModeCamera | null;
   viewportSize: { width: number; height: number };
   cursorGrid: { x: number; y: number };
   activeCategory: CategoryId | null;
@@ -115,6 +142,12 @@ interface UiStoreState {
 
   setLocale: (locale: Locale) => void;
   setCamera: (camera: CameraState) => void;
+  transitionModeCamera: (
+    nextMode: ViewportMode,
+    context: ModeCameraContext,
+    options?: { readonly saveCurrent?: boolean }
+  ) => boolean;
+  clearSavedModeCameras: () => void;
   setViewportSize: (width: number, height: number) => void;
   zoomAt: (screenX: number, screenY: number, nextZoom: number) => void;
   zoomByFactor: (factor: number) => void;
@@ -166,6 +199,8 @@ interface UiStoreState {
 export const useUiStore = create<UiStoreState>((set, get) => ({
   locale: 'es',
   camera: { panX: 32, panY: 24, zoom: 1 },
+  savedEditCamera: null,
+  savedSimulationCamera: null,
   viewportSize: { width: 1000, height: 680 },
   cursorGrid: { x: 0, y: 0 },
   activeCategory: null,
@@ -206,6 +241,51 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   setLocale: (locale) => set({ locale }),
 
   setCamera: (camera) => set({ camera }),
+
+  transitionModeCamera: (nextMode, context, options) => {
+    const saveCurrent = options?.saveCurrent !== false;
+    const { camera, savedEditCamera, savedSimulationCamera } = get();
+    const currentSnapshot: SavedModeCamera | null = saveCurrent
+      ? { camera: { ...camera }, ...context }
+      : null;
+
+    if (nextMode === 'simulation') {
+      const target = matchesModeCameraContext(savedSimulationCamera, context)
+        ? savedSimulationCamera
+        : null;
+      set(
+        target
+          ? {
+              savedEditCamera: currentSnapshot,
+              camera: { ...target.camera },
+            }
+          : {
+              savedEditCamera: currentSnapshot,
+              savedSimulationCamera: null,
+            }
+      );
+      return target !== null;
+    }
+
+    const target = matchesModeCameraContext(savedEditCamera, context)
+      ? savedEditCamera
+      : null;
+    set(
+      target
+        ? {
+            savedSimulationCamera: currentSnapshot,
+            camera: { ...target.camera },
+          }
+        : {
+            savedSimulationCamera: currentSnapshot,
+            savedEditCamera: null,
+          }
+    );
+    return target !== null;
+  },
+
+  clearSavedModeCameras: () =>
+    set({ savedEditCamera: null, savedSimulationCamera: null }),
 
   setViewportSize: (width, height) => set({ viewportSize: { width, height } }),
 

@@ -4,6 +4,7 @@ import {
   type ClipboardPayload,
   type ComponentInstance,
   type GraphicAnnotation,
+  type GridStyle,
   type NeoCadeDocument,
   type Rotation,
   type SheetDocument,
@@ -185,6 +186,7 @@ export interface LoadDocumentOptions {
 interface DocumentStoreState {
   document: NeoCadeDocument;
   savedDocumentRef: NeoCadeDocument | null;
+  documentLoadNonce: number;
   isDirty: boolean;
   activeSheetIndex: number;
   past: readonly NeoCadeDocument[];
@@ -200,6 +202,7 @@ interface DocumentStoreState {
   setStrokeWeight: (strokeWeight: StrokeWeight) => void;
   toggleGrid: () => void;
   setShowGrid: (showGrid: boolean) => void;
+  setGridStyle: (gridStyle: GridStyle) => void;
   updateTitleBlock: (patch: Partial<TitleBlock>) => void;
 
   // Transactional Undo/Redo API
@@ -285,6 +288,7 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => {
   return {
     document: initialDocument,
     savedDocumentRef: initialDocument,
+    documentLoadNonce: 0,
     isDirty: false,
     activeSheetIndex: 0,
     past: [],
@@ -298,15 +302,16 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => {
 
     newDocument: () => {
       const freshDoc = createEmptyDocument();
-      set({
+      set((state) => ({
         document: freshDoc,
         savedDocumentRef: freshDoc,
+        documentLoadNonce: state.documentLoadNonce + 1,
         isDirty: false,
         activeSheetIndex: 0,
         past: [],
         future: [],
         draftSnapshot: null,
-      });
+      }));
     },
 
     loadDocument: (raw: unknown, options?: LoadDocumentOptions) => {
@@ -315,15 +320,16 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => {
         return false;
       }
       const dirty = options?.markDirty === true;
-      set({
+      set((state) => ({
         document: parsed.data,
         savedDocumentRef: dirty ? null : parsed.data,
+        documentLoadNonce: state.documentLoadNonce + 1,
         isDirty: dirty,
         activeSheetIndex: 0,
         past: [],
         future: [],
         draftSnapshot: null,
-      });
+      }));
       return true;
     },
 
@@ -393,7 +399,19 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => {
         document: mapActiveSheet(
           state.document,
           state.activeSheetIndex,
-          (sheet) => ({ ...sheet, showGrid: !sheet.showGrid }),
+          (sheet) => {
+            if (!sheet.showGrid) {
+              return { ...sheet, showGrid: true, gridStyle: 'dots' };
+            }
+            const current: GridStyle = sheet.gridStyle ?? 'dots';
+            if (current === 'dots') {
+              return { ...sheet, showGrid: true, gridStyle: 'cross' };
+            }
+            if (current === 'cross') {
+              return { ...sheet, showGrid: true, gridStyle: 'lines' };
+            }
+            return { ...sheet, showGrid: false };
+          },
           false
         ),
       }));
@@ -410,6 +428,26 @@ export const useDocumentStore = create<DocumentStoreState>((set, get) => {
             state.document,
             state.activeSheetIndex,
             (sheet) => ({ ...sheet, showGrid }),
+            false
+          ),
+        };
+      });
+    },
+
+    setGridStyle: (gridStyle: GridStyle) => {
+      set((state) => {
+        const currentSheet = state.document.sheets[state.activeSheetIndex];
+        if (
+          !currentSheet ||
+          (currentSheet.showGrid && (currentSheet.gridStyle ?? 'dots') === gridStyle)
+        ) {
+          return state;
+        }
+        return {
+          document: mapActiveSheet(
+            state.document,
+            state.activeSheetIndex,
+            (sheet) => ({ ...sheet, showGrid: true, gridStyle }),
             false
           ),
         };

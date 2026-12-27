@@ -57,6 +57,7 @@ import { GRID_STEP } from './model/types';
 export function App() {
   const visibleBars = useUiStore((s) => s.visibleBars);
   const simActive = useSimulationStore((s) => s.mode !== 'stopped');
+  const documentLoadNonce = useDocumentStore((s) => s.documentLoadNonce);
   const documentTitle = useDocumentStore((s) => s.document.metadata.title);
   const isDirty = useDocumentStore((s) => s.isDirty);
   const autosaveReadyRef = useRef(false);
@@ -66,27 +67,49 @@ export function App() {
     document.title = `${isDirty ? '* ' : ''}${cleanTitle} — NeoCADe`;
   }, [documentTitle, isDirty]);
   const prevSimActiveRef = useRef(simActive);
-  const savedEditCameraRef = useRef<{
-    camera: { readonly panX: number; readonly panY: number; readonly zoom: number };
-    docRef: ReturnType<typeof useDocumentStore.getState>['document'];
-  } | null>(null);
+  const prevDocNonceRef = useRef(documentLoadNonce);
+  const autoFitPendingRef = useRef(false);
   const savedEditShowGridRef = useRef<{
     readonly docId: string;
     readonly sheetId: string;
   } | null>(null);
 
-  // On entering Simulation: disable grid (remembering if it was active), save Edit camera, and auto-fit to expanded viewport.
-  // On returning to Edit: restore grid if it was enabled before Simulation, and restore previous Edit camera (or fit if opened directly in Simulation / document changed).
+  // Preserve independent Edit and Simulation viewports per loaded document/sheet:
+  // - On first entry to Simulation (or after opening a shared link/new doc), auto-fit to the expanded viewport.
+  // - On subsequent toggles between Edit and Simulation, restore each mode's last zoom & pan.
+  // - Also temporarily hide the grid in Simulation and restore it on return to Edit.
   useEffect(() => {
-    if (prevSimActiveRef.current === simActive) {
+    const simChanged = prevSimActiveRef.current !== simActive;
+    const docChanged = prevDocNonceRef.current !== documentLoadNonce;
+    prevSimActiveRef.current = simActive;
+    prevDocNonceRef.current = documentLoadNonce;
+
+    if (!simChanged) {
+      if (docChanged) {
+        autoFitPendingRef.current = false;
+        useUiStore.getState().clearSavedModeCameras();
+      }
       return undefined;
     }
-    prevSimActiveRef.current = simActive;
+
+    const ui = useUiStore.getState();
+    const docStore = useDocumentStore.getState();
+    const activeSheet = docStore.getActiveSheet();
+    const cameraContext = {
+      documentLoadNonce,
+      sheetId: activeSheet.id,
+      sheetFormat: activeSheet.sheetFormat,
+    };
+
+    const hadPendingAutoFit = autoFitPendingRef.current;
+    autoFitPendingRef.current = false;
+    const canSavePreviousCamera = !docChanged && !hadPendingAutoFit;
+
+    if (docChanged) {
+      ui.clearSavedModeCameras();
+    }
 
     if (simActive) {
-      const ui = useUiStore.getState();
-      const docStore = useDocumentStore.getState();
-      const activeSheet = docStore.getActiveSheet();
       if (activeSheet.showGrid) {
         savedEditShowGridRef.current = {
           docId: docStore.document.metadata.id,
@@ -97,50 +120,47 @@ export function App() {
         savedEditShowGridRef.current = null;
       }
 
-      const doc = useDocumentStore.getState().document;
-      if (autosaveReadyRef.current) {
-        savedEditCameraRef.current = {
-          camera: { ...ui.camera },
-          docRef: doc,
-        };
+      const restored = ui.transitionModeCamera('simulation', cameraContext, {
+        saveCurrent: canSavePreviousCamera && autosaveReadyRef.current,
+      });
+      if (restored) {
+        return undefined;
       }
+
+      autoFitPendingRef.current = true;
       const frameId = requestAnimationFrame(() => {
+        autoFitPendingRef.current = false;
         useUiStore.getState().requestFitToSheet();
       });
       return () => cancelAnimationFrame(frameId);
     }
 
-    const saved = savedEditCameraRef.current;
-    savedEditCameraRef.current = null;
     const savedGrid = savedEditShowGridRef.current;
     savedEditShowGridRef.current = null;
 
-    const docStore = useDocumentStore.getState();
-    const currentDoc = docStore.document;
-    const currentSheet = docStore.getActiveSheet();
-
-    const restoredCamera = Boolean(saved && saved.docRef === currentDoc);
-    if (restoredCamera && saved) {
-      useUiStore.getState().setCamera(saved.camera);
-    }
+    const restored = ui.transitionModeCamera('edit', cameraContext, {
+      saveCurrent: canSavePreviousCamera,
+    });
 
     if (
       savedGrid &&
-      savedGrid.docId === currentDoc.metadata.id &&
-      savedGrid.sheetId === currentSheet.id
+      savedGrid.docId === docStore.document.metadata.id &&
+      savedGrid.sheetId === activeSheet.id
     ) {
       docStore.setShowGrid(true);
     }
 
-    if (restoredCamera) {
+    if (restored) {
       return undefined;
     }
 
+    autoFitPendingRef.current = true;
     const frameId = requestAnimationFrame(() => {
+      autoFitPendingRef.current = false;
       useUiStore.getState().requestFitToSheet();
     });
     return () => cancelAnimationFrame(frameId);
-  }, [simActive]);
+  }, [simActive, documentLoadNonce]);
 
   // Initial document bootstrap: OS launchQueue (files & shortcuts) > URL #circuit=... > PWA shortcut > session-isolated autosave recovery
   useEffect(() => {
