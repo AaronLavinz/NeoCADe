@@ -137,6 +137,7 @@ export function SimulationToolbar() {
       <SimBtn
         title={t('toolbar.simReset')}
         paused={isPaused}
+        variant={isPaused ? 'resume' : 'pause'}
         onClick={reset}
       >
         <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={1.5}>
