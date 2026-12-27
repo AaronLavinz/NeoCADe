@@ -51,10 +51,12 @@
 | **Internacionalización (i18n)** | **Diccionarios JSON locales (`src/i18n/`)** | Español por defecto con estructura ligera preparada para `ES`/`EN` desde Fase 2, 100 % offline y sin librerías pesadas. |
 | **Testing** | **Vitest** | Ejecución ultrarrápida en Node sin navegador para el motor eléctrico/multi-dominio `src/engine/`, el codec `.cad` y los circuitos de integración. |
 
-### 2.2 Operación 100 % Offline (PWA)
+### 2.2 Operación 100 % Offline (PWA) y Despliegue Dual (`/` + `/app/`)
 
-- Integración mediante `vite-plugin-pwa` (Workbox `generateSW`, estrategia `CacheFirst` con precache completo de JS, CSS, iconos SVG y fuentes locales).
-- **Prohibición estricta de dependencias en runtime a CDNs externos** (Google Fonts remotas, scripts externos o telemetría): la aplicación debe abrirse y simular sin conexión a Internet en ordenadores de taller aislados.
+- **Despliegue estático en dos builds independientes (`vite.landing.config.ts` + `vite.config.ts`):**
+  - **Raíz (`/` → `dist/index.html`):** Landing page bilingüe (`ES`/`EN`, sincronizada con `localStorage` bajo `neocade.locale`), ligera y sin Service Worker, que presenta el proyecto y enlaza a `/app/`. Incluye desregistro automático de cualquier Service Worker heredado en el scope raíz `/`.
+  - **Aplicación (`/app/` → `dist/app/index.html`):** Editor y simulador completo con `vite-plugin-pwa` estrictamente acotado a `/app/` (`id`, `start_url`, `scope`, `file_handlers`, `shortcuts` y `navigateFallback: 'index.html'`). Workbox precachea únicamente los artefactos de `dist/app/` (estrategia `CacheFirst`, excluyendo `robots.txt` y `og-image.*`).
+- **Prohibición estricta de dependencias en runtime a CDNs externos** (Google Fonts remotas, scripts externos o telemetría): tanto la landing como la aplicación deben abrirse y funcionar sin conexión a Internet en ordenadores de taller aislados.
 
 ### 2.3 Preparación Nativa para Escritorio con Tauri v2 (Sin Electron)
 
