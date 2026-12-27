@@ -38,11 +38,20 @@ export function AboutModal() {
 
         <div className="space-y-3 p-4 text-xs text-zinc-700">
           <div className="flex justify-center py-1">
-            <img
-              src={fullLogoUrl}
-              alt={t('app.name')}
-              className="h-24 w-auto rounded-lg shadow-xs"
-            />
+            <a
+              href={import.meta.env.BASE_URL.replace(/app\/?$/, '') || '/'}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={t('menuItems.projectWebsite')}
+              aria-label={t('menuItems.projectWebsite')}
+              className="inline-block rounded-lg transition-transform hover:scale-[1.02] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
+            >
+              <img
+                src={fullLogoUrl}
+                alt={t('app.name')}
+                className="h-24 w-auto rounded-lg shadow-xs"
+              />
+            </a>
           </div>
 
           <p className="leading-relaxed">{t('modals.about.description')}</p>

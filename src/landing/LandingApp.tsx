@@ -7,6 +7,7 @@ import {
   type TranslationKey,
 } from '../i18n';
 import { HeroMockup } from './HeroMockup';
+import fullLogoUrl from '../assets/logo_completo.svg';
 
 const GITHUB_URL = 'https://github.com/AaronLavinz/NeoCADe';
 const GITHUB_ISSUES_URL = 'https://github.com/AaronLavinz/NeoCADe/issues/new';
@@ -123,7 +124,6 @@ export function LandingApp() {
   const [locale, setLocaleState] = useState<Locale>(() => loadInitialLocale());
 
   const appUrl = `${import.meta.env.BASE_URL}app/`;
-  const logoUrl = `${import.meta.env.BASE_URL}favicon.svg`;
 
   const t = (key: TranslationKey, params?: Readonly<Record<string, string | number>>) =>
     translate(locale, key, params);
@@ -145,24 +145,23 @@ export function LandingApp() {
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-900">
       {/* Top Navbar */}
-      <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <a href="#" className="flex items-center gap-2.5 font-bold tracking-tight text-zinc-900">
-            <img src={logoUrl} alt="NeoCADe" className="h-8 w-8" />
-            <span className="text-lg">NeoCADe</span>
+      <header className="sticky top-0 z-40 border-b-2 border-amber-600/80 bg-zinc-900 text-zinc-100 shadow-sm">
+        <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+          <a href="#" className="flex shrink-0 items-center transition-opacity hover:opacity-90" aria-label="NeoCADe">
+            <img src={fullLogoUrl} alt="NeoCADe" className="h-14 w-auto rounded-lg" />
           </a>
 
-          <nav className="hidden items-center gap-6 text-sm font-medium text-zinc-600 md:flex">
-            <a href="#features" className="transition-colors hover:text-zinc-950">
+          <nav className="hidden items-center gap-6 text-sm font-medium text-zinc-300 md:flex">
+            <a href="#features" className="transition-colors hover:text-white">
               {t('landing.nav.features')}
             </a>
-            <a href="#comparison" className="transition-colors hover:text-zinc-950">
+            <a href="#comparison" className="transition-colors hover:text-white">
               {t('landing.nav.comparison')}
             </a>
-            <a href="#faq" className="transition-colors hover:text-zinc-950">
+            <a href="#faq" className="transition-colors hover:text-white">
               {t('landing.nav.faq')}
             </a>
-            <a href="#open-source" className="transition-colors hover:text-zinc-950">
+            <a href="#open-source" className="transition-colors hover:text-white">
               {t('landing.nav.openSource')}
             </a>
           </nav>
@@ -172,7 +171,7 @@ export function LandingApp() {
               type="button"
               onClick={() => setLocale(locale === 'es' ? 'en' : 'es')}
               aria-label={t('landing.nav.languageLabel')}
-              className="inline-flex h-9 items-center rounded-lg border border-zinc-300 bg-white px-2.5 font-mono text-xs font-semibold text-zinc-700 transition-colors hover:border-zinc-400 hover:bg-zinc-100"
+              className="inline-flex h-9 items-center rounded-lg border border-zinc-700 bg-zinc-800/80 px-2.5 font-mono text-xs font-semibold text-zinc-200 transition-colors hover:border-zinc-500 hover:bg-zinc-800 hover:text-white"
             >
               {locale === 'es' ? 'ES / EN' : 'EN / ES'}
             </button>
@@ -181,14 +180,14 @@ export function LandingApp() {
               href={GITHUB_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden h-9 items-center rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:bg-zinc-100 sm:inline-flex"
+              className="hidden h-9 items-center rounded-lg border border-zinc-700 bg-zinc-800/80 px-3 text-sm font-medium text-zinc-200 transition-colors hover:border-zinc-500 hover:bg-zinc-800 hover:text-white sm:inline-flex"
             >
               {t('landing.nav.github')}
             </a>
 
             <a
               href={appUrl}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-zinc-900 px-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-zinc-800"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-amber-600 px-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-amber-500"
             >
               <span>{t('landing.nav.openApp')}</span>
               <span aria-hidden="true">→</span>
@@ -430,10 +429,9 @@ export function LandingApp() {
       <footer className="border-t border-zinc-200 bg-white py-8">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 text-sm text-zinc-600 sm:flex-row sm:items-center sm:px-6">
           <div className="flex items-center gap-3">
-            <img src={logoUrl} alt="NeoCADe" className="h-6 w-6" />
+            <img src={fullLogoUrl} alt="NeoCADe" className="h-9 w-auto rounded-md shadow-xs" />
             <div>
               <p className="font-semibold text-zinc-900">
-                NeoCADe{' '}
                 <span className="font-mono text-xs font-normal text-zinc-500">
                   {t('landing.footer.version', { version: __APP_VERSION__ })}
                 </span>
