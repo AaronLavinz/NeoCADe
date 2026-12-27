@@ -29,23 +29,23 @@ function motorVisualStyle(motor: MotorEvaluation | undefined, simTimeMs: number)
   if (motor.state === 'RUNNING_CW' || motor.state === 'RUNNING_CCW') {
     const dir = motor.state === 'RUNNING_CW' ? 1 : -1;
     const degPerMs =
-      motor.mode === 'STAR' || motor.mode === 'SPEED_1'
-        ? 0.18
-        : motor.mode === 'SPEED_2'
-          ? 0.44
-          : 0.32;
+      motor.mode === 'STAR'
+        ? 0.1
+        : motor.mode === 'DELTA'
+          ? 0.48
+          : motor.mode === 'SPEED_1'
+            ? 0.18
+            : motor.mode === 'SPEED_2'
+              ? 0.44
+              : 0.32;
     const angle = ((simTimeMs * degPerMs * dir) % 360 + 360) % 360;
     const modeTag =
-      motor.mode === 'STAR'
-        ? 'Y'
-        : motor.mode === 'DELTA'
-          ? 'Δ'
-          : motor.mode === 'SPEED_1'
-            ? 'V1'
-            : motor.mode === 'SPEED_2'
-              ? 'V2'
-              : null;
-    const isSlow = motor.mode === 'STAR' || motor.mode === 'SPEED_1';
+      motor.mode === 'SPEED_1'
+        ? 'V1'
+        : motor.mode === 'SPEED_2'
+          ? 'V2'
+          : null;
+    const isSlow = motor.mode === 'SPEED_1';
     return {
       fill: isSlow ? '#E0F2FE' : '#DCFCE7',
       ringStroke: isSlow ? '#0284C7' : '#15803D',
@@ -162,6 +162,14 @@ function render6TerminalMotor(
   woundRotor: boolean = false
 ): ReactNode {
   const vis = motorVisualStyle(motor, simTimeMs);
+  const isRunning = motor?.state === 'RUNNING_CW' || motor?.state === 'RUNNING_CCW';
+  const activeStarDeltaLabel =
+    isRunning && motor?.mode === 'STAR'
+      ? 'Y'
+      : isRunning && motor?.mode === 'DELTA'
+        ? 'Δ'
+        : null;
+  const displayedSubLabel = activeStarDeltaLabel ?? subLabel;
   return (
     <g stroke={stroke} strokeWidth={1.5} fill="none">
       <line x1={-20} y1={-30} x2={-12} y2={-14} />
@@ -202,14 +210,15 @@ function render6TerminalMotor(
       </text>
       <text
         x={0}
-        y={9.5}
+        y={activeStarDeltaLabel ? 11 : 9.5}
         textAnchor="middle"
-        fontSize={6.8}
-        fill={stroke}
+        fontSize={activeStarDeltaLabel ? 10 : 6.8}
+        fontWeight={activeStarDeltaLabel ? 700 : undefined}
+        fill={activeStarDeltaLabel ? vis.ringStroke : stroke}
         stroke="none"
         fontFamily="monospace"
       >
-        {subLabel}
+        {displayedSubLabel}
       </text>
     </g>
   );
