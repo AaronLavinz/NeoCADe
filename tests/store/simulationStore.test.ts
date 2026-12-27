@@ -231,4 +231,39 @@ describe('useSimulationStore live interactive integration', () => {
     loadExampleAction('direct-start');
     expect(useSimulationStore.getState().trackedTags).toEqual({});
   });
+
+  it('latches and unlatches momentary pushbuttons independently of pointer release', () => {
+    expect(loadExampleAction('direct-start', { startSimulation: true })).toBe(true);
+
+    const q1 = findIdByTag('-Q1');
+    const q2 = findIdByTag('-Q2');
+    const s1 = findIdByTag('-S1');
+    const km1Coil = findIdByTag('-KM1', 'coil_');
+
+    useSimulationStore.getState().dispatchAction({ type: 'TOGGLE_BREAKER', componentId: q1 });
+    useSimulationStore.getState().dispatchAction({ type: 'TOGGLE_BREAKER', componentId: q2 });
+
+    // Shift+click latches S1 pressed
+    useSimulationStore.getState().toggleLatchComponent(s1);
+    expect(useSimulationStore.getState().latchedComponentIds.has(s1)).toBe(true);
+    expect(useSimulationStore.getState().snapshot?.components.get(s1)?.actuated).toBe(true);
+    expect(useSimulationStore.getState().snapshot?.components.get(km1Coil)?.energized).toBe(true);
+
+    // Releasing momentary presses (e.g. window blur) keeps latched pushbuttons held
+    useSimulationStore.getState().releaseAllPressed();
+    expect(useSimulationStore.getState().latchedComponentIds.has(s1)).toBe(true);
+    expect(useSimulationStore.getState().snapshot?.components.get(s1)?.actuated).toBe(true);
+
+    // Clicking a latched button unlatches it
+    useSimulationStore.getState().unlatchComponent(s1);
+    expect(useSimulationStore.getState().latchedComponentIds.has(s1)).toBe(false);
+    expect(useSimulationStore.getState().snapshot?.components.get(s1)?.actuated).toBe(false);
+
+    // Re-latch and verify reset clears latchedComponentIds
+    useSimulationStore.getState().toggleLatchComponent(s1);
+    expect(useSimulationStore.getState().latchedComponentIds.has(s1)).toBe(true);
+    useSimulationStore.getState().reset();
+    expect(useSimulationStore.getState().latchedComponentIds.size).toBe(0);
+    expect(useSimulationStore.getState().snapshot?.components.get(s1)?.actuated).toBe(false);
+  });
 });

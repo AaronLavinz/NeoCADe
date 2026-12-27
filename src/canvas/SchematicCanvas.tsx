@@ -16,10 +16,8 @@ import { snapToGrid } from '../model/grid';
 import { GRID_STEP, type GridPoint, type WorldPin } from '../model/types';
 import { SheetFrame } from './SheetFrame';
 import { WireLayer } from './WireLayer';
-import { ComponentLayer, type FuseHoverHintPayload } from './ComponentLayer';
+import { ComponentLayer } from './ComponentLayer';
 import { AnnotationLayer } from './AnnotationLayer';
-import { useTranslation } from '../i18n/useTranslation';
-import type { TranslationKey } from '../i18n';
 import { getStrokeWeightConfig, scaleStroke } from './strokeWeight';
 import {
   WirePreviewRouter,
@@ -77,36 +75,7 @@ interface DrawSession {
   current: GridPoint;
 }
 
-interface FuseHoverCardState {
-  readonly left: number;
-  readonly top: number;
-  readonly alignLeft: boolean;
-  readonly tag: string;
-  readonly labelKey: TranslationKey;
-  readonly fusiblePoleCount: number;
-}
-
 export function SchematicCanvas() {
-  const { t } = useTranslation();
-  const [fuseHint, setFuseHint] = useState<FuseHoverCardState | null>(null);
-
-  const showHoverHint = useCallback((payload: FuseHoverHintPayload) => {
-    const rect = payload.element.getBoundingClientRect();
-    const estimatedWidth = 240;
-    const alignLeft = rect.right + 10 + estimatedWidth > window.innerWidth - 12;
-    setFuseHint({
-      left: alignLeft ? rect.left - 10 : rect.right + 10,
-      top: rect.top + rect.height / 2,
-      alignLeft,
-      tag: payload.tag,
-      labelKey: payload.labelKey,
-      fusiblePoleCount: payload.fusiblePoleCount,
-    });
-  }, []);
-
-  const hideHoverHint = useCallback(() => {
-    setFuseHint(null);
-  }, []);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const panSessionRef = useRef<PanSession | null>(null);
   const dragSessionRef = useRef<DragSession | null>(null);
@@ -1019,8 +988,6 @@ export function SchematicCanvas() {
               sheetFormat={sheet.sheetFormat}
               showCrossReferences={showCrossReferences}
               strokeWeight={documentStrokeWeight}
-              onHoverHintShow={showHoverHint}
-              onHoverHintHide={hideHoverHint}
             />
           </g>
           {!isReadOnly && drawPreview && (() => {
@@ -1099,46 +1066,6 @@ export function SchematicCanvas() {
           )}
         </g>
       </svg>
-      {fuseHint && (
-        <div
-          role="tooltip"
-          style={{
-            left: `${fuseHint.left}px`,
-            top: `${fuseHint.top}px`,
-            transform: fuseHint.alignLeft
-              ? 'translate(-100%, -50%)'
-              : 'translateY(-50%)',
-          }}
-          className="pointer-events-none fixed z-50 rounded-md border border-slate-200 bg-white/95 px-3.5 py-2.5 text-slate-800 shadow-lg backdrop-blur-sm"
-        >
-          <div className="text-[13px] leading-snug font-semibold text-slate-900">
-            {`${fuseHint.tag} (${t(fuseHint.labelKey)})`}
-          </div>
-          <ul className="mt-1 space-y-0.5 text-[12px] leading-snug text-slate-600">
-            {fuseHint.fusiblePoleCount > 1 ? (
-              <>
-                <li className="flex items-center gap-1.5 whitespace-nowrap">
-                  <span className="inline-block h-1 w-1 rounded-full bg-slate-400" />
-                  <span>{t('simBar.fuseHintClickPole')}</span>
-                </li>
-                <li className="flex items-center gap-1.5 whitespace-nowrap">
-                  <span className="inline-block h-1 w-1 rounded-full bg-slate-400" />
-                  <span>
-                    {t('simBar.fuseHintShiftAll', {
-                      poles: String(fuseHint.fusiblePoleCount),
-                    })}
-                  </span>
-                </li>
-              </>
-            ) : (
-              <li className="flex items-center gap-1.5 whitespace-nowrap">
-                <span className="inline-block h-1 w-1 rounded-full bg-slate-400" />
-                <span>{t('simBar.fuseHintClickSingle')}</span>
-              </li>
-            )}
-          </ul>
-        </div>
-      )}
     </div>
   );
 }

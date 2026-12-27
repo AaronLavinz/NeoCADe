@@ -132,7 +132,8 @@
     "clearTracksTitle": "Quitar todos los colores de rastreo de etiquetas",
     "fuseHintClickPole": "Clic: Fundir/reponer individual",
     "fuseHintShiftAll": "Shift + Clic: Fundir/reponer grupo ({poles}P)",
-    "fuseHintClickSingle": "Clic: Fundir/reponer"
+    "momentaryHintHold": "Mantener: Pulsar",
+    "momentaryHintShiftLatch": "Shift + Clic: Retener/soltar"
   },
   "categories": {
     "power": "Alimentación",

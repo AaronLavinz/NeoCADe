@@ -1,6 +1,5 @@
-import { memo, useEffect, useMemo, useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { memo, useMemo, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { getFusiblePoleIndices } from '../model/componentSpecs';
-import type { TranslationKey } from '../i18n';
 import type {
   ComponentInstance,
   ComponentSpec,
@@ -21,15 +20,6 @@ import {
 } from './crossReferences';
 import { getComponentBounds, getDefaultLabelOffset } from './geometry';
 import { getStrokeWeightConfig, scaleSvgStrokeWidth } from './strokeWeight';
-
-export const FUSE_HOVER_HINT_DELAY_MS = 500;
-
-export interface FuseHoverHintPayload {
-  readonly element: Element;
-  readonly tag: string;
-  readonly labelKey: TranslationKey;
-  readonly fusiblePoleCount: number;
-}
 
 function isInteractiveInSimulation(spec: ComponentSpec): boolean {
   const kind = spec.role.kind;
@@ -88,8 +78,6 @@ interface ComponentItemProps {
   readonly hoverPreview: boolean;
   readonly crossRefs?: readonly CrossReferenceEntry[];
   readonly strokeWeight: StrokeWeight;
-  readonly onHoverHintShow?: (payload: FuseHoverHintPayload) => void;
-  readonly onHoverHintHide?: () => void;
 }
 
 function resolveClickedFusePole(
@@ -141,50 +129,9 @@ const ComponentItem = memo(function ComponentItem({
   hoverPreview,
   crossRefs,
   strokeWeight,
-  onHoverHintShow,
-  onHoverHintHide,
 }: ComponentItemProps) {
   const symbolGroupRef = useRef<SVGGElement | null>(null);
-  const hoverTimerRef = useRef<number | null>(null);
-  const hintVisibleRef = useRef(false);
   const entry = getCatalogEntry(component.type);
-
-  const clearHoverHint = () => {
-    if (hoverTimerRef.current !== null) {
-      window.clearTimeout(hoverTimerRef.current);
-      hoverTimerRef.current = null;
-    }
-    if (hintVisibleRef.current) {
-      hintVisibleRef.current = false;
-      onHoverHintHide?.();
-    }
-  };
-
-  useEffect(() => {
-    return () => {
-      if (hoverTimerRef.current !== null) {
-        window.clearTimeout(hoverTimerRef.current);
-        hoverTimerRef.current = null;
-      }
-      if (hintVisibleRef.current) {
-        hintVisibleRef.current = false;
-        onHoverHintHide?.();
-      }
-    };
-  }, [onHoverHintHide]);
-
-  useEffect(() => {
-    if (!simActive) {
-      if (hoverTimerRef.current !== null) {
-        window.clearTimeout(hoverTimerRef.current);
-        hoverTimerRef.current = null;
-      }
-      if (hintVisibleRef.current) {
-        hintVisibleRef.current = false;
-        onHoverHintHide?.();
-      }
-    }
-  }, [simActive, onHoverHintHide]);
 
   if (!entry) {
     return null;
@@ -203,43 +150,8 @@ const ComponentItem = memo(function ComponentItem({
   const labelDy = component.labelOffset?.dy ?? defaultLabel.dy;
   const bounds = getComponentBounds(component);
   const interactive = simActive && isInteractiveInSimulation(entry.spec);
-  const isManualFuse =
-    entry.spec.role.kind === 'protection' && !entry.spec.role.manualSwitch;
-  const fusiblePoleCount = isManualFuse
-    ? getFusiblePoleIndices(entry.spec).length
-    : 0;
-  const showFuseHoverHint =
-    simActive && isManualFuse && onHoverHintShow !== undefined;
-
-  const handleSimPointerEnter = (e: ReactPointerEvent<SVGGElement>) => {
-    if (!showFuseHoverHint) {
-      return;
-    }
-    if (hoverTimerRef.current !== null) {
-      window.clearTimeout(hoverTimerRef.current);
-    }
-    const target = e.currentTarget;
-    hoverTimerRef.current = window.setTimeout(() => {
-      hoverTimerRef.current = null;
-      hintVisibleRef.current = true;
-      onHoverHintShow({
-        element: target,
-        tag: component.tag || entry.spec.defaultTag,
-        labelKey: entry.labelKey,
-        fusiblePoleCount,
-      });
-    }, FUSE_HOVER_HINT_DELAY_MS);
-  };
-
-  const handleSimPointerLeave = () => {
-    if (!isManualFuse) {
-      return;
-    }
-    clearHoverHint();
-  };
 
   const handleSimPointerDown = (e: ReactPointerEvent<SVGGElement>) => {
-    clearHoverHint();
     if (!interactive || e.button !== 0) {
       return;
     }
@@ -250,8 +162,14 @@ const ComponentItem = memo(function ComponentItem({
 
     if (role.kind === 'manual_switch') {
       if (role.momentary) {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        simStore.pressComponent(component.id);
+        if (e.shiftKey) {
+          simStore.toggleLatchComponent(component.id);
+        } else if (simStore.latchedComponentIds.has(component.id)) {
+          simStore.unlatchComponent(component.id);
+        } else {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          simStore.pressComponent(component.id);
+        }
       } else if (role.threePosition) {
         if (role.threePositionMode === 'all_active') {
           const currentPos = sim?.position3 ?? -1;
@@ -353,8 +271,6 @@ const ComponentItem = memo(function ComponentItem({
       onPointerDown={interactive ? handleSimPointerDown : undefined}
       onPointerUp={interactive ? handleSimPointerUp : undefined}
       onPointerCancel={interactive ? handleSimPointerUp : undefined}
-      onPointerEnter={showFuseHoverHint ? handleSimPointerEnter : undefined}
-      onPointerLeave={showFuseHoverHint ? handleSimPointerLeave : undefined}
       style={interactive ? { cursor: 'pointer' } : undefined}
     >
       {selected && !simActive && (
@@ -563,8 +479,6 @@ interface ComponentLayerProps {
   readonly sheetFormat?: SheetFormat;
   readonly showCrossReferences?: boolean;
   readonly strokeWeight?: StrokeWeight;
-  readonly onHoverHintShow?: (payload: FuseHoverHintPayload) => void;
-  readonly onHoverHintHide?: () => void;
 }
 
 export const ComponentLayer = memo(function ComponentLayer({
@@ -575,8 +489,6 @@ export const ComponentLayer = memo(function ComponentLayer({
   sheetFormat = 'A4_LANDSCAPE',
   showCrossReferences = false,
   strokeWeight = 'thin',
-  onHoverHintShow,
-  onHoverHintHide,
 }: ComponentLayerProps) {
   const selectedSet = new Set(selectedIds);
   const simTimeMs = simSnapshot?.timeMs ?? 0;
@@ -612,8 +524,6 @@ export const ComponentLayer = memo(function ComponentLayer({
             hoverPreview={hoverPreview}
             {...(crossRefs !== undefined ? { crossRefs } : {})}
             strokeWeight={strokeWeight}
-            {...(onHoverHintShow !== undefined ? { onHoverHintShow } : {})}
-            {...(onHoverHintHide !== undefined ? { onHoverHintHide } : {})}
           />
         );
       })}

@@ -53,6 +53,7 @@ interface SimulationStoreState {
   runtimeState: EngineRuntimeState | null;
   snapshot: SimulationStepResult | null;
   pressedComponentIds: ReadonlySet<string>;
+  latchedComponentIds: ReadonlySet<string>;
   lastDiagnostic: DiagnosticEvent | null;
   trackedTags: Readonly<Record<string, number>>;
   hoveredTag: string | null;
@@ -67,6 +68,8 @@ interface SimulationStoreState {
   advanceBy: (dtMs: number) => void;
   pressComponent: (componentId: string) => void;
   releaseComponent: (componentId: string) => void;
+  toggleLatchComponent: (componentId: string) => void;
+  unlatchComponent: (componentId: string) => void;
   releaseAllPressed: () => void;
   dispatchAction: (action: SimulationAction) => void;
   toggleTagTrack: (tag: string) => void;
@@ -75,6 +78,20 @@ interface SimulationStoreState {
 }
 
 export const useSimulationStore = create<SimulationStoreState>((set, get) => {
+  const getEffectivePressedIds = (state: SimulationStoreState): ReadonlySet<string> => {
+    if (state.latchedComponentIds.size === 0) {
+      return state.pressedComponentIds;
+    }
+    if (state.pressedComponentIds.size === 0) {
+      return state.latchedComponentIds;
+    }
+    const merged = new Set<string>(state.pressedComponentIds);
+    for (const id of state.latchedComponentIds) {
+      merged.add(id);
+    }
+    return merged;
+  };
+
   const runStep = (dtMs: number, actions?: readonly SimulationAction[]) => {
     const state = get();
     const sheet = useDocumentStore.getState().getActiveSheet();
@@ -82,7 +99,7 @@ export const useSimulationStore = create<SimulationStoreState>((set, get) => {
 
     const result = stepSimulation(sheet, baseState, {
       dtMs,
-      pressedComponentIds: state.pressedComponentIds,
+      pressedComponentIds: getEffectivePressedIds(state),
       ...(actions && actions.length > 0 ? { actions } : {}),
     });
 
@@ -138,6 +155,7 @@ export const useSimulationStore = create<SimulationStoreState>((set, get) => {
     runtimeState: null,
     snapshot: null,
     pressedComponentIds: new Set<string>(),
+    latchedComponentIds: new Set<string>(),
     lastDiagnostic: null,
     trackedTags: {},
     hoveredTag: null,
@@ -164,6 +182,7 @@ export const useSimulationStore = create<SimulationStoreState>((set, get) => {
             runtimeState: firstResult.state,
             snapshot: firstResult,
             pressedComponentIds: new Set<string>(),
+            latchedComponentIds: new Set<string>(),
             lastDiagnostic: latestDiag,
           });
           return;
@@ -173,6 +192,7 @@ export const useSimulationStore = create<SimulationStoreState>((set, get) => {
           runtimeState: firstResult.state,
           snapshot: firstResult,
           pressedComponentIds: new Set<string>(),
+          latchedComponentIds: new Set<string>(),
           lastDiagnostic: latestDiag,
         });
       } else {
@@ -208,6 +228,7 @@ export const useSimulationStore = create<SimulationStoreState>((set, get) => {
         runtimeState: null,
         snapshot: null,
         pressedComponentIds: new Set<string>(),
+        latchedComponentIds: new Set<string>(),
         lastDiagnostic: null,
         hoveredTag: null,
       });
@@ -231,6 +252,7 @@ export const useSimulationStore = create<SimulationStoreState>((set, get) => {
           runtimeState: firstResult.state,
           snapshot: firstResult,
           pressedComponentIds: new Set<string>(),
+          latchedComponentIds: new Set<string>(),
           lastDiagnostic: latestDiag,
         });
         return;
@@ -240,6 +262,7 @@ export const useSimulationStore = create<SimulationStoreState>((set, get) => {
         runtimeState: firstResult.state,
         snapshot: firstResult,
         pressedComponentIds: new Set<string>(),
+        latchedComponentIds: new Set<string>(),
         lastDiagnostic: latestDiag,
       });
       lastFrameTimeMs = null;
@@ -260,6 +283,7 @@ export const useSimulationStore = create<SimulationStoreState>((set, get) => {
           mode: 'paused',
           runtimeState: initial,
           pressedComponentIds: new Set<string>(),
+          latchedComponentIds: new Set<string>(),
           lastDiagnostic: null,
         });
         runStep(dtMs);
@@ -305,6 +329,38 @@ export const useSimulationStore = create<SimulationStoreState>((set, get) => {
       const nextPressed = new Set(current.pressedComponentIds);
       nextPressed.delete(componentId);
       set({ pressedComponentIds: nextPressed });
+      runStep(0);
+    },
+
+    toggleLatchComponent: (componentId: string) => {
+      const current = get();
+      if (current.mode === 'stopped') {
+        return;
+      }
+      const nextLatched = new Set(current.latchedComponentIds);
+      if (nextLatched.has(componentId)) {
+        nextLatched.delete(componentId);
+      } else {
+        nextLatched.add(componentId);
+      }
+      if (current.pressedComponentIds.has(componentId)) {
+        const nextPressed = new Set(current.pressedComponentIds);
+        nextPressed.delete(componentId);
+        set({ latchedComponentIds: nextLatched, pressedComponentIds: nextPressed });
+      } else {
+        set({ latchedComponentIds: nextLatched });
+      }
+      runStep(0);
+    },
+
+    unlatchComponent: (componentId: string) => {
+      const current = get();
+      if (current.mode === 'stopped' || !current.latchedComponentIds.has(componentId)) {
+        return;
+      }
+      const nextLatched = new Set(current.latchedComponentIds);
+      nextLatched.delete(componentId);
+      set({ latchedComponentIds: nextLatched });
       runStep(0);
     },
 

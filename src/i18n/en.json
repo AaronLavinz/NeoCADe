@@ -132,7 +132,8 @@
     "clearTracksTitle": "Remove all tag tracking colors",
     "fuseHintClickPole": "Click: Blow/reset individual",
     "fuseHintShiftAll": "Shift + Click: Blow/reset group ({poles}P)",
-    "fuseHintClickSingle": "Click: Blow/reset"
+    "momentaryHintHold": "Hold: Press",
+    "momentaryHintShiftLatch": "Shift + Click: Latch/release"
   },
   "categories": {
     "power": "Power Supply",
