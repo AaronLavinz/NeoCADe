@@ -7,47 +7,85 @@ import {
   type TranslationKey,
 } from '../i18n';
 import { HeroShowcase, type PreviewImagePayload } from './HeroShowcase';
-import editingWireHandlesImg from './assets/editing-wire-handles.webp';
-import simSingleFuseImg from './assets/sim-single-fuse.webp';
-import simMotorStarImg from './assets/sim-motor-star.webp';
-import simMotorDeltaImg from './assets/sim-motor-delta.webp';
-import simTrackersImg from './assets/sim-trackers.webp';
+import editingElasticGif from './assets/editing-elastic.gif';
+import editingDuplicateGif from './assets/editing-duplicate.gif';
+import editingWireResizeGif from './assets/editing-wire-resize.gif';
+import editingHistoryGif from './assets/editing-history.gif';
+import simSingleFuseGif from './assets/sim-single-fuse.gif';
+import simMotorStarGif from './assets/sim-motor-star.gif';
+import simMotorDeltaGif from './assets/sim-motor-delta.gif';
+import simTrackersGif from './assets/sim-trackers.gif';
 import fullLogoUrl from '../assets/logo_completo.svg';
 
 const GITHUB_URL = 'https://github.com/AaronLavinz/NeoCADe';
 const GITHUB_ISSUES_URL = 'https://github.com/AaronLavinz/NeoCADe/issues/new';
 
 interface EditingCard {
-  readonly id: 'elastic' | 'duplicate' | 'handles' | 'history';
+  readonly id: 'elastic' | 'duplicate' | 'resize' | 'history';
+  readonly gif: string;
+  readonly width: number;
+  readonly height: number;
+  readonly durationMs: number;
   readonly titleKey: TranslationKey;
   readonly descKey: TranslationKey;
   readonly shortcutKey: TranslationKey;
+  readonly figureBadgeKey: TranslationKey;
+  readonly figureAltKey: TranslationKey;
+  readonly figureCaptionKey: TranslationKey;
 }
 
 const EDITING_CARDS: readonly EditingCard[] = [
   {
     id: 'elastic',
+    gif: editingElasticGif,
+    width: 640,
+    height: 520,
+    durationMs: 8200,
     titleKey: 'landing.editing.elastic.title',
     descKey: 'landing.editing.elastic.desc',
     shortcutKey: 'landing.editing.elastic.shortcut',
+    figureBadgeKey: 'landing.editing.elastic.figureBadge',
+    figureAltKey: 'landing.editing.elastic.figureAlt',
+    figureCaptionKey: 'landing.editing.elastic.figureCaption',
   },
   {
     id: 'duplicate',
+    gif: editingDuplicateGif,
+    width: 640,
+    height: 520,
+    durationMs: 13200,
     titleKey: 'landing.editing.duplicate.title',
     descKey: 'landing.editing.duplicate.desc',
     shortcutKey: 'landing.editing.duplicate.shortcut',
+    figureBadgeKey: 'landing.editing.duplicate.figureBadge',
+    figureAltKey: 'landing.editing.duplicate.figureAlt',
+    figureCaptionKey: 'landing.editing.duplicate.figureCaption',
   },
   {
-    id: 'handles',
-    titleKey: 'landing.editing.handles.title',
-    descKey: 'landing.editing.handles.desc',
-    shortcutKey: 'landing.editing.handles.shortcut',
+    id: 'resize',
+    gif: editingWireResizeGif,
+    width: 640,
+    height: 520,
+    durationMs: 7000,
+    titleKey: 'landing.editing.resize.title',
+    descKey: 'landing.editing.resize.desc',
+    shortcutKey: 'landing.editing.resize.shortcut',
+    figureBadgeKey: 'landing.editing.resize.figureBadge',
+    figureAltKey: 'landing.editing.resize.figureAlt',
+    figureCaptionKey: 'landing.editing.resize.figureCaption',
   },
   {
     id: 'history',
+    gif: editingHistoryGif,
+    width: 640,
+    height: 520,
+    durationMs: 10800,
     titleKey: 'landing.editing.history.title',
     descKey: 'landing.editing.history.desc',
     shortcutKey: 'landing.editing.history.shortcut',
+    figureBadgeKey: 'landing.editing.history.figureBadge',
+    figureAltKey: 'landing.editing.history.figureAlt',
+    figureCaptionKey: 'landing.editing.history.figureCaption',
   },
 ];
 
@@ -140,7 +178,7 @@ function EditingIcon({ id }: { readonly id: EditingCard['id'] }) {
           <path d="M14 11v6M11 14h6" />
         </svg>
       );
-    case 'handles':
+    case 'resize':
       return (
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M8 12h8" />
@@ -208,6 +246,29 @@ function FeatureIcon({ id }: { readonly id: FeatureItem['id'] }) {
 export function LandingApp() {
   const [locale, setLocaleState] = useState<Locale>(() => loadInitialLocale());
   const [preview, setPreview] = useState<PreviewImagePayload | null>(null);
+  const [activeEditingId, setActiveEditingId] = useState<EditingCard['id']>('elastic');
+  const [editingCycleNonce, setEditingCycleNonce] = useState(0);
+
+  const activeEditingCard =
+    EDITING_CARDS.find((card) => card.id === activeEditingId) ?? EDITING_CARDS[0]!;
+
+  const selectEditingCard = (id: EditingCard['id']) => {
+    setActiveEditingId(id);
+    setEditingCycleNonce((n) => n + 1);
+  };
+
+  useEffect(() => {
+    if (preview) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const idx = EDITING_CARDS.findIndex((card) => card.id === activeEditingId);
+      const next = EDITING_CARDS[(idx + 1) % EDITING_CARDS.length] ?? EDITING_CARDS[0]!;
+      setActiveEditingId(next.id);
+      setEditingCycleNonce((n) => n + 1);
+    }, activeEditingCard.durationMs);
+    return () => window.clearTimeout(timer);
+  }, [activeEditingId, activeEditingCard.durationMs, editingCycleNonce, preview]);
 
   const appUrl = `${import.meta.env.BASE_URL}app/`;
 
@@ -378,57 +439,67 @@ export function LandingApp() {
 
             <div className="mt-12 grid items-center gap-10 lg:grid-cols-12">
               <div className="grid gap-5 sm:grid-cols-2 lg:col-span-7">
-                {EDITING_CARDS.map((card) => (
-                  <article
-                    key={card.id}
-                    className="flex flex-col rounded-2xl border border-zinc-200 bg-zinc-50/70 p-6 transition-colors hover:border-zinc-300 hover:bg-zinc-50"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-900 text-amber-400">
-                        <EditingIcon id={card.id} />
+                {EDITING_CARDS.map((card) => {
+                  const isActive = card.id === activeEditingCard.id;
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => selectEditingCard(card.id)}
+                      className={`flex cursor-pointer flex-col rounded-2xl border-2 p-6 text-left transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+                        isActive
+                          ? 'border-amber-500 bg-amber-50/50 shadow-sm ring-1 ring-amber-500/20'
+                          : 'border-zinc-200 bg-zinc-50/70 hover:border-zinc-300 hover:bg-zinc-50'
+                      }`}
+                    >
+                      <div className="flex w-full items-center justify-between gap-3">
+                        <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-900 text-amber-400">
+                          <EditingIcon id={card.id} />
+                        </div>
+                        <kbd className="landing-kbd">{t(card.shortcutKey)}</kbd>
                       </div>
-                      <kbd className="landing-kbd">{t(card.shortcutKey)}</kbd>
-                    </div>
-                    <h3 className="mt-4 text-lg font-semibold text-zinc-950">
-                      {t(card.titleKey)}
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-zinc-600">
-                      {t(card.descKey)}
-                    </p>
-                  </article>
-                ))}
+                      <h3 className="mt-4 text-lg font-semibold text-zinc-950">
+                        {t(card.titleKey)}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-zinc-600">
+                        {t(card.descKey)}
+                      </p>
+                    </button>
+                  );
+                })}
               </div>
 
               <figure className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-lg shadow-zinc-900/5 lg:col-span-5">
                 <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-4 py-2.5">
                   <span className="font-mono text-xs font-semibold text-zinc-700">
-                    {t('landing.editing.figureBadge')}
+                    {t(activeEditingCard.figureBadgeKey)}
                   </span>
-                  <span className="h-2 w-2 rounded-full bg-blue-500" aria-hidden="true" />
+                  <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
                 </div>
                 <button
                   type="button"
                   onClick={() =>
                     setPreview({
-                      src: editingWireHandlesImg,
-                      alt: t('landing.editing.figureAlt'),
-                      caption: t('landing.editing.figureCaption'),
+                      src: activeEditingCard.gif,
+                      alt: t(activeEditingCard.figureAltKey),
+                      caption: t(activeEditingCard.figureCaptionKey),
                     })
                   }
-                  className="block w-full cursor-zoom-in bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-inset"
+                  className="block aspect-[640/520] w-full cursor-zoom-in bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-inset"
                 >
                   <img
-                    src={editingWireHandlesImg}
-                    alt={t('landing.editing.figureAlt')}
-                    width={1200}
-                    height={1034}
-                    className="block h-auto w-full rounded-lg border border-zinc-100"
-                    loading="lazy"
+                    key={`${activeEditingCard.id}-${editingCycleNonce}`}
+                    src={activeEditingCard.gif}
+                    alt={t(activeEditingCard.figureAltKey)}
+                    width={activeEditingCard.width}
+                    height={activeEditingCard.height}
+                    className="block h-full w-full rounded-lg border border-zinc-100 object-contain"
                     decoding="async"
                   />
                 </button>
                 <figcaption className="border-t border-zinc-200 bg-zinc-50 px-4 py-3 text-xs leading-relaxed text-zinc-600">
-                  {t('landing.editing.figureCaption')}
+                  {t(activeEditingCard.figureCaptionKey)}
                 </figcaption>
               </figure>
             </div>
@@ -457,7 +528,7 @@ export function LandingApp() {
                   type="button"
                   onClick={() =>
                     setPreview({
-                      src: simSingleFuseImg,
+                      src: simSingleFuseGif,
                       alt: t('landing.simulation.fuse.alt'),
                       caption: t('landing.simulation.fuse.caption'),
                     })
@@ -465,10 +536,10 @@ export function LandingApp() {
                   className="flex h-72 w-full cursor-zoom-in items-center justify-center border-b border-zinc-200 bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-inset"
                 >
                   <img
-                    src={simSingleFuseImg}
+                    src={simSingleFuseGif}
                     alt={t('landing.simulation.fuse.alt')}
-                    width={1186}
-                    height={1335}
+                    width={580}
+                    height={560}
                     className="h-full w-auto rounded object-contain"
                     loading="lazy"
                     decoding="async"
@@ -494,7 +565,7 @@ export function LandingApp() {
                     type="button"
                     onClick={() =>
                       setPreview({
-                        src: simMotorStarImg,
+                        src: simMotorStarGif,
                         alt: t('landing.simulation.motor.starAlt'),
                         caption: t('landing.simulation.motor.caption'),
                       })
@@ -503,10 +574,10 @@ export function LandingApp() {
                   >
                     <div className="flex min-h-0 flex-1 items-center justify-center">
                       <img
-                        src={simMotorStarImg}
+                        src={simMotorStarGif}
                         alt={t('landing.simulation.motor.starAlt')}
-                        width={472}
-                        height={472}
+                        width={340}
+                        height={340}
                         className="max-h-full w-auto cursor-zoom-in object-contain transition-transform group-hover:scale-105"
                         loading="lazy"
                         decoding="async"
@@ -521,7 +592,7 @@ export function LandingApp() {
                     type="button"
                     onClick={() =>
                       setPreview({
-                        src: simMotorDeltaImg,
+                        src: simMotorDeltaGif,
                         alt: t('landing.simulation.motor.deltaAlt'),
                         caption: t('landing.simulation.motor.caption'),
                       })
@@ -530,10 +601,10 @@ export function LandingApp() {
                   >
                     <div className="flex min-h-0 flex-1 items-center justify-center">
                       <img
-                        src={simMotorDeltaImg}
+                        src={simMotorDeltaGif}
                         alt={t('landing.simulation.motor.deltaAlt')}
-                        width={472}
-                        height={472}
+                        width={340}
+                        height={340}
                         className="max-h-full w-auto cursor-zoom-in object-contain transition-transform group-hover:scale-105"
                         loading="lazy"
                         decoding="async"
@@ -563,7 +634,7 @@ export function LandingApp() {
                   type="button"
                   onClick={() =>
                     setPreview({
-                      src: simTrackersImg,
+                      src: simTrackersGif,
                       alt: t('landing.simulation.trackers.alt'),
                       caption: t('landing.simulation.trackers.caption'),
                     })
@@ -571,17 +642,17 @@ export function LandingApp() {
                   className="flex h-72 w-full cursor-zoom-in items-center justify-center border-b border-zinc-200 bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-inset"
                 >
                   <img
-                    src={simTrackersImg}
+                    src={simTrackersGif}
                     alt={t('landing.simulation.trackers.alt')}
-                    width={1200}
-                    height={890}
+                    width={680}
+                    height={500}
                     className="h-full w-auto rounded object-contain"
                     loading="lazy"
                     decoding="async"
                   />
                 </button>
                 <div className="flex flex-1 flex-col p-6">
-                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-rose-800 ring-1 ring-rose-600/20">
+                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-blue-800 ring-1 ring-blue-600/20">
                     {t('landing.simulation.trackers.badge')}
                   </span>
                   <h3 className="mt-3 text-lg font-semibold text-zinc-950">

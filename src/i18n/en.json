@@ -694,24 +694,16 @@
     "hero": {
       "badge": "Open Source · 100% Offline · .cad Compatible",
       "title": "The modern electrotechnical simulator for classrooms & labs",
-      "subtitle": "Edit faster with elastic wire dragging, smart block duplication, and wire endpoint handles. Simulate single-pole fuse faults, star-delta motor dynamics, and live tag trackers under IEC 60617.",
+      "subtitle": "Edit faster with elastic wire dragging, smart block duplication, and wire resizing. Simulate single-pole fuse faults, star-delta motor dynamics, and live tag trackers under IEC 60617.",
       "ctaPrimary": "Open NeoCADe",
       "ctaSecondary": "View on GitHub",
       "metaOffline": "Works offline (PWA)",
       "metaStandards": "IEC 60617 / 81346 symbols",
       "metaCad": "Imports & exports .cad",
-      "showcaseTabsLabel": "Real application screenshots",
       "showcaseExpand": "Expand",
-      "showcaseExpandAria": "Expand NeoCADe screenshot",
-      "showcaseTabSim": "Live Star-Delta",
-      "showcaseAltSim": "Real NeoCADe screenshot simulating a star-delta starter running in delta mode with colored tag trackers",
-      "showcaseCaptionSim": "Example 03 in live simulation: motor running in delta (Δ), active timer, and color trackers on -KM1 and -KM3.",
-      "showcaseTabEdit": "Edit Mode",
-      "showcaseAltEdit": "Real NeoCADe screenshot in edit mode showing the star-delta schematic on an A4 sheet with title block",
-      "showcaseCaptionEdit": "CADe_SIMU-familiar edit mode on a standard A4 sheet with strict 10 px grid and editable title block.",
-      "showcaseTabFault": "Phase Loss (-F0)",
-      "showcaseAltFault": "Real NeoCADe screenshot with a single blown pole on fuse -F0 and motor -M1 showing a phase-loss warning badge",
-      "showcaseCaptionFault": "Example 01 with a single blown pole on -F0: L1 drops out, L2/L3 remain live, and -M1 displays ⚠ FASE."
+      "showcaseExpandAria": "Expand NeoCADe animated demo",
+      "showcaseAlt": "Animated NeoCADe demo completing the wiring of a star-delta starter and launching it in live simulation",
+      "showcaseCaption": "Page-fit overview (Ctrl+0): finish wiring the star-delta schematic and start it directly in live simulation."
     },
     "lightbox": {
       "close": "Close expanded view",
@@ -724,26 +716,35 @@
       "elastic": {
         "title": "Elastic dragging with Ctrl",
         "desc": "Hold Ctrl while dragging or rotating components so attached wires stay connected and reroute orthogonally around symbols without disconnections or accidental shorts.",
-        "shortcut": "Ctrl + Drag"
+        "shortcut": "Ctrl + Drag",
+        "figureBadge": "Live demo · Elastic dragging",
+        "figureAlt": "Animated NeoCADe capture dragging contact -KM1 with Ctrl while attached wires stretch and reroute orthogonally",
+        "figureCaption": "Hold Ctrl while dragging -KM1 so its attached wires stay connected and reroute orthogonally in real time."
       },
       "duplicate": {
         "title": "Smart duplication",
-        "desc": "When duplicating a control or power block, numbered tags auto-increment (-KM1 → -KM2) while slave contacts inside the block stay synchronized with their renamed master.",
-        "shortcut": "Ctrl + D"
+        "desc": "Pressing Ctrl+D auto-increments pushbuttons and standalone devices (-S1 → -S2 → -S3), while auxiliary contacts keep their parent tag (-KM1) so they stay linked to their coil.",
+        "shortcut": "Ctrl + D",
+        "figureBadge": "Live demo · Smart duplication",
+        "figureAlt": "Two-part animation: duplicating pushbutton -S1 into -S2 and -S3, and duplicating contact -KM1 while keeping its tag",
+        "figureCaption": "Pushbuttons auto-increment to -S2 and -S3 while auxiliary contacts keep the -KM1 tag of their parent coil."
       },
-      "handles": {
-        "title": "Wire endpoint handles",
-        "desc": "Selecting any wire reveals circular endpoint handles so you can extend, branch, or trim segments immediately without switching tools, snapped to a strict 10 px grid.",
-        "shortcut": "Click wire"
+      "resize": {
+        "title": "Resize wires",
+        "desc": "Select any wire and drag its endpoints to lengthen, shorten, or branch segments instantly on a strict 10 px grid.",
+        "shortcut": "Click wire",
+        "figureBadge": "Live demo · Resize wires",
+        "figureAlt": "Animated NeoCADe capture selecting a wire and extending then shortening it from its endpoint handle",
+        "figureCaption": "Select any wire, extend its endpoint along the grid, and backtrack along the segment to trim it cleanly."
       },
       "history": {
         "title": "Unlimited Undo & Redo",
         "desc": "Reliable step-by-step history across every edit action (including cancelling an active elastic drag), paired with marquee selection, paste-at-cursor, and 3-phase bus wiring.",
-        "shortcut": "Ctrl+Z / Ctrl+Y"
-      },
-      "figureBadge": "Real capture · Wire endpoint handles",
-      "figureAlt": "Zoomed-in NeoCADe editor view with two selected wires highlighted in blue and circular endpoint handles",
-      "figureCaption": "Selecting wires in Edit mode highlights the segment in blue and displays circular endpoint handles for grid-snapped extending, branching, or trimming."
+        "shortcut": "Ctrl+Z / Ctrl+Y",
+        "figureBadge": "Live demo · Undo & Redo",
+        "figureAlt": "Animated NeoCADe capture deleting and moving components then restoring everything step by step with Ctrl+Z",
+        "figureCaption": "Every delete and move is recorded: press Ctrl+Z step by step to restore the schematic cleanly."
+      }
     },
     "simulation": {
       "eyebrow": "Realistic simulation",
@@ -752,9 +753,9 @@
       "fuse": {
         "badge": "Phase loss",
         "title": "Single-pole fuse blowing & ⚠ FASE",
-        "desc": "Click a single pole of a multipole fuse to blow or reset just that phase and verify motor phase-loss behavior (Shift + Click toggles all poles at once).",
-        "alt": "Real capture of a single blown pole in -F0 triggering the phase-loss warning badge on motor -M1",
-        "caption": "Only the L1 pole of -F0 is blown; thermal relay -F1 flags the affected phase and -M1 displays ⚠ FASE."
+        "desc": "Click a single pole of a multipole fuse to blow that phase: the motor shows ⚠ FASE, the thermal relay heats up progressively, and finally trips (Shift + Click toggles all poles).",
+        "alt": "Animated NeoCADe capture blowing the L1 pole of fuse -F0: motor shows FASE, thermal relay -F1 heats up and trips",
+        "caption": "Blowing just L1 in -F0 triggers ⚠ FASE on the motor; thermal relay -F1 heats up and trips, dropping -KM1 and lighting -H2."
       },
       "motor": {
         "badge": "Live Y vs Δ",
@@ -762,16 +763,16 @@
         "desc": "The 6-terminal motor dynamically switches its SVG indicator between Y and Δ and visibly spins slower in star than at nominal delta speed, with directional rotation arrows.",
         "starLabel": "Y · Starting",
         "deltaLabel": "Δ · Nominal",
-        "starAlt": "Six-terminal three-phase motor -M1 running in star connection showing the letter Y",
-        "deltaAlt": "Six-terminal three-phase motor -M1 running in delta connection showing the delta symbol",
-        "caption": "Side-by-side real capture of motor -M1 starting in star (Y, reduced speed) vs running in delta (Δ, nominal speed)."
+        "starAlt": "Animated six-terminal three-phase motor -M1 spinning slowly in star connection (Y)",
+        "deltaAlt": "Animated six-terminal three-phase motor -M1 spinning at nominal speed in delta connection (Δ)",
+        "caption": "Real-time animated comparison of motor -M1 starting in star (Y) vs running in delta (Δ)."
       },
       "trackers": {
         "badge": "Up to 8 colors",
         "title": "Live color-coded tag trackers",
         "desc": "Click any reference tag (-KM1, -KM2, -KM3, -KT1...) to pin a color linking its coil, power poles, and auxiliary contacts. Active tags fill solid in real time.",
-        "alt": "Real capture of live color-coded tag trackers on -KM1 amber, -KM3 rose, and -KM2 blue",
-        "caption": "Three simultaneous trackers (-KM1 amber, -KM3 rose, -KM2 blue) reveal energized vs idle elements across power and control at a glance."
+        "alt": "Animated NeoCADe capture progressively adding color-coded tag trackers on -KM1, -KM3, -KM2, and -KT1",
+        "caption": "Starting with zero trackers, clicking each tag links coil, power, and auxiliary contacts in real time with its own color."
       }
     },
     "features": {
@@ -818,7 +819,7 @@
       "row2": {
         "aspect": "Editing & productivity",
         "classic": "Unreliable undo, manual duplication, wires detach on move",
-        "neocade": "Smart Ctrl+D, elastic Ctrl+drag, wire endpoint handles, and Ctrl+Z / Ctrl+Y"
+        "neocade": "Smart Ctrl+D, elastic Ctrl+drag, wire resizing, and Ctrl+Z / Ctrl+Y"
       },
       "row3": {
         "aspect": "Simulation & diagnostics",

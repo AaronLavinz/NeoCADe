@@ -694,24 +694,16 @@
     "hero": {
       "badge": "Open Source · 100 % Offline · Compatible con .cad",
       "title": "El simulador electrotécnico moderno para aulas y talleres",
-      "subtitle": "Edita más rápido con arrastre elástico, duplicado inteligente y bolitas de control en cables. Simula faltas de fase reales, arranque estrella-triángulo y rastreadores en vivo bajo norma IEC 60617.",
+      "subtitle": "Edita más rápido con arrastre elástico, duplicado inteligente y redimensionado de cables. Simula faltas de fase reales, arranque estrella-triángulo y rastreadores en vivo bajo norma IEC 60617.",
       "ctaPrimary": "Abrir NeoCADe",
       "ctaSecondary": "Ver en GitHub",
       "metaOffline": "Funciona sin Internet (PWA)",
       "metaStandards": "Simbología IEC 60617 / 81346",
       "metaCad": "Importa y exporta .cad",
-      "showcaseTabsLabel": "Capturas reales de la aplicación",
       "showcaseExpand": "Ampliar",
-      "showcaseExpandAria": "Ampliar captura de pantalla de NeoCADe",
-      "showcaseTabSim": "Estrella-Triángulo en vivo",
-      "showcaseAltSim": "Captura real de NeoCADe simulando un arranque estrella-triángulo en modo triángulo con rastreadores de color activos",
-      "showcaseCaptionSim": "Ejemplo 03 en simulación real: motor en triángulo (Δ), temporizador activo y rastreadores en -KM1 y -KM3.",
-      "showcaseTabEdit": "Modo Edición",
-      "showcaseAltEdit": "Captura real de NeoCADe en modo edición mostrando el esquema estrella-triángulo sobre hoja A4 con cajetín",
-      "showcaseCaptionEdit": "Modo edición fiel a CADe_SIMU sobre hoja normalizada A4 con rejilla de 10 px y cajetín editable.",
-      "showcaseTabFault": "Falta de fase (-F0)",
-      "showcaseAltFault": "Captura real de NeoCADe con un solo polo del fusible -F0 fundido y motor -M1 mostrando aviso FASE",
-      "showcaseCaptionFault": "Ejemplo 01 con un solo polo fundido en -F0: L1 cae, L2/L3 siguen vivas y -M1 muestra ⚠ FASE."
+      "showcaseExpandAria": "Ampliar demostración animada de NeoCADe",
+      "showcaseAlt": "Demostración animada de NeoCADe terminando de cablear un arranque estrella-triángulo y poniéndolo en marcha en simulación real",
+      "showcaseCaption": "Vista general ajustada a página (Ctrl+0): termina de cablear el esquema estrella-triángulo y ponlo en marcha en simulación real."
     },
     "lightbox": {
       "close": "Cerrar vista ampliada",
@@ -724,26 +716,35 @@
       "elastic": {
         "title": "Arrastre elástico con Ctrl",
         "desc": "Mantén Ctrl al arrastrar o rotar un componente para que sus cables permanezcan conectados y se enruten ortogonalmente rodeando símbolos sin desconexiones ni cortos.",
-        "shortcut": "Ctrl + Arrastrar"
+        "shortcut": "Ctrl + Arrastrar",
+        "figureBadge": "Demo en vivo · Arrastre elástico",
+        "figureAlt": "Animación de NeoCADe arrastrando un contacto -KM1 con Ctrl mientras sus cables se estiran y se enrutan automáticamente",
+        "figureCaption": "Al mantener Ctrl y arrastrar el contacto -KM1, los cables permanecen conectados y se adaptan ortogonalmente al instante."
       },
       "duplicate": {
         "title": "Duplicado inteligente",
-        "desc": "Al duplicar un bloque de maniobra o potencia, las etiquetas numeradas avanzan solas (-KM1 → -KM2) y sus contactos auxiliares copiados se sincronizan con la nueva bobina.",
-        "shortcut": "Ctrl + D"
+        "desc": "Al pulsar Ctrl+D, los pulsadores y equipos avanzan su numeración (-S1 → -S2 → -S3), mientras que los contactos auxiliares mantienen su etiqueta (-KM1) para seguir enlazados a su bobina.",
+        "shortcut": "Ctrl + D",
+        "figureBadge": "Demo en vivo · Duplicado inteligente",
+        "figureAlt": "Animación en dos partes: duplicando un pulsador -S1 que avanza a -S2 y -S3, y duplicando un contacto -KM1 que conserva su nombre",
+        "figureCaption": "Los pulsadores reciben automáticamente el siguiente número (-S2, -S3) y los contactos auxiliares conservan el nombre -KM1 de su bobina."
       },
-      "handles": {
-        "title": "Bolitas de control en cables",
-        "desc": "Al seleccionar cualquier cable aparecen bolitas circulares en sus extremos para extender, bifurcar o recortar tramos al instante sobre la rejilla estricta de 10 px.",
-        "shortcut": "Clic en cable"
+      "resize": {
+        "title": "Redimensionar cables",
+        "desc": "Al seleccionar cualquier cable puedes alargar, acortar o derivar sus extremos al instante sobre la rejilla estricta de 10 px.",
+        "shortcut": "Clic en cable",
+        "figureBadge": "Demo en vivo · Redimensionar cables",
+        "figureAlt": "Animación de NeoCADe seleccionando un cable y usando sus extremos para alargarlo y acortarlo sobre la rejilla",
+        "figureCaption": "Selecciona un cable, arrastra cualquiera de sus extremos para alargarlo y retrocede sobre el mismo tramo para acortarlo al instante."
       },
       "history": {
         "title": "Deshacer y rehacer ilimitado",
         "desc": "Historial fiable paso a paso en todas las operaciones (incluido cancelar un arrastre elástico), junto a selección por recuadro, pegado en el cursor y manguera trifásica 3F.",
-        "shortcut": "Ctrl+Z / Ctrl+Y"
-      },
-      "figureBadge": "Captura real · Bolitas de extremos de cable",
-      "figureAlt": "Vista ampliada del editor de NeoCADe con dos cables seleccionados en azul y sus bolitas circulares de control en los extremos",
-      "figureCaption": "Al seleccionar cables en Edición, el halo azul resalta el tramo y las bolitas de los extremos permiten extender, derivar o recortar con precisión de rejilla."
+        "shortcut": "Ctrl+Z / Ctrl+Y",
+        "figureBadge": "Demo en vivo · Deshacer y rehacer",
+        "figureAlt": "Animación de NeoCADe borrando y moviendo elementos y restaurando todo paso a paso con Ctrl+Z",
+        "figureCaption": "Cada borrado o movimiento queda registrado: pulsa Ctrl+Z para volver atrás paso a paso hasta recuperar el esquema intacto."
+      }
     },
     "simulation": {
       "eyebrow": "Simulación realista",
@@ -752,9 +753,9 @@
       "fuse": {
         "badge": "Falta de fase",
         "title": "Fusible polo a polo y aviso ⚠ FASE",
-        "desc": "Haz clic sobre un único polo de un fusible multipolar para fundir o reponer solo esa fase y probar la caída de tensión en el motor (Shift + Clic actúa sobre todos los polos).",
-        "alt": "Captura real de un solo polo fundido en -F0 provocando el aviso FASE en el motor -M1",
-        "caption": "Solo el polo L1 de -F0 está fundido; el térmico -F1 marca la fase afectada y -M1 muestra el aviso ⚠ FASE."
+        "desc": "Haz clic sobre un único polo de un fusible multipolar para fundir esa fase: el motor muestra ⚠ FASE, el térmico se calienta progresivamente y termina disparando (Shift + Clic actúa sobre todos los polos).",
+        "alt": "Animación de NeoCADe fundiendo el polo L1 del fusible -F0: el motor muestra FASE, el térmico -F1 se calienta y acaba disparando",
+        "caption": "Al fundirse solo L1 en -F0, el motor marca ⚠ FASE, el térmico -F1 acumula calor y dispara abriendo -KM1 y encendiendo -H2."
       },
       "motor": {
         "badge": "Y vs Δ en vivo",
@@ -762,16 +763,16 @@
         "desc": "El motor de 6 bornes cambia su indicador entre Y y Δ dentro del símbolo SVG y gira notablemente más despacio en estrella que a velocidad nominal en triángulo, con flecha de sentido.",
         "starLabel": "Y · Arranque",
         "deltaLabel": "Δ · Nominal",
-        "starAlt": "Motor trifásico de 6 bornes -M1 funcionando en estrella mostrando la letra Y",
-        "deltaAlt": "Motor trifásico de 6 bornes -M1 funcionando en triángulo mostrando el símbolo delta",
-        "caption": "Comparativa real del mismo motor -M1 en arranque estrella (Y, menor velocidad) frente a régimen triángulo (Δ, velocidad nominal)."
+        "starAlt": "Animación del motor trifásico de 6 bornes -M1 girando despacio en conexión estrella (Y)",
+        "deltaAlt": "Animación del motor trifásico de 6 bornes -M1 girando a velocidad nominal en conexión triángulo (Δ)",
+        "caption": "Comparativa animada a velocidad real del mismo motor -M1 en arranque estrella (Y) frente a régimen triángulo (Δ)."
       },
       "trackers": {
         "badge": "Hasta 8 colores",
         "title": "Rastreadores de etiquetas en vivo",
         "desc": "Pulsa cualquier etiqueta (-KM1, -KM2, -KM3, -KT1...) para fijar un color que enlaza bobina, contactos de fuerza y auxiliares. Las etiquetas activas se rellenan sólidas en tiempo real.",
-        "alt": "Captura real de los rastreadores de color activos en -KM1 ámbar, -KM3 rosa y -KM2 azul",
-        "caption": "Tres rastreadores simultáneos (-KM1 ámbar, -KM3 rosa y -KM2 azul) mostrando de un vistazo qué elementos están energizados y cuáles en reposo."
+        "alt": "Animación de NeoCADe añadiendo rastreadores de color en vivo sobre -KM1, -KM3, -KM2 y -KT1",
+        "caption": "Partiendo sin rastreadores, un clic en cada etiqueta enlaza bobina, fuerza y auxiliares en tiempo real con su propio color."
       }
     },
     "features": {
@@ -818,7 +819,7 @@
       "row2": {
         "aspect": "Edición y productividad",
         "classic": "Sin deshacer fiable, duplicado manual y desconexión al mover",
-        "neocade": "Ctrl+D inteligente, arrastre elástico con Ctrl, bolitas de cable y Ctrl+Z / Ctrl+Y"
+        "neocade": "Ctrl+D inteligente, arrastre elástico con Ctrl, redimensionado de cables y Ctrl+Z / Ctrl+Y"
       },
       "row3": {
         "aspect": "Simulación y diagnóstico",
