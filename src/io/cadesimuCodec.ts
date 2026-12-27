@@ -1,5 +1,5 @@
 import { mergeCollinearWires, detectAutoTJunctions } from '../canvas/wiring';
-import { getSheetMetrics } from '../canvas/sheetMetrics';
+import { getSheetMetrics, getTitleBlockRect } from '../canvas/sheetMetrics';
 import { getComponentSpec } from '../model/componentSpecs';
 import {
   getComponentWorldPins,
@@ -857,10 +857,40 @@ export function importFromCad(
 
   let sheetFormat: SheetFormat = sheetFormatHint;
   const currentMetrics = getSheetMetrics(sheetFormat);
+  const currentTitleBlock = getTitleBlockRect(currentMetrics);
+
+  const overlapsTitleBlock = (): boolean => {
+    const tbLeft = currentTitleBlock.x;
+    const tbTop = currentTitleBlock.y;
+    for (const c of components) {
+      if (c.position.x >= tbLeft && c.position.y >= tbTop) {
+        return true;
+      }
+      const spec = getComponentSpec(c.type);
+      if (spec) {
+        for (const wp of getComponentWorldPins(c, spec.pins)) {
+          if (wp.x >= tbLeft && wp.y >= tbTop) {
+            return true;
+          }
+        }
+      }
+    }
+    for (const w of mergedWires) {
+      if (
+        Math.max(w.x1, w.x2) >= tbLeft &&
+        Math.max(w.y1, w.y2) >= tbTop
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
+
   if (
     sheetFormat !== 'A3_LANDSCAPE' &&
     (maxX > currentMetrics.width - currentMetrics.margin ||
-      maxY > currentMetrics.height - currentMetrics.margin)
+      maxY > currentMetrics.height - currentMetrics.margin ||
+      overlapsTitleBlock())
   ) {
     sheetFormat = 'A3_LANDSCAPE';
   }

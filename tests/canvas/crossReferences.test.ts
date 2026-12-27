@@ -8,9 +8,9 @@ import { EXAMPLE_CIRCUITS } from '../../src/io/examples';
 describe('Automatic IEC 61082 Cross-References', () => {
   it('maps coordinates to exact IEC grid zones across A4 and A3 formats', () => {
     expect(getSheetZone({ x: 30, y: 30 }, 'A4_LANDSCAPE')).toBe('A1');
-    expect(getSheetZone({ x: 800, y: 550 }, 'A4_LANDSCAPE')).toBe('H5');
-    expect(getSheetZone({ x: 550, y: 800 }, 'A4_PORTRAIT')).toBe('F7');
-    expect(getSheetZone({ x: 1150, y: 800 }, 'A3_LANDSCAPE')).toBe('L7');
+    expect(getSheetZone({ x: 1150, y: 800 }, 'A4_LANDSCAPE')).toBe('H5');
+    expect(getSheetZone({ x: 800, y: 1150 }, 'A4_PORTRAIT')).toBe('F7');
+    expect(getSheetZone({ x: 1640, y: 1150 }, 'A3_LANDSCAPE')).toBe('L7');
   });
 
   it('computes accurate cross-references for all 3 reference circuits', () => {

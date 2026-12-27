@@ -21,7 +21,7 @@ describe('ISO 7200 / ISO 5457 Fixed Title Block & CADe_SIMU Fields', () => {
     'A3_LANDSCAPE',
   ];
 
-  it('maintains fixed 550x50 grid-aligned dimensions anchored at bottom-right across all formats', () => {
+  it('maintains fixed 720x80 (180x20 mm ISO 7200) grid-aligned dimensions anchored at bottom-right across all formats', () => {
     expect(isOnGrid(TITLE_BLOCK_WIDTH, GRID_STEP)).toBe(true);
     expect(isOnGrid(TITLE_BLOCK_HEIGHT, GRID_STEP)).toBe(true);
 
@@ -29,9 +29,9 @@ describe('ISO 7200 / ISO 5457 Fixed Title Block & CADe_SIMU Fields', () => {
       const metrics = getSheetMetrics(format);
       const rect = getTitleBlockRect(metrics);
 
-      // Fixed size invariant (no accordion stretching across A4 / A3)
-      expect(rect.width).toBe(550);
-      expect(rect.height).toBe(50);
+      // Fixed size invariant (180 mm × 20 mm at 1 mm = 4 u., no accordion stretching across A4 / A3)
+      expect(rect.width).toBe(720);
+      expect(rect.height).toBe(80);
 
       // Integer GRID_STEP alignment
       expect(isOnGrid(rect.x, GRID_STEP)).toBe(true);
@@ -42,24 +42,24 @@ describe('ISO 7200 / ISO 5457 Fixed Title Block & CADe_SIMU Fields', () => {
       expect(rect.y + rect.height).toBe(metrics.height - metrics.margin);
     }
 
-    // Exact expected origins: full inner width on A4_PORTRAIT, free drawing area on left for A4_LANDSCAPE & A3_LANDSCAPE
+    // Exact expected origins at 1 mm = 4 u. (1 step = 2.5 mm = 10 u.)
     expect(getTitleBlockRect(getSheetMetrics('A4_PORTRAIT'))).toEqual({
-      x: 20,
-      y: 770,
-      width: 550,
-      height: 50,
+      x: 100,
+      y: 1090,
+      width: 720,
+      height: 80,
     });
     expect(getTitleBlockRect(getSheetMetrics('A4_LANDSCAPE'))).toEqual({
-      x: 270,
-      y: 520,
-      width: 550,
-      height: 50,
+      x: 450,
+      y: 740,
+      width: 720,
+      height: 80,
     });
     expect(getTitleBlockRect(getSheetMetrics('A3_LANDSCAPE'))).toEqual({
-      x: 620,
-      y: 770,
-      width: 550,
-      height: 50,
+      x: 940,
+      y: 1090,
+      width: 720,
+      height: 80,
     });
   });
 
@@ -97,9 +97,9 @@ describe('ISO 7200 / ISO 5457 Fixed Title Block & CADe_SIMU Fields', () => {
         )
       );
 
-      // Title block backdrop rect keeps exact fixed width=550 height=50 at bottom-right
+      // Title block backdrop rect keeps exact fixed width=720 height=80 at bottom-right
       expect(svgMarkup).toContain(
-        `<rect x="${expectedRect.x}" y="${expectedRect.y}" width="550" height="50" fill="#FAFAFA"`
+        `<rect x="${expectedRect.x}" y="${expectedRect.y}" width="720" height="80" fill="#FAFAFA"`
       );
 
       // Dot grid covers the full inner frame (leaving bottom-left usable in A4_LANDSCAPE and A3_LANDSCAPE)

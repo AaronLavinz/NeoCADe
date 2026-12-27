@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { getSheetZone } from '../../src/canvas/crossReferences';
 import { createInitialRuntimeState, stepSimulation } from '../../src/engine';
 import {
   decodeCadBytes,
@@ -191,20 +192,29 @@ describe('CADe_SIMU Bidirectional Codec (.cad <-> NeoCadeDocument)', () => {
     });
   });
 
-  it('imports TON timers and 6-terminal Star-Delta motors with automatic A3 promotion and pin compensation', () => {
-    // 1. TON timer fixture (llenado-tanque-ton.cad)
+  it('imports TON timers and 6-terminal Star-Delta motors preserving native CADe_SIMU A4 zones and pin compensation', () => {
+    // 1. TON timer fixture (llenado-tanque-ton.cad) — A4 Landscape matching CADe_SIMU zones (L1 in A1, N in A4)
     const tonBytes = readFixtureBytes('tests/io/fixtures/llenado-tanque-ton.cad');
     const tonRes = importFromCad(tonBytes, { fileName: 'llenado-tanque-ton.cad' });
     const tonSheet = tonRes.document.sheets[0]!;
+    expect(tonSheet.sheetFormat).toBe('A4_LANDSCAPE');
     const t1Coil = findComponentByTagAndType(tonSheet, 'T1', 'coil_ton');
     expect(t1Coil).toBeDefined();
     expect(t1Coil?.props['delaySec']).toBe(2);
 
-    // 2. 6-terminal Star-Delta fixture (estrella-triangulo-6t.cad, includes un-truncated EOF tail)
+    const l1Supply = tonSheet.components.find((c) => c.type === 'supply_l1');
+    const nSupply = tonSheet.components.find((c) => c.type === 'supply_n');
+    expect(l1Supply).toBeDefined();
+    expect(nSupply).toBeDefined();
+    expect(getSheetZone(l1Supply!.position, tonSheet.sheetFormat)).toBe('A1');
+    expect(getSheetZone(nSupply!.position, tonSheet.sheetFormat)).toBe('A4');
+
+    // 2. 6-terminal Star-Delta fixture (estrella-triangulo-6t.cad, fmt=1 A4 Landscape with un-truncated EOF tail)
     const ydBytes = readFixtureBytes('tests/io/fixtures/estrella-triangulo-6t.cad');
     const ydRes = importFromCad(ydBytes, { fileName: 'estrella-triangulo-6t.cad' });
     const ydSheet = ydRes.document.sheets[0]!;
-    expect(ydSheet.sheetFormat).toBe('A3_LANDSCAPE');
+    // With ISO 5457 1 mm = 4 u. (1190×840) A4 Landscape, CADe_SIMU A4 sheets fit natively without A3 promotion
+    expect(ydSheet.sheetFormat).toBe('A4_LANDSCAPE');
     const m6 = ydSheet.components.find((c) => c.type === 'motor_3ph_6t');
     expect(m6).toBeDefined();
 

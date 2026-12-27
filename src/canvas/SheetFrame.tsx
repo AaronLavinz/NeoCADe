@@ -42,18 +42,18 @@ export const SheetFrame = memo(function SheetFrame({
   const colW = innerW / columns.length;
   const rowH = innerH / rows.length;
 
-  // Fixed ISO 7200 / ISO 5457 title block anchored to bottom-right of inner frame
+  // Fixed ISO 7200 / ISO 5457 title block (180 × 20 mm = 720 × 80 u.) anchored to bottom-right
   const { x: tbX, y: tbY, width: tbW, height: tbH } = getTitleBlockRect(metrics);
 
-  // Fixed column offsets inside the 550 x 50 u. title block
-  const c1 = tbX + 50;  // Labels (Dibujado / Comprob.)
-  const c2 = tbX + 108; // Dates (date / checkedDate)
-  const c3 = tbX + 190; // Names (drawnBy / checkedBy)
-  const c4 = tbX + 245; // Signatures (firm / checkedFirm)
-  const c5 = tbX + 360; // Entity
-  const c6 = tbX + 495; // Title / File
-  const headerY = tbY + 12;
-  const rowSplitY = tbY + 31;
+  // Fixed column offsets inside the 720 x 80 u. (180 x 20 mm) title block
+  const c1 = tbX + 68;  // Labels (Dibujado / Comprob.) — 17 mm
+  const c2 = tbX + 144; // Dates (date / checkedDate) — 19 mm
+  const c3 = tbX + 252; // Names (drawnBy / checkedBy) — 27 mm
+  const c4 = tbX + 324; // Signatures (firm / checkedFirm) — 18 mm
+  const c5 = tbX + 472; // Entity — 37 mm
+  const c6 = tbX + 648; // Title / File — 44 mm (remaining 72 u. = 18 mm for Sheet)
+  const headerY = tbY + 18;
+  const rowSplitY = tbY + 49;
   const midY = tbY + tbH / 2;
 
   const patternId = `neocade-grid-${format}`;
@@ -136,9 +136,9 @@ export const SheetFrame = memo(function SheetFrame({
             )}
             <text
               x={centerX}
-              y={innerY / 2 + 3.5}
+              y={innerY / 2 + 4.2}
               textAnchor="middle"
-              fontSize={9}
+              fontSize={12}
               fontWeight={600}
               fill={FRAME_COLOR}
               fontFamily="sans-serif"
@@ -147,9 +147,9 @@ export const SheetFrame = memo(function SheetFrame({
             </text>
             <text
               x={centerX}
-              y={innerY + innerH + margin / 2 + 3.5}
+              y={innerY + innerH + margin / 2 + 4.2}
               textAnchor="middle"
-              fontSize={9}
+              fontSize={12}
               fontWeight={600}
               fill={FRAME_COLOR}
               fontFamily="sans-serif"
@@ -181,9 +181,9 @@ export const SheetFrame = memo(function SheetFrame({
             )}
             <text
               x={innerX / 2}
-              y={centerY + 3.5}
+              y={centerY + 4.2}
               textAnchor="middle"
-              fontSize={9}
+              fontSize={12}
               fontWeight={600}
               fill={FRAME_COLOR}
               fontFamily="sans-serif"
@@ -192,9 +192,9 @@ export const SheetFrame = memo(function SheetFrame({
             </text>
             <text
               x={innerX + innerW + margin / 2}
-              y={centerY + 3.5}
+              y={centerY + 4.2}
               textAnchor="middle"
-              fontSize={9}
+              fontSize={12}
               fontWeight={600}
               fill={FRAME_COLOR}
               fontFamily="sans-serif"
@@ -255,66 +255,66 @@ export const SheetFrame = memo(function SheetFrame({
         ))}
 
         {/* Left table header strip: Fecha | Nombre | Firmas */}
-        <text x={c1 + 4} y={tbY + 8.5} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
+        <text x={c1 + 5} y={tbY + 12.5} fontSize={8.5} fill="#52525B" fontFamily="sans-serif">
           {t('sheet.titleBlock.date')}
         </text>
-        <text x={c2 + 4} y={tbY + 8.5} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
+        <text x={c2 + 5} y={tbY + 12.5} fontSize={8.5} fill="#52525B" fontFamily="sans-serif">
           {t('sheet.titleBlock.name')}
         </text>
-        <text x={c3 + 4} y={tbY + 8.5} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
+        <text x={c3 + 5} y={tbY + 12.5} fontSize={8.5} fill="#52525B" fontFamily="sans-serif">
           {t('sheet.titleBlock.firm')}
         </text>
 
         {/* Row 1 (Dibujado): role, date, drawnBy, firm */}
-        <text x={tbX + 4} y={headerY + 12.5} fontSize={7} fontWeight={600} fill={FRAME_COLOR} fontFamily="sans-serif">
+        <text x={tbX + 5} y={headerY + 19.5} fontSize={9.5} fontWeight={600} fill={FRAME_COLOR} fontFamily="sans-serif">
           {t('sheet.titleBlock.drawnBy')}
         </text>
-        <svg x={c1 + 1} y={headerY} width={c2 - c1 - 2} height={19} overflow="hidden">
-          <text x={3} y={12.5} fontSize={7.2} fill="#18181B" fontFamily="monospace">
+        <svg x={c1 + 2} y={headerY} width={c2 - c1 - 4} height={31} overflow="hidden">
+          <text x={3} y={19.5} fontSize={9.5} fill="#18181B" fontFamily="monospace">
             {titleBlock.date}
           </text>
         </svg>
-        <svg x={c2 + 1} y={headerY} width={c3 - c2 - 2} height={19} overflow="hidden">
-          <text x={3} y={12.5} fontSize={7.8} fill="#18181B" fontFamily="sans-serif">
+        <svg x={c2 + 2} y={headerY} width={c3 - c2 - 4} height={31} overflow="hidden">
+          <text x={3} y={19.5} fontSize={10} fill="#18181B" fontFamily="sans-serif">
             {titleBlock.drawnBy}
           </text>
         </svg>
-        <svg x={c3 + 1} y={headerY} width={c4 - c3 - 2} height={19} overflow="hidden">
-          <text x={3} y={12.5} fontSize={7.5} fill="#18181B" fontFamily="sans-serif">
+        <svg x={c3 + 2} y={headerY} width={c4 - c3 - 4} height={31} overflow="hidden">
+          <text x={3} y={19.5} fontSize={10} fill="#18181B" fontFamily="sans-serif">
             {titleBlock.firm}
           </text>
         </svg>
 
         {/* Row 2 (Comprobado): role, checkedDate, checkedBy, checkedFirm */}
-        <text x={tbX + 4} y={rowSplitY + 12.5} fontSize={7} fontWeight={600} fill={FRAME_COLOR} fontFamily="sans-serif">
+        <text x={tbX + 5} y={rowSplitY + 19.5} fontSize={9.5} fontWeight={600} fill={FRAME_COLOR} fontFamily="sans-serif">
           {t('sheet.titleBlock.checkedBy')}
         </text>
-        <svg x={c1 + 1} y={rowSplitY} width={c2 - c1 - 2} height={19} overflow="hidden">
-          <text x={3} y={12.5} fontSize={7.2} fill="#18181B" fontFamily="monospace">
+        <svg x={c1 + 2} y={rowSplitY} width={c2 - c1 - 4} height={31} overflow="hidden">
+          <text x={3} y={19.5} fontSize={9.5} fill="#18181B" fontFamily="monospace">
             {titleBlock.checkedDate}
           </text>
         </svg>
-        <svg x={c2 + 1} y={rowSplitY} width={c3 - c2 - 2} height={19} overflow="hidden">
-          <text x={3} y={12.5} fontSize={7.8} fill="#18181B" fontFamily="sans-serif">
+        <svg x={c2 + 2} y={rowSplitY} width={c3 - c2 - 4} height={31} overflow="hidden">
+          <text x={3} y={19.5} fontSize={10} fill="#18181B" fontFamily="sans-serif">
             {titleBlock.checkedBy}
           </text>
         </svg>
-        <svg x={c3 + 1} y={rowSplitY} width={c4 - c3 - 2} height={19} overflow="hidden">
-          <text x={3} y={12.5} fontSize={7.5} fill="#18181B" fontFamily="sans-serif">
+        <svg x={c3 + 2} y={rowSplitY} width={c4 - c3 - 4} height={31} overflow="hidden">
+          <text x={3} y={19.5} fontSize={10} fill="#18181B" fontFamily="sans-serif">
             {titleBlock.checkedFirm}
           </text>
         </svg>
 
         {/* Entity */}
-        <text x={c4 + 4} y={tbY + 8.5} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
+        <text x={c4 + 5} y={tbY + 12.5} fontSize={8.5} fill="#52525B" fontFamily="sans-serif">
           {t('sheet.titleBlock.entity')}
         </text>
-        <svg x={c4 + 2} y={tbY + 12} width={c5 - c4 - 4} height={tbH - 13} overflow="hidden">
+        <svg x={c4 + 3} y={tbY + 18} width={c5 - c4 - 6} height={tbH - 20} overflow="hidden">
           <text
-            x={(c5 - c4 - 4) / 2}
-            y={20}
+            x={(c5 - c4 - 6) / 2}
+            y={34}
             textAnchor="middle"
-            fontSize={9.5}
+            fontSize={12.5}
             fontWeight={700}
             fill="#18181B"
             fontFamily="sans-serif"
@@ -324,33 +324,33 @@ export const SheetFrame = memo(function SheetFrame({
         </svg>
 
         {/* Title (top) & File (bottom) */}
-        <text x={c5 + 4} y={tbY + 8.5} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
+        <text x={c5 + 5} y={tbY + 12.5} fontSize={8.5} fill="#52525B" fontFamily="sans-serif">
           {t('sheet.titleBlock.title')}
         </text>
-        <svg x={c5 + 2} y={tbY + 10} width={c6 - c5 - 4} height={14} overflow="hidden">
-          <text x={2} y={10.5} fontSize={8} fontWeight={700} fill="#18181B" fontFamily="sans-serif">
+        <svg x={c5 + 3} y={tbY + 16} width={c6 - c5 - 6} height={22} overflow="hidden">
+          <text x={2} y={15.5} fontSize={11} fontWeight={700} fill="#18181B" fontFamily="sans-serif">
             {titleBlock.title}
           </text>
         </svg>
-        <text x={c5 + 4} y={midY + 8.5} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
+        <text x={c5 + 5} y={midY + 12.5} fontSize={8.5} fill="#52525B" fontFamily="sans-serif">
           {t('sheet.titleBlock.fileName')}
         </text>
-        <svg x={c5 + 2} y={midY + 10} width={c6 - c5 - 4} height={14} overflow="hidden">
-          <text x={2} y={10.5} fontSize={7.2} fill="#3F3F46" fontFamily="monospace">
+        <svg x={c5 + 3} y={midY + 16} width={c6 - c5 - 6} height={22} overflow="hidden">
+          <text x={2} y={15.5} fontSize={9.5} fill="#3F3F46" fontFamily="monospace">
             {titleBlock.fileName}
           </text>
         </svg>
 
         {/* Sheet number */}
-        <text x={c6 + 4} y={tbY + 8.5} fontSize={6.5} fill="#52525B" fontFamily="sans-serif">
+        <text x={c6 + 5} y={tbY + 12.5} fontSize={8.5} fill="#52525B" fontFamily="sans-serif">
           {t('sheet.titleBlock.sheetNumber')}
         </text>
-        <svg x={c6 + 2} y={tbY + 12} width={tbX + tbW - c6 - 4} height={tbH - 13} overflow="hidden">
+        <svg x={c6 + 3} y={tbY + 18} width={tbX + tbW - c6 - 6} height={tbH - 20} overflow="hidden">
           <text
-            x={(tbX + tbW - c6 - 4) / 2}
-            y={20}
+            x={(tbX + tbW - c6 - 6) / 2}
+            y={34}
             textAnchor="middle"
-            fontSize={9}
+            fontSize={12}
             fontWeight={700}
             fill="#18181B"
             fontFamily="sans-serif"
