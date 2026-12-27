@@ -316,6 +316,8 @@ export function FeedbackModal() {
           <div className="flex flex-wrap items-center gap-2">
             <a
               href={mailtoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
               className="rounded bg-amber-600 px-3 py-1.5 font-medium text-white transition-colors hover:bg-amber-700"
             >
               {t('modals.feedback.sendEmail')}
