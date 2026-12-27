@@ -138,12 +138,12 @@ La pantalla principal en modo editor reproduce fielmente las **7 regiones clási
 ### 3.2 Hoja Normalizada IEC y Cajetín Editable
 
 - **Geometría de rejilla:** `GRID_STEP = 10` unidades lógicas SVG (`1 paso`). Separación estándar entre polos trifásicos = **`2 pasos` (`20` unidades)** para que las fuentes `3F`, fusibles `3P`, disyuntores `3P`, contactores `3P` y motores `3F` alineen verticalmente sus bornes de forma directa.
-- **Formatos soportados:**
-  - `A4_LANDSCAPE`: `84 × 59` pasos de rejilla (`840 × 590` u.), zonas `A..H` (8 columnas) × `1..5` (5 filas).
-  - `A4_PORTRAIT`: `59 × 84` pasos de rejilla (`590 × 840` u.), zonas `A..F` × `1..7`.
-  - `A3_LANDSCAPE`: `119 × 84` pasos de rejilla (`1190 × 840` u.), zonas `A..L` (12 columnas) × `1..7` (7 filas).
-- **Estética clásica:** Marco doble verde (`#15803D`) con marcas de centrado, letras/números de coordenada en el margen y rejilla interior de puntos sutiles (conmutable con `G` o botón `:::`, oculta automáticamente al imprimir).
-- **Cajetín normalizado fijo (ISO 7200 / ISO 5457 / IEC 61082):** Cuadro de rotulación de tamaño único invariante (`550 × 50` u., múltiplo exacto de `GRID_STEP = 10` equivalente a los ~180 mm útiles de un `A4_PORTRAIT`) anclado siempre en la **esquina inferior derecha** del recuadro interior, dejando libre el resto del área con rejilla en `A4_LANDSCAPE` y `A3_LANDSCAPE`. Doble clic sobre el cajetín abre el diálogo rápido de propiedades con las dos filas completas compatibles con CADe_SIMU (`Dibujado`: nombre, fecha y firma; `Comprobado`: nombre, fecha y firma; más `Entidad / Centro Educativo`, `Título`, `Archivo` y `Hoja X de Y`).
+- **Formatos soportados (escala normativa ISO 5457 / IEC 60617: `1 paso = 2,5 mm = 10 u.`, `1 mm = 4 u.`):**
+  - `A4_LANDSCAPE` (`297 × 210 mm`): `119 × 84` pasos de rejilla (`1190 × 840` u.), zonas `A..H` (8 columnas) × `1..5` (5 filas).
+  - `A4_PORTRAIT` (`210 × 297 mm`): `84 × 119` pasos de rejilla (`840 × 1190` u.), zonas `A..F` × `1..7`.
+  - `A3_LANDSCAPE` (`420 × 297 mm`): `168 × 119` pasos de rejilla (`1680 × 1190` u.), zonas `A..L` (12 columnas) × `1..7` (7 filas).
+- **Estética técnica e ISO 5457:** Marco doble gris técnico (`#52525B`) con banda de referencia de **`5 mm` (`20` u.)** para letras/números (que sumada a los `5 mm` de `@page` al imprimir completa el margen oficial de `10 mm`), marcas de centrado y rejilla interior de puntos sutiles (conmutable con `G` o botón `:::`, oculta automáticamente al imprimir).
+- **Cajetín normalizado fijo (ISO 7200 / ISO 5457 / IEC 61082):** Cuadro de rotulación de tamaño único invariante **`180 × 20 mm`** (**`720 × 80` u.**, múltiplo exacto de `GRID_STEP = 10`, ancho máximo oficial ISO 7200) anclado siempre en la **esquina inferior derecha** del recuadro interior, dejando libre el resto del área con rejilla en `A4_LANDSCAPE` y `A3_LANDSCAPE` (y dejando los `20 mm` de margen de encuadernación libres a la izquierda en `A4_PORTRAIT`). Doble clic sobre el cajetín abre el diálogo rápido de propiedades con las dos filas completas compatibles con CADe_SIMU (`Dibujado`: nombre, fecha y firma; `Comprobado`: nombre, fecha y firma; más `Entidad / Centro Educativo`, `Título`, `Archivo` y `Hoja X de Y`).
 
 ---
 
