@@ -92,7 +92,8 @@ function renderCategoryIcon(id: CategoryId): ReactNode {
         <svg viewBox="0 0 20 20" className="h-6 w-6" fill="none" strokeWidth={1.8}>
           <line x1={3} y1={5} x2={17} y2={5} stroke="#B91C1C" />
           <line x1={3} y1={10} x2={17} y2={10} stroke="#2563EB" />
-          <line x1={3} y1={15} x2={17} y2={15} stroke="#16A34A" strokeDasharray="3 2" />
+          <line x1={3} y1={15} x2={17} y2={15} stroke="#EAB308" />
+          <line x1={3} y1={15} x2={17} y2={15} stroke="#16A34A" strokeDasharray="3.5 1.2" strokeLinecap="butt" />
         </svg>
       );
     default:

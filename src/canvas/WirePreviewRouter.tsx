@@ -143,19 +143,34 @@ export const WirePreviewRouter = memo(function WirePreviewRouter({
                 : wireStyle === 'CUSTOM'
                   ? activeColor
                   : PREVIEW_COLORS[wireStyle];
+              const isPe = !wireBus3f && wireStyle === 'PE';
+              const previewWidth = scaleStroke(1.8, strokeScale);
               return (
-                <line
-                  key={`${line.x1},${line.y1}-${line.x2},${line.y2}-${idx}`}
-                  x1={line.x1}
-                  y1={line.y1}
-                  x2={line.x2}
-                  y2={line.y2}
-                  stroke={strokeColor}
-                  strokeWidth={scaleStroke(1.8, strokeScale)}
-                  strokeDasharray={wireStyle === 'PE' ? '4 2' : '5 3'}
-                  strokeOpacity={0.85}
-                  strokeLinecap="square"
-                />
+                <g key={`${line.x1},${line.y1}-${line.x2},${line.y2}-${idx}`}>
+                  {isPe && (
+                    <line
+                      x1={line.x1}
+                      y1={line.y1}
+                      x2={line.x2}
+                      y2={line.y2}
+                      stroke="#EAB308"
+                      strokeWidth={previewWidth}
+                      strokeOpacity={0.85}
+                      strokeLinecap="butt"
+                    />
+                  )}
+                  <line
+                    x1={line.x1}
+                    y1={line.y1}
+                    x2={line.x2}
+                    y2={line.y2}
+                    stroke={strokeColor}
+                    strokeWidth={previewWidth}
+                    strokeDasharray={isPe ? '4.5 1.5' : '5 3'}
+                    strokeOpacity={0.85}
+                    strokeLinecap={isPe ? 'butt' : 'square'}
+                  />
+                </g>
               );
             })
           )}

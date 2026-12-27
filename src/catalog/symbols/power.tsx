@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ComponentSnapshot } from '../../engine';
+import { renderChassisArc, renderPeLine, renderPePolyline } from './peHelpers';
 
 export interface SymbolTrackColor {
   readonly stroke: string;
@@ -26,7 +27,11 @@ function singleSupplyNode(
 ): ReactNode {
   return (
     <g key={`${x}-${label}`}>
-      <line x1={x} y1={-12} x2={x} y2={0} stroke={color} strokeWidth={1.5} />
+      {isPe ? (
+        renderPeLine(x, -9.5, x, 0, 1.5)
+      ) : (
+        <line x1={x} y1={-12} x2={x} y2={0} stroke={color} strokeWidth={1.5} />
+      )}
       <circle cx={x} cy={-12} r={2.5} fill="#ffffff" stroke={color} strokeWidth={1.4} />
       {isPe ? (
         <g stroke={color} strokeWidth={1.3}>
@@ -201,7 +206,8 @@ export const POWER_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
       <g stroke={c} strokeWidth={1.4} fill="none">
         <line x1={-10} y1={-20} x2={-10} y2={-13} />
         <line x1={10} y1={-20} x2={10} y2={-13} />
-        <line x1={30} y1={-20} x2={16} y2={-10} stroke="#16A34A" strokeDasharray="3 2" />
+        {renderChassisArc('M 18.4 -4.5 A 14 14 0 0 1 18.4 4.5', c, 1.4)}
+        {renderPePolyline('30,-20 30,0 19.9,0', 1.4)}
         <line x1={-10} y1={13} x2={-10} y2={20} />
         <line x1={10} y1={13} x2={10} y2={20} />
         <rect
@@ -231,7 +237,8 @@ export const POWER_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
         <line x1={-20} y1={-20} x2={-20} y2={-13} />
         <line x1={0} y1={-20} x2={0} y2={-13} />
         <line x1={20} y1={-20} x2={20} y2={-13} />
-        <line x1={40} y1={-20} x2={26} y2={-10} stroke="#16A34A" strokeDasharray="3 2" />
+        {renderChassisArc('M 28.4 -4.5 A 14 14 0 0 1 28.4 4.5', c, 1.4)}
+        {renderPePolyline('40,-20 40,0 29.9,0', 1.4)}
         <line x1={-10} y1={13} x2={-10} y2={20} />
         <line x1={10} y1={13} x2={10} y2={20} />
         <rect
@@ -275,7 +282,8 @@ export const POWER_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
       <g stroke={c} strokeWidth={1.4} fill="none">
         <line x1={-20} y1={-20} x2={-7} y2={-3} />
         <line x1={0} y1={-20} x2={7} y2={-3} />
-        <polyline points="20,-20 20,0 13,0" stroke="#15803D" strokeDasharray="3 2" />
+        {renderChassisArc('M 14.7 -2.8 A 15.5 15.5 0 0 1 14.7 6.8', c, 1.4)}
+        {renderPePolyline('20,-20 20,2 16.2,2', 1.4)}
         <circle cx={0} cy={2} r={13} fill={active ? '#DCFCE7' : '#ffffff'} />
         <circle cx={-5} cy={2} r={2} fill={c} />
         <circle cx={5} cy={2} r={2} fill={c} />

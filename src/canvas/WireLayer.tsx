@@ -38,7 +38,7 @@ function getEditWireStroke(wire: WireSegment): WireStrokeSpec {
   > = {
     PHASE: { color: '#A0522D', width: 1.7 },
     NEUTRAL: { color: '#2563EB', width: 1.6 },
-    PE: { color: '#16A34A', width: 1.6, dash: '4 2' },
+    PE: { color: '#16A34A', secondaryColor: '#EAB308', width: 1.6, dash: '4.5 1.5' },
     DC_POS: { color: '#DC2626', width: 1.7 },
     DC_NEG: { color: '#1E3A8A', width: 1.6 },
   };
@@ -79,7 +79,7 @@ function getSimWireStroke(
     return { color: '#1E3A8A', width: 2.0 };
   }
   if (potentials.includes('PE')) {
-    return { color: '#16A34A', secondaryColor: '#EAB308', width: 2.0, dash: '4 2' };
+    return { color: '#16A34A', secondaryColor: '#EAB308', width: 2.0, dash: '4.5 1.5' };
   }
 
   return { color: '#6B7280', width: 1.4 };
@@ -143,7 +143,7 @@ export const WireLayer = memo(function WireLayer({
                 y2={wire.y2}
                 stroke={style.secondaryColor}
                 strokeWidth={scaledWidth}
-                strokeLinecap="square"
+                strokeLinecap="butt"
               />
             )}
             <line
@@ -154,7 +154,7 @@ export const WireLayer = memo(function WireLayer({
               stroke={style.color}
               strokeWidth={scaledWidth}
               strokeDasharray={style.dash}
-              strokeLinecap="square"
+              strokeLinecap={style.secondaryColor ? 'butt' : 'square'}
             />
           </g>
         );

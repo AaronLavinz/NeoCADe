@@ -11,6 +11,7 @@ interface WireToolItem {
   readonly labelKey: TranslationKey;
   readonly tool: ActiveTool;
   readonly color: string;
+  readonly secondaryColor?: string;
   readonly dash?: string;
   readonly triple?: boolean;
   readonly junction?: boolean;
@@ -20,7 +21,7 @@ interface WireToolItem {
 const WIRE_TOOLS: readonly WireToolItem[] = [
   { id: 'wire_phase', labelKey: 'symbols.wire_phase', tool: { kind: 'wire', style: 'PHASE' }, color: '#A0522D' },
   { id: 'wire_neutral', labelKey: 'symbols.wire_neutral', tool: { kind: 'wire', style: 'NEUTRAL' }, color: '#2563EB' },
-  { id: 'wire_pe', labelKey: 'symbols.wire_pe', tool: { kind: 'wire', style: 'PE' }, color: '#16A34A', dash: '3 2' },
+  { id: 'wire_pe', labelKey: 'symbols.wire_pe', tool: { kind: 'wire', style: 'PE' }, color: '#16A34A', secondaryColor: '#EAB308', dash: '4.5 1.5' },
   { id: 'wire_dc_pos', labelKey: 'symbols.wire_dc_pos', tool: { kind: 'wire', style: 'DC_POS' }, color: '#DC2626' },
   { id: 'wire_dc_neg', labelKey: 'symbols.wire_dc_neg', tool: { kind: 'wire', style: 'DC_NEG' }, color: '#1E3A8A' },
   { id: 'wire_custom', labelKey: 'symbols.wire_custom', tool: { kind: 'wire', style: 'CUSTOM' }, color: '#D97706', customPalette: true },
@@ -49,15 +50,28 @@ function renderWireIcon(wt: WireToolItem, activeColor: string): ReactNode {
           <line x1={3} y1={10.5} x2={25} y2={10.5} stroke={activeColor} strokeWidth={2} />
         </>
       ) : (
-        <line
-          x1={3}
-          y1={9}
-          x2={25}
-          y2={9}
-          stroke={wt.color}
-          strokeWidth={2}
-          strokeDasharray={wt.dash}
-        />
+        <>
+          {wt.secondaryColor && (
+            <line
+              x1={3}
+              y1={9}
+              x2={25}
+              y2={9}
+              stroke={wt.secondaryColor}
+              strokeWidth={2}
+            />
+          )}
+          <line
+            x1={3}
+            y1={9}
+            x2={25}
+            y2={9}
+            stroke={wt.color}
+            strokeWidth={2}
+            strokeDasharray={wt.dash}
+            strokeLinecap={wt.secondaryColor ? 'butt' : undefined}
+          />
+        </>
       )}
     </svg>
   );

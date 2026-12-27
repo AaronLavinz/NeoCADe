@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { SymbolRenderer } from './power';
+import { renderPeLine } from './peHelpers';
 
 const STROKE = '#111827';
 const TRIP_STROKE = '#DC2626';
@@ -261,7 +262,7 @@ function renderSpdSymbol(
         </g>
       ))}
       <line x1={xs[0] ?? 0} y1={11} x2={xs[xs.length - 1] ?? 0} y2={11} />
-      <line x1={peX} y1={11} x2={peX} y2={20} stroke="#15803D" strokeWidth={1.5} />
+      {renderPeLine(peX, 11, peX, 20, 1.5)}
       <rect
         x={minX}
         y={-12}

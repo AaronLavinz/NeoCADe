@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { PowerDriveRuntimeState } from '../../engine';
 import type { SymbolRenderer, SymbolTrackColor } from './power';
+import { renderChassisArc, renderPeLine } from './peHelpers';
 
 const STROKE = '#111827';
 
@@ -11,7 +12,9 @@ function renderPowerStageBox(
   subBadge: string,
   stroke: string,
   drive: PowerDriveRuntimeState | undefined,
-  trackColor: SymbolTrackColor | undefined
+  trackColor: SymbolTrackColor | undefined,
+  peTopX?: number,
+  peBotX?: number
 ): ReactNode {
   const running = drive !== undefined && drive.direction !== 'STOP';
   const isRev = drive?.direction === 'REV';
@@ -24,12 +27,26 @@ function renderPowerStageBox(
 
   return (
     <g stroke={c} strokeWidth={1.4} fill="none">
-      {topXs.map((x) => (
-        <line key={`t-${x}`} x1={x} y1={-30} x2={x} y2={-18} />
-      ))}
-      {botXs.map((x) => (
-        <line key={`b-${x}`} x1={x} y1={18} x2={x} y2={30} />
-      ))}
+      {topXs.map((x) =>
+        x === peTopX ? (
+          <g key={`t-${x}`}>
+            {renderChassisArc(`M ${x - 4} -20.1 A 10 10 0 0 1 ${x + 4} -20.1`, c, 1.4)}
+            {renderPeLine(x, -30, x, -21.7, 1.4)}
+          </g>
+        ) : (
+          <line key={`t-${x}`} x1={x} y1={-30} x2={x} y2={-18} />
+        )
+      )}
+      {botXs.map((x) =>
+        x === peBotX ? (
+          <g key={`b-${x}`}>
+            {renderChassisArc(`M ${x - 4} 20.1 A 10 10 0 0 0 ${x + 4} 20.1`, c, 1.4)}
+            {renderPeLine(x, 21.7, x, 30, 1.4)}
+          </g>
+        ) : (
+          <line key={`b-${x}`} x1={x} y1={18} x2={x} y2={30} />
+        )
+      )}
       <rect x={left} y={-18} width={width} height={36} rx={2} fill={fill} />
       <text
         x={(minX + maxX) / 2}
@@ -169,7 +186,7 @@ export const POWER_BLOCK_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
   ),
 
   soft_starter_power_3p: ({ stroke = STROKE, sim, trackColor }) =>
-    renderPowerStageBox([-20, 0, 20, 40], [-20, 0, 20], 'ARRANC', '3~', stroke, sim?.drive, trackColor),
+    renderPowerStageBox([-20, 0, 20, 40], [-20, 0, 20], 'ARRANC', '3~', stroke, sim?.drive, trackColor, 40),
 
   soft_starter_ctrl_1d: ({ stroke = STROKE, sim, trackColor }) =>
     renderControlBlock([-30, -10, 10], 'CONT', '►', stroke, sim?.drive, trackColor),
@@ -178,25 +195,25 @@ export const POWER_BLOCK_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
     renderControlBlock([-40, -20, 0, 20], 'CONT', '◄►', stroke, sim?.drive, trackColor),
 
   vfd_power_1ph: ({ stroke = STROKE, sim, trackColor }) =>
-    renderPowerStageBox([-10, 10, 30], [-20, 0, 20, 40], 'VFD 1F', '1~→3~', stroke, sim?.drive, trackColor),
+    renderPowerStageBox([-10, 10, 30], [-20, 0, 20, 40], 'VFD 1F', '1~→3~', stroke, sim?.drive, trackColor, 30, 40),
 
   vfd_power_3ph: ({ stroke = STROKE, sim, trackColor }) =>
-    renderPowerStageBox([-20, 0, 20, 40], [-20, 0, 20, 40], 'VFD 3F', '3~→3~', stroke, sim?.drive, trackColor),
+    renderPowerStageBox([-20, 0, 20, 40], [-20, 0, 20, 40], 'VFD 3F', '3~→3~', stroke, sim?.drive, trackColor, 40, 40),
 
   vfd_ctrl_ac: ({ stroke = STROKE, sim, trackColor }) =>
     renderControlBlock([-60, -40, -20, 0, 20, 40, 60], 'CONT', '~ AC', stroke, sim?.drive, trackColor),
 
   dc_drive_1ph_2w: ({ stroke = STROKE, sim, trackColor }) =>
-    renderPowerStageBox([-10, 10, 30], [-10, 10], 'VAR CC', '1~→=', stroke, sim?.drive, trackColor),
+    renderPowerStageBox([-10, 10, 30], [-10, 10], 'VAR CC', '1~→=', stroke, sim?.drive, trackColor, 30),
 
   dc_drive_1ph_4w: ({ stroke = STROKE, sim, trackColor }) =>
-    renderPowerStageBox([-10, 10, 30], [-30, -10, 10, 30], 'VAR CC', '1~→M+F', stroke, sim?.drive, trackColor),
+    renderPowerStageBox([-10, 10, 30], [-30, -10, 10, 30], 'VAR CC', '1~→M+F', stroke, sim?.drive, trackColor, 30),
 
   dc_drive_3ph_2w: ({ stroke = STROKE, sim, trackColor }) =>
-    renderPowerStageBox([-20, 0, 20, 40], [-10, 10], 'VAR CC', '3~→=', stroke, sim?.drive, trackColor),
+    renderPowerStageBox([-20, 0, 20, 40], [-10, 10], 'VAR CC', '3~→=', stroke, sim?.drive, trackColor, 40),
 
   dc_drive_3ph_4w: ({ stroke = STROKE, sim, trackColor }) =>
-    renderPowerStageBox([-20, 0, 20, 40], [-30, -10, 10, 30], 'VAR CC', '3~→M+F', stroke, sim?.drive, trackColor),
+    renderPowerStageBox([-20, 0, 20, 40], [-30, -10, 10, 30], 'VAR CC', '3~→M+F', stroke, sim?.drive, trackColor, 40),
 
   dc_drive_ctrl: ({ stroke = STROKE, sim, trackColor }) =>
     renderControlBlock([-60, -40, -20, 0, 20, 40, 60], 'CONT', '= CC', stroke, sim?.drive, trackColor),

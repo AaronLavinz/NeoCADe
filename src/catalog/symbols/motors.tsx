@@ -1,9 +1,27 @@
 import type { ReactNode } from 'react';
 import type { MotorEvaluation } from '../../engine';
 import type { SymbolRenderer } from './power';
+import { renderChassisArc, renderPeLine, renderPePolyline } from './peHelpers';
 
 const STROKE = '#111827';
-const PE_COLOR = '#15803D';
+
+function renderAcMotorPe(peX: number, arcStroke: string): ReactNode {
+  return (
+    <>
+      {renderChassisArc('M 20.2 -5.8 A 21 21 0 0 1 20.2 5.8', arcStroke, 1.5)}
+      {renderPePolyline(`${peX},-30 ${peX},0 21.8,0`, 1.5)}
+    </>
+  );
+}
+
+function renderDcMotorPe(arcStroke: string): ReactNode {
+  return (
+    <>
+      {renderChassisArc('M -4.9 15.2 A 16 16 0 0 0 4.9 15.2', arcStroke, 1.5)}
+      {renderPeLine(0, 16.8, 0, 20, 1.5)}
+    </>
+  );
+}
 
 function motorVisualStyle(motor: MotorEvaluation | undefined, simTimeMs: number): {
   readonly fill: string;
@@ -178,7 +196,7 @@ function render6TerminalMotor(
       <line x1={-20} y1={30} x2={-12} y2={14} />
       <line x1={0} y1={30} x2={0} y2={18} />
       <line x1={20} y1={30} x2={12} y2={14} />
-      <polyline points="40,-30 40,-4 18,-4" stroke={PE_COLOR} strokeDasharray="3 2" />
+      {renderAcMotorPe(40, vis.ringStroke)}
       <circle cx={0} cy={0} r={18} fill={vis.fill} stroke={vis.ringStroke} strokeWidth={1.8} />
       {woundRotor && <circle cx={0} cy={0} r={13.5} stroke={vis.ringStroke} strokeWidth={1.1} />}
       {renderRotorAndBadge(motor, simTimeMs, -32)}
@@ -232,7 +250,7 @@ export const MOTOR_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
         <line x1={-20} y1={-30} x2={-12} y2={-14} />
         <line x1={0} y1={-30} x2={0} y2={-18} />
         <line x1={20} y1={-30} x2={12} y2={-14} />
-        <polyline points="40,-30 40,-4 18,-4" stroke={PE_COLOR} strokeDasharray="3 2" />
+        {renderAcMotorPe(40, vis.ringStroke)}
         <circle cx={0} cy={0} r={18} fill={vis.fill} stroke={vis.ringStroke} strokeWidth={1.8} />
         {renderRotorAndBadge(sim?.motor, simTimeMs, 21)}
         <text x={0} y={-1} textAnchor="middle" fontSize={12} fontWeight={700} fill={stroke} stroke="none" fontFamily="sans-serif">
@@ -254,7 +272,7 @@ export const MOTOR_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
       <g stroke={stroke} strokeWidth={1.5} fill="none">
         <line x1={-10} y1={-30} x2={-8} y2={-16} />
         <line x1={10} y1={-30} x2={8} y2={-16} />
-        <polyline points="30,-30 30,-4 18,-4" stroke={PE_COLOR} strokeDasharray="3 2" />
+        {renderAcMotorPe(30, vis.ringStroke)}
         <circle cx={0} cy={0} r={18} fill={vis.fill} stroke={vis.ringStroke} strokeWidth={1.8} />
         {renderRotorAndBadge(sim?.motor, simTimeMs, 21)}
         <text x={0} y={-1} textAnchor="middle" fontSize={12} fontWeight={700} fill={stroke} stroke="none" fontFamily="sans-serif">
@@ -278,7 +296,7 @@ export const MOTOR_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
         <line x1={-14} y1={20} x2={-6} y2={20} strokeWidth={1.6} />
         <line x1={-10} y1={20} x2={-8} y2={16} />
         <line x1={10} y1={30} x2={8} y2={16} />
-        <polyline points="30,-30 30,-4 18,-4" stroke={PE_COLOR} strokeDasharray="3 2" />
+        {renderAcMotorPe(30, vis.ringStroke)}
         <circle cx={0} cy={0} r={18} fill={vis.fill} stroke={vis.ringStroke} strokeWidth={1.8} />
         {renderRotorAndBadge(sim?.motor, simTimeMs, -32)}
         <text x={0} y={-1} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={stroke} stroke="none" fontFamily="sans-serif">
@@ -303,7 +321,7 @@ export const MOTOR_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
         <line x1={9} y1={-26} x2={9} y2={-20} strokeWidth={1.5} />
         <line x1={12} y1={-26} x2={12} y2={-20} strokeWidth={1.5} />
         <line x1={12} y1={-23} x2={17} y2={-23} strokeWidth={1.2} />
-        <polyline points="40,-30 40,-4 18,-4" stroke={PE_COLOR} strokeDasharray="3 2" />
+        {renderAcMotorPe(40, vis.ringStroke)}
         <circle cx={0} cy={0} r={18} fill={vis.fill} stroke={vis.ringStroke} strokeWidth={1.8} />
         {renderRotorAndBadge(sim?.motor, simTimeMs, 21)}
         <text x={0} y={-1} textAnchor="middle" fontSize={11.5} fontWeight={700} fill={stroke} stroke="none" fontFamily="sans-serif">
@@ -331,7 +349,7 @@ export const MOTOR_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
       <g stroke={stroke} strokeWidth={1.5} fill="none">
         <line x1={-20} y1={0} x2={-16} y2={0} />
         <line x1={16} y1={0} x2={20} y2={0} />
-        <line x1={0} y1={13.5} x2={0} y2={20} stroke="#16A34A" strokeDasharray="3 2" />
+        {renderDcMotorPe(vis.ringStroke)}
         <rect x={-16} y={-3.5} width={3} height={7} fill={stroke} />
         <rect x={13} y={-3.5} width={3} height={7} fill={stroke} />
         <circle cx={0} cy={0} r={13.5} fill={vis.fill} stroke={vis.ringStroke} strokeWidth={1.7} />
@@ -357,7 +375,7 @@ export const MOTOR_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
         {/* Armature brushes A1(-20,0) .. A2(20,0) */}
         <line x1={-20} y1={0} x2={-16} y2={0} />
         <line x1={16} y1={0} x2={20} y2={0} />
-        <line x1={0} y1={13.5} x2={0} y2={20} stroke="#16A34A" strokeDasharray="3 2" />
+        {renderDcMotorPe(vis.ringStroke)}
         <rect x={-16} y={-3.5} width={3} height={7} fill={stroke} />
         <rect x={13} y={-3.5} width={3} height={7} fill={stroke} />
         <circle cx={0} cy={0} r={13.5} fill={vis.fill} stroke={vis.ringStroke} strokeWidth={1.7} />
@@ -420,7 +438,12 @@ export const MOTOR_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
       <g stroke={c} strokeWidth={1.5} fill="none">
         <line x1={-20} y1={-20} x2={-10} y2={-6 + lift} />
         <line x1={0} y1={-20} x2={0} y2={-6 + lift} />
-        <line x1={20} y1={-20} x2={10} y2={-6 + lift} stroke="#16A34A" strokeDasharray="3 2" />
+        {renderChassisArc(
+          `M 15.6 ${-4.5 + lift} A 16 16 0 0 1 19.3 ${2.0 + lift}`,
+          c,
+          1.5
+        )}
+        {renderPePolyline(`20,-20 20,${-1.5 + lift} 18.7,${-1.5 + lift}`, 1.5)}
         <polygon
           points={`-12,${-6 + lift} 12,${-6 + lift} 18,${4 + lift} -18,${4 + lift}`}
           fill={released ? '#DCFCE7' : '#ffffff'}
@@ -440,7 +463,8 @@ export const MOTOR_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
       <g stroke={c} strokeWidth={1.4} fill="none">
         <line x1={-10} y1={-20} x2={-10} y2={-6} />
         <line x1={10} y1={-20} x2={10} y2={-6} />
-        <polyline points="30,-20 30,2 24,2" stroke={PE_COLOR} strokeDasharray="3 2" />
+        {renderChassisArc('M 26.2 -3.5 A 12 12 0 0 1 26.2 5.5', c, 1.4)}
+        {renderPePolyline('30,-20 30,1 27.8,1', 1.4)}
         {/* Guide rail */}
         <rect x={-24} y={-6} width={48} height={14} rx={2} fill="#F8FAFC" />
         <line x1={-20} y1={1} x2={20} y2={1} strokeWidth={1} strokeDasharray="2 2" />
