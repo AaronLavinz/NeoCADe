@@ -51,7 +51,11 @@
     "zoomIn": "Zoom In (Ctrl++)",
     "zoomOut": "Zoom Out (Ctrl+-)",
     "zoomFit": "Fit to Sheet (Ctrl+0)",
-    "toggleGrid": "Toggle grid (G)",
+    "toggleGrid": "Cycle grid (G)",
+    "gridDots": "Grid: Dots",
+    "gridCross": "Grid: Cross",
+    "gridLines": "Grid: Lines",
+    "gridNone": "Grid: Hidden",
     "toggleCrossRefs": "IEC cross-references",
     "strokeWeightExtraThin": "Document stroke: Extra thin",
     "strokeWeightThin": "Document stroke: Thin (default)",
@@ -93,6 +97,10 @@
     "zoomWindow": "Zoom window",
     "zoomFit": "Fit to sheet (Ctrl+0)",
     "toggleGrid": "Grid (G)",
+    "gridDots": "Grid: Dots (G)",
+    "gridCross": "Grid: Cross (G)",
+    "gridLines": "Grid: Lines (G)",
+    "gridNone": "Grid: Hidden (G)",
     "rotateLeft": "Rotate -90° (Shift+R · Ctrl+Shift+R with wires)",
     "rotateRight": "Rotate +90° (R · Ctrl+R with wires)",
     "flipH": "Flip horizontal",
@@ -121,7 +129,10 @@
     "reset": "Reset",
     "speed": "Speed",
     "clearTracks": "Clear tracks ({count})",
-    "clearTracksTitle": "Remove all tag tracking colors"
+    "clearTracksTitle": "Remove all tag tracking colors",
+    "fuseHintClickPole": "Click: Blow/reset individual",
+    "fuseHintShiftAll": "Shift + Click: Blow/reset group ({poles}P)",
+    "fuseHintClickSingle": "Click: Blow/reset"
   },
   "categories": {
     "power": "Power Supply",
@@ -621,7 +632,7 @@
         "flipWireBend": "Flip wire L-bend while routing",
         "zoomInOut": "Zoom in / Zoom out",
         "fitToSheet": "Fit sheet to window",
-        "toggleGrid": "Show / hide grid",
+        "toggleGrid": "Cycle grid (dots / cross / lines / hidden)",
         "wheelZoom": "Zoom at cursor (Modern / Classic)",
         "horizontalScroll": "Horizontal scroll",
         "freePan": "Free pan",
@@ -630,7 +641,8 @@
         "simStop": "Stop simulation (return to Edit)",
         "simPause": "Pause / resume simulation",
         "simStep": "Step forward (+50 ms)",
-        "simBlowFuse": "Blow 1 fuse pole (phase-loss test)"
+        "simBlowFusePole": "Blow / reset a single fuse pole (phase-loss test)",
+        "simBlowFuse": "Blow / reset all fuse poles"
       }
     },
     "feedback": {

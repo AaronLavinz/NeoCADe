@@ -1,5 +1,6 @@
 import {
   getComponentSpec,
+  getFusiblePoleIndices,
   type ComponentInstance,
   type Potential,
   type PowerDriveKind,
@@ -149,6 +150,17 @@ export type SimulationAction =
       readonly componentId?: string;
       readonly tag?: string;
       readonly poleIndex: number;
+    }
+  | {
+      readonly type: 'TOGGLE_FUSE_POLE';
+      readonly componentId?: string;
+      readonly tag?: string;
+      readonly poleIndex: number;
+    }
+  | {
+      readonly type: 'TOGGLE_FUSE_ALL';
+      readonly componentId?: string;
+      readonly tag?: string;
     }
   | {
       readonly type: 'SET_SWITCH_STATE';
@@ -474,7 +486,10 @@ function applyActions(
   actions: readonly SimulationAction[]
 ): void {
   for (const action of actions) {
-    const coupleByTag = action.type !== 'BLOW_FUSE_POLE';
+    const coupleByTag =
+      action.type !== 'BLOW_FUSE_POLE' &&
+      action.type !== 'TOGGLE_FUSE_POLE' &&
+      action.type !== 'TOGGLE_FUSE_ALL';
     const targets = resolveActionTargets(sheet, action, coupleByTag);
     if (targets.length === 0) {
       continue;
@@ -583,6 +598,57 @@ function applyActions(
               ...existing,
               protection: {
                 ...existing.protection,
+                blownPoles: nextBlown,
+              },
+            });
+          }
+          break;
+        }
+        case 'TOGGLE_FUSE_POLE': {
+          if (existing.protection) {
+            const compSpec = getComponentSpec(comp.type);
+            const fusiblePoles = compSpec ? getFusiblePoleIndices(compSpec) : [0];
+            if (!fusiblePoles.includes(action.poleIndex)) {
+              break;
+            }
+            const nextBlown = new Set(existing.protection.blownPoles);
+            if (existing.protection.tripped && nextBlown.size === 0) {
+              for (const idx of fusiblePoles) {
+                nextBlown.add(idx);
+              }
+            }
+            if (nextBlown.has(action.poleIndex)) {
+              nextBlown.delete(action.poleIndex);
+            } else {
+              nextBlown.add(action.poleIndex);
+            }
+            devices.set(comp.id, {
+              ...existing,
+              protection: {
+                ...existing.protection,
+                tripped: false,
+                blownPoles: nextBlown,
+              },
+            });
+          }
+          break;
+        }
+        case 'TOGGLE_FUSE_ALL': {
+          if (existing.protection) {
+            const compSpec = getComponentSpec(comp.type);
+            const fusiblePoles = compSpec ? getFusiblePoleIndices(compSpec) : [0];
+            const allBlown =
+              existing.protection.tripped ||
+              (fusiblePoles.length > 0 &&
+                fusiblePoles.every((idx) => existing.protection!.blownPoles.has(idx)));
+            const nextBlown = allBlown
+              ? new Set<number>()
+              : new Set<number>(fusiblePoles);
+            devices.set(comp.id, {
+              ...existing,
+              protection: {
+                ...existing.protection,
+                tripped: false,
                 blownPoles: nextBlown,
               },
             });

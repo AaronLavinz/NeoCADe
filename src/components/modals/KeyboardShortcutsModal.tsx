@@ -99,6 +99,7 @@ export const SHORTCUT_SECTIONS: readonly ShortcutSectionDef[] = [
       { id: 'simStop', labelKey: 'modals.shortcuts.items.simStop', chords: [[lit('F6')]] },
       { id: 'simPause', labelKey: 'modals.shortcuts.items.simPause', chords: [[lit('F7')]] },
       { id: 'simStep', labelKey: 'modals.shortcuts.items.simStep', chords: [[lit('F8')]] },
+      { id: 'simBlowFusePole', labelKey: 'modals.shortcuts.items.simBlowFusePole', chords: [[key('modals.shortcuts.keys.click')]] },
       { id: 'simBlowFuse', labelKey: 'modals.shortcuts.items.simBlowFuse', chords: [[lit('Shift'), key('modals.shortcuts.keys.click')]] },
     ],
   },

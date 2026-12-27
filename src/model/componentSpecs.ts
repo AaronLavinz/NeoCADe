@@ -2383,3 +2383,25 @@ const SPEC_BY_TYPE: ReadonlyMap<string, ComponentSpec> = new Map(
 export function getComponentSpec(type: string): ComponentSpec | undefined {
   return SPEC_BY_TYPE.get(type);
 }
+
+/**
+ * Returns the pole indices that have a fusible element (excluding solid neutral
+ * links on 1P+N and 3P+N fuses).
+ */
+export function getFusiblePoleIndices(spec: ComponentSpec): readonly number[] {
+  if (spec.role.kind !== 'protection') {
+    return [];
+  }
+  const poleCount = spec.role.poles.length;
+  const hasNeutralLink =
+    spec.type === 'fuse_1p_n' ||
+    spec.type === 'fuse_3p_n' ||
+    spec.type === 'fuse_disconnector_1p_n' ||
+    spec.type === 'fuse_disconnector_3p_n';
+  const fusibleCount = hasNeutralLink ? Math.max(1, poleCount - 1) : poleCount;
+  const indices: number[] = [];
+  for (let i = 0; i < fusibleCount; i++) {
+    indices.push(i);
+  }
+  return indices;
+}

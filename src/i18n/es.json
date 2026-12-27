@@ -51,7 +51,11 @@
     "zoomIn": "Acercar (Ctrl++)",
     "zoomOut": "Alejar (Ctrl+-)",
     "zoomFit": "Ajustar a hoja (Ctrl+0)",
-    "toggleGrid": "Mostrar / ocultar rejilla (G)",
+    "toggleGrid": "Cambiar rejilla (G)",
+    "gridDots": "Rejilla: Puntos",
+    "gridCross": "Rejilla: Cruz",
+    "gridLines": "Rejilla: Cuadrícula",
+    "gridNone": "Rejilla: Oculta",
     "toggleCrossRefs": "Referencias cruzadas IEC",
     "strokeWeightExtraThin": "Trazo del documento: Extrafino",
     "strokeWeightThin": "Trazo del documento: Fino (por defecto)",
@@ -93,6 +97,10 @@
     "zoomWindow": "Zoom ventana",
     "zoomFit": "Ajustar a hoja (Ctrl+0)",
     "toggleGrid": "Rejilla (G)",
+    "gridDots": "Rejilla: Puntos (G)",
+    "gridCross": "Rejilla: Cruz (G)",
+    "gridLines": "Rejilla: Cuadrícula (G)",
+    "gridNone": "Rejilla: Oculta (G)",
     "rotateLeft": "Rotar -90° (Shift+R · Ctrl+Shift+R con cables)",
     "rotateRight": "Rotar +90° (R · Ctrl+R con cables)",
     "flipH": "Voltear horizontal",
@@ -121,7 +129,10 @@
     "reset": "Reiniciar",
     "speed": "Velocidad",
     "clearTracks": "Limpiar rastreo ({count})",
-    "clearTracksTitle": "Quitar todos los colores de rastreo de etiquetas"
+    "clearTracksTitle": "Quitar todos los colores de rastreo de etiquetas",
+    "fuseHintClickPole": "Clic: Fundir/reponer individual",
+    "fuseHintShiftAll": "Shift + Clic: Fundir/reponer grupo ({poles}P)",
+    "fuseHintClickSingle": "Clic: Fundir/reponer"
   },
   "categories": {
     "power": "Alimentación",
@@ -621,7 +632,7 @@
         "flipWireBend": "Invertir codo del cable al cablear",
         "zoomInOut": "Acercar / Alejar zoom",
         "fitToSheet": "Ajustar hoja a la ventana",
-        "toggleGrid": "Mostrar / ocultar rejilla",
+        "toggleGrid": "Cambiar rejilla (puntos / cruz / cuadrícula / oculta)",
         "wheelZoom": "Zoom al cursor (Moderna / Clásica)",
         "horizontalScroll": "Desplazamiento horizontal",
         "freePan": "Paneo libre",
@@ -630,7 +641,8 @@
         "simStop": "Detener simulación (volver a Edición)",
         "simPause": "Pausar / reanudar simulación",
         "simStep": "Avanzar 1 paso (+50 ms)",
-        "simBlowFuse": "Fundir 1 polo de fusible (prueba falta de fase)"
+        "simBlowFusePole": "Fundir / reponer un polo de fusible (prueba falta de fase)",
+        "simBlowFuse": "Fundir / reponer todos los polos del fusible"
       }
     },
     "feedback": {
