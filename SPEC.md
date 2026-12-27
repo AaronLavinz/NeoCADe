@@ -142,7 +142,7 @@ La pantalla principal en modo editor reproduce fielmente las **7 regiones clási
   - `A4_LANDSCAPE` (`297 × 210 mm`): `119 × 84` pasos de rejilla (`1190 × 840` u.), zonas `A..H` (8 columnas) × `1..5` (5 filas).
   - `A4_PORTRAIT` (`210 × 297 mm`): `84 × 119` pasos de rejilla (`840 × 1190` u.), zonas `A..F` × `1..7`.
   - `A3_LANDSCAPE` (`420 × 297 mm`): `168 × 119` pasos de rejilla (`1680 × 1190` u.), zonas `A..L` (12 columnas) × `1..7` (7 filas).
-- **Estética técnica e ISO 5457:** Marco doble gris técnico (`#52525B`) con banda de referencia de **`5 mm` (`20` u.)** para letras/números (que sumada a los `5 mm` de `@page` al imprimir completa el margen oficial de `10 mm`), marcas de centrado y rejilla interior de puntos sutiles (conmutable con `G` o botón `:::`, oculta automáticamente al imprimir).
+- **Estética técnica e ISO 5457:** Marco doble gris técnico (`#52525B`) con banda de referencia de **`5 mm` (`20` u.)** para letras/números (que sumada a los `5 mm` de `@page` al imprimir completa el margen oficial de `10 mm`), marcas de centrado y rejilla interior escalada según el modo de trazo del documento (`dots`, `cross`, `lines` u oculta; cicla con `G` o botón de rejilla, oculta automáticamente al imprimir).
 - **Cajetín normalizado fijo (ISO 7200 / ISO 5457 / IEC 61082):** Cuadro de rotulación de tamaño único invariante **`180 × 20 mm`** (**`720 × 80` u.**, múltiplo exacto de `GRID_STEP = 10`, ancho máximo oficial ISO 7200) anclado siempre en la **esquina inferior derecha** del recuadro interior, dejando libre el resto del área con rejilla en `A4_LANDSCAPE` y `A3_LANDSCAPE` (y dejando los `20 mm` de margen de encuadernación libres a la izquierda en `A4_PORTRAIT`). Doble clic sobre el cajetín abre el diálogo rápido de propiedades con las dos filas completas compatibles con CADe_SIMU (`Dibujado`: nombre, fecha y firma; `Comprobado`: nombre, fecha y firma; más `Entidad / Centro Educativo`, `Título`, `Archivo` y `Hoja X de Y`).
 
 ---
@@ -219,7 +219,7 @@ La cámara se modela mediante `{ panX: number, panY: number, zoom: number }` con
 | `J` | Herramienta `Nodo de empalme` (insertar/alternar en cruce) |
 | `T` | Insertar anotación de `Texto` |
 | `R` / `Shift + R` | Rotar `+90°` / `-90°` selección o símbolo en cursor |
-| `G` | Mostrar / ocultar rejilla de puntos |
+| `G` | Ciclar modo de rejilla (`Puntos` → `Cruz` → `Cuadrícula` → `Oculta`) |
 | `F5` (o botón `▶`) | Iniciar / Reanudar simulación (en modo Selección, `Espacio` queda reservado para paneo) |
 | `F6` (o botón `■`) | Detener simulación y volver a modo `Edición` |
 | `F7` / `F8` | Pausar simulación / Avanzar 1 paso (`dt = 50 ms`) |
@@ -368,6 +368,7 @@ export const SheetSchema = z.object({
   name: z.string().max(80).default('Hoja 1'),
   sheetFormat: SheetFormatSchema.default('A4_LANDSCAPE'),
   showGrid: z.boolean().default(true),
+  gridStyle: z.enum(['dots', 'cross', 'lines']).optional(),
   titleBlock: TitleBlockSchema,
   components: z.array(ComponentInstanceSchema),
   wires: z.array(WireSegmentSchema),
