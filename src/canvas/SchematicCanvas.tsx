@@ -11,7 +11,7 @@ import { useDocumentStore } from '../store/documentStore';
 import { useSimulationStore } from '../store/simulationStore';
 import { useUiStore } from '../store/uiStore';
 import { screenToWorld } from './camera';
-import { getSheetMetrics } from './sheetMetrics';
+import { getSheetMetrics, getTitleBlockRect } from './sheetMetrics';
 import { snapToGrid } from '../model/grid';
 import { GRID_STEP, type GridPoint, type WorldPin } from '../model/types';
 import { SheetFrame } from './SheetFrame';
@@ -907,6 +907,17 @@ export function SchematicCanvas() {
       e.stopPropagation();
       useUiStore.getState().setSelectedIds([hit.id]);
       useUiStore.getState().setEditingAnnotationId(hit.id);
+      return;
+    }
+    const tbRect = getTitleBlockRect(metrics);
+    if (
+      world.x >= tbRect.x &&
+      world.x <= tbRect.x + tbRect.width &&
+      world.y >= tbRect.y &&
+      world.y <= tbRect.y + tbRect.height
+    ) {
+      e.stopPropagation();
+      setTitleBlockModalOpen(true);
     }
   };
 
