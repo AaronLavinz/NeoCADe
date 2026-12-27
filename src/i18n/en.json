@@ -679,13 +679,14 @@
   "landing": {
     "meta": {
       "title": "NeoCADe — Modern, free & offline electrotechnical CAD and simulator",
-      "description": "Design and simulate IEC 60617 electrical schematics right in your browser. Bidirectional CADe_SIMU .cad compatibility, 100% offline PWA, and open source."
+      "description": "Design and simulate IEC 60617 electrical schematics right in your browser. Elastic Ctrl+drag wiring, smart Ctrl+D duplication, realistic fault simulation, and .cad support."
     },
     "nav": {
-      "features": "Features",
-      "comparison": "Why NeoCADe",
+      "editing": "Editing",
+      "simulation": "Simulation",
+      "features": "Capabilities",
+      "comparison": "Comparison",
       "faq": "FAQ",
-      "openSource": "Open Source",
       "github": "GitHub",
       "openApp": "Open app",
       "languageLabel": "Switch language"
@@ -693,51 +694,119 @@
     "hero": {
       "badge": "Open Source · 100% Offline · .cad Compatible",
       "title": "The modern electrotechnical simulator for classrooms & labs",
-      "subtitle": "Design, wire, and simulate industrial control circuits following IEC 60617 right in your browser. Instantly familiar if you already use CADe_SIMU — yet fast, cross-platform, and zero-install.",
+      "subtitle": "Edit faster with elastic wire dragging, smart block duplication, and wire endpoint handles. Simulate single-pole fuse faults, star-delta motor dynamics, and live tag trackers under IEC 60617.",
       "ctaPrimary": "Open NeoCADe",
       "ctaSecondary": "View on GitHub",
       "metaOffline": "Works offline (PWA)",
       "metaStandards": "IEC 60617 / 81346 symbols",
       "metaCad": "Imports & exports .cad",
-      "mockupTitle": "NeoCADe — Direct-on-line starter with latching.ncad",
-      "mockupModeSim": "Simulation running",
-      "mockupBadgeGrid": "10 px grid · IEC 60617",
-      "mockupMotorRunning": "M1 · 1450 rpm",
-      "mockupStatus": "L1-L2-L3 400 V · KM1 energized"
+      "showcaseTabsLabel": "Real application screenshots",
+      "showcaseExpand": "Expand",
+      "showcaseExpandAria": "Expand NeoCADe screenshot",
+      "showcaseTabSim": "Live Star-Delta",
+      "showcaseAltSim": "Real NeoCADe screenshot simulating a star-delta starter running in delta mode with colored tag trackers",
+      "showcaseCaptionSim": "Example 03 in live simulation: motor running in delta (Δ), active timer, and color trackers on -KM1 and -KM3.",
+      "showcaseTabEdit": "Edit Mode",
+      "showcaseAltEdit": "Real NeoCADe screenshot in edit mode showing the star-delta schematic on an A4 sheet with title block",
+      "showcaseCaptionEdit": "CADe_SIMU-familiar edit mode on a standard A4 sheet with strict 10 px grid and editable title block.",
+      "showcaseTabFault": "Phase Loss (-F0)",
+      "showcaseAltFault": "Real NeoCADe screenshot with a single blown pole on fuse -F0 and motor -M1 showing a phase-loss warning badge",
+      "showcaseCaptionFault": "Example 01 with a single blown pole on -F0: L1 drops out, L2/L3 remain live, and -M1 displays ⚠ FASE."
+    },
+    "lightbox": {
+      "close": "Close expanded view",
+      "hint": "Press Esc or click outside to close"
+    },
+    "editing": {
+      "eyebrow": "Smarter editing",
+      "title": "Draw and reshape schematics without fighting the wires",
+      "subtitle": "Every editing workflow is built to eliminate classic misalignment bugs and speed up real lab circuit creation.",
+      "elastic": {
+        "title": "Elastic dragging with Ctrl",
+        "desc": "Hold Ctrl while dragging or rotating components so attached wires stay connected and reroute orthogonally around symbols without disconnections or accidental shorts.",
+        "shortcut": "Ctrl + Drag"
+      },
+      "duplicate": {
+        "title": "Smart duplication",
+        "desc": "When duplicating a control or power block, numbered tags auto-increment (-KM1 → -KM2) while slave contacts inside the block stay synchronized with their renamed master.",
+        "shortcut": "Ctrl + D"
+      },
+      "handles": {
+        "title": "Wire endpoint handles",
+        "desc": "Selecting any wire reveals circular endpoint handles so you can extend, branch, or trim segments immediately without switching tools, snapped to a strict 10 px grid.",
+        "shortcut": "Click wire"
+      },
+      "history": {
+        "title": "Unlimited Undo & Redo",
+        "desc": "Reliable step-by-step history across every edit action (including cancelling an active elastic drag), paired with marquee selection, paste-at-cursor, and 3-phase bus wiring.",
+        "shortcut": "Ctrl+Z / Ctrl+Y"
+      },
+      "figureBadge": "Real capture · Wire endpoint handles",
+      "figureAlt": "Zoomed-in NeoCADe editor view with two selected wires highlighted in blue and circular endpoint handles",
+      "figureCaption": "Selecting wires in Edit mode highlights the segment in blue and displays circular endpoint handles for grid-snapped extending, branching, or trimming."
+    },
+    "simulation": {
+      "eyebrow": "Realistic simulation",
+      "title": "Workshop troubleshooting right in your browser",
+      "subtitle": "More than colored wires: reproduce single-phase faults, star-delta motor switching, and live cross-circuit tracking of every coil and contact.",
+      "fuse": {
+        "badge": "Phase loss",
+        "title": "Single-pole fuse blowing & ⚠ FASE",
+        "desc": "Click a single pole of a multipole fuse to blow or reset just that phase and verify motor phase-loss behavior (Shift + Click toggles all poles at once).",
+        "alt": "Real capture of a single blown pole in -F0 triggering the phase-loss warning badge on motor -M1",
+        "caption": "Only the L1 pole of -F0 is blown; thermal relay -F1 flags the affected phase and -M1 displays ⚠ FASE."
+      },
+      "motor": {
+        "badge": "Live Y vs Δ",
+        "title": "Distinct Star & Delta SVG and speed",
+        "desc": "The 6-terminal motor dynamically switches its SVG indicator between Y and Δ and visibly spins slower in star than at nominal delta speed, with directional rotation arrows.",
+        "starLabel": "Y · Starting",
+        "deltaLabel": "Δ · Nominal",
+        "starAlt": "Six-terminal three-phase motor -M1 running in star connection showing the letter Y",
+        "deltaAlt": "Six-terminal three-phase motor -M1 running in delta connection showing the delta symbol",
+        "caption": "Side-by-side real capture of motor -M1 starting in star (Y, reduced speed) vs running in delta (Δ, nominal speed)."
+      },
+      "trackers": {
+        "badge": "Up to 8 colors",
+        "title": "Live color-coded tag trackers",
+        "desc": "Click any reference tag (-KM1, -KM2, -KM3, -KT1...) to pin a color linking its coil, power poles, and auxiliary contacts. Active tags fill solid in real time.",
+        "alt": "Real capture of live color-coded tag trackers on -KM1 amber, -KM3 rose, and -KM2 blue",
+        "caption": "Three simultaneous trackers (-KM1 amber, -KM3 rose, -KM2 blue) reveal energized vs idle elements across power and control at a glance."
+      }
     },
     "features": {
-      "eyebrow": "Capabilities",
-      "title": "Everything you need for electrical automation",
-      "subtitle": "Built from scratch with a real-time simulation engine, strict integer grid geometry, and crisp vector exports.",
+      "eyebrow": "More capabilities",
+      "title": "Everything you need for automation labs",
+      "subtitle": "Strict integer grid geometry, compatibility with existing exercises, and 100% offline operation.",
       "iec": {
-        "title": "IEC 60617 symbols & title block",
-        "desc": "Vector catalog with power supplies, fuses, breakers, contactors, thermal relays, timers, pushbuttons, pilot lamps, and three-phase/single-phase motors on standard A4/A3 sheets."
+        "title": "IEC 60617 & cross-references",
+        "desc": "Complete vector catalog covering protection, contactors, thermal relays, timers, detectors, and motors, plus automatic IEC 61082 cross-references below master coils."
       },
       "cad": {
         "title": "Bidirectional .cad compatibility",
         "desc": "Open existing CADe_SIMU v4.x lab exercises and export back to .cad without leaving your teaching materials behind, with explicit warnings for any unsupported symbol."
       },
-      "sim": {
-        "title": "Realistic electrical simulation",
-        "desc": "See live voltage on every wire, latching circuits, on/off-delay timers, motor rotation, and realistic upstream fuse or breaker tripping on short circuits."
-      },
       "share": {
         "title": "Serverless URL sharing",
-        "desc": "Generate a compact link for Moodle, Google Classroom, or email. Students open the circuit straight in Simulation mode and can switch to Edit mode with a single click."
+        "desc": "Generate a compact link for Moodle, Google Classroom, or email. Students open the circuit straight in Simulation mode and switch to Edit mode with a single click."
       },
       "pwa": {
         "title": "100% offline & installable (PWA)",
-        "desc": "No accounts, no telemetry, and no internet required in the lab. Install it as a standalone desktop app from Chrome or Edge on Windows, Linux, macOS, and Chromebooks."
+        "desc": "No accounts, no telemetry, and no internet required in the lab. Install it as a standalone desktop app from Chrome or Edge with native .ncad and .cad file association."
       },
       "export": {
-        "title": "Vector printing & export",
-        "desc": "Export schematics to crisp SVG, high-resolution PNG, or print directly to A4/A3 PDF with an editable title block ready for student submissions."
+        "title": "Vector PDF printing & export",
+        "desc": "Export schematics to crisp SVG, high-resolution PNG (3x), or print directly to A4/A3 PDF with an editable title block."
+      },
+      "classroom": {
+        "title": "Cross-platform & password-free",
+        "desc": "Runs identically on Windows, Linux, macOS, and Chromebooks with zero admin privileges, installers, or startup password prompts."
       }
     },
     "comparison": {
       "eyebrow": "A modern evolution",
       "title": "Same muscle memory, none of the classic frustrations",
-      "subtitle": "NeoCADe preserves CADe_SIMU's toolbar layout and workflow so teachers and students stay productive immediately, while removing its historical limitations.",
+      "subtitle": "NeoCADe preserves CADe_SIMU's toolbar layout for instant familiarity while modernizing editing, simulation, and deployment.",
       "colAspect": "Aspect",
       "colClassic": "Classic CADe_SIMU",
       "colNeocade": "NeoCADe",
@@ -747,21 +816,26 @@
         "neocade": "Web & PWA on Windows, Linux, macOS, and Chromebooks — zero install"
       },
       "row2": {
-        "aspect": "Wire connections & crossings",
-        "classic": "Silent 1 px misalignment bugs and ambiguous wire crossings",
-        "neocade": "Strict integer grid: pins always snap cleanly and T-junctions connect automatically"
+        "aspect": "Editing & productivity",
+        "classic": "Unreliable undo, manual duplication, wires detach on move",
+        "neocade": "Smart Ctrl+D, elastic Ctrl+drag, wire endpoint handles, and Ctrl+Z / Ctrl+Y"
       },
       "row3": {
-        "aspect": "Navigation & editing",
-        "classic": "Limited zoom, unreliable undo, and rigid selection",
-        "neocade": "Smooth Figma-style cursor zoom, box selection, and unlimited Ctrl+Z / Ctrl+Y"
+        "aspect": "Simulation & diagnostics",
+        "classic": "Basic tripping and hard to trace in large schematics",
+        "neocade": "Single-pole fuse (⚠ FASE), Y/Δ motor SVG speed, and live tag trackers"
       },
       "row4": {
-        "aspect": "Sharing class exercises",
-        "classic": "Manually attaching and downloading .cad files",
-        "neocade": "Serverless #circuit=... links plus full .cad and .ncad file support"
+        "aspect": "Connections & crossings",
+        "classic": "Silent 1 px misalignment bugs and ambiguous crossings",
+        "neocade": "Strict 10 px integer grid and automatic T-junctions"
       },
       "row5": {
+        "aspect": "Sharing class exercises",
+        "classic": "Manually attaching and downloading .cad files",
+        "neocade": "Serverless #circuit=... links plus full .cad and .ncad support"
+      },
+      "row6": {
         "aspect": "Codebase & extensibility",
         "classic": "Closed-source legacy software",
         "neocade": "Open source in TypeScript with an isolated engine and automated tests"

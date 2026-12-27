@@ -6,14 +6,53 @@ import {
   type Locale,
   type TranslationKey,
 } from '../i18n';
-import { HeroMockup } from './HeroMockup';
+import { HeroShowcase, type PreviewImagePayload } from './HeroShowcase';
+import editingWireHandlesImg from './assets/editing-wire-handles.webp';
+import simSingleFuseImg from './assets/sim-single-fuse.webp';
+import simMotorStarImg from './assets/sim-motor-star.webp';
+import simMotorDeltaImg from './assets/sim-motor-delta.webp';
+import simTrackersImg from './assets/sim-trackers.webp';
 import fullLogoUrl from '../assets/logo_completo.svg';
 
 const GITHUB_URL = 'https://github.com/AaronLavinz/NeoCADe';
 const GITHUB_ISSUES_URL = 'https://github.com/AaronLavinz/NeoCADe/issues/new';
 
+interface EditingCard {
+  readonly id: 'elastic' | 'duplicate' | 'handles' | 'history';
+  readonly titleKey: TranslationKey;
+  readonly descKey: TranslationKey;
+  readonly shortcutKey: TranslationKey;
+}
+
+const EDITING_CARDS: readonly EditingCard[] = [
+  {
+    id: 'elastic',
+    titleKey: 'landing.editing.elastic.title',
+    descKey: 'landing.editing.elastic.desc',
+    shortcutKey: 'landing.editing.elastic.shortcut',
+  },
+  {
+    id: 'duplicate',
+    titleKey: 'landing.editing.duplicate.title',
+    descKey: 'landing.editing.duplicate.desc',
+    shortcutKey: 'landing.editing.duplicate.shortcut',
+  },
+  {
+    id: 'handles',
+    titleKey: 'landing.editing.handles.title',
+    descKey: 'landing.editing.handles.desc',
+    shortcutKey: 'landing.editing.handles.shortcut',
+  },
+  {
+    id: 'history',
+    titleKey: 'landing.editing.history.title',
+    descKey: 'landing.editing.history.desc',
+    shortcutKey: 'landing.editing.history.shortcut',
+  },
+];
+
 interface FeatureItem {
-  readonly id: 'iec' | 'cad' | 'sim' | 'share' | 'pwa' | 'export';
+  readonly id: 'iec' | 'cad' | 'share' | 'pwa' | 'export' | 'classroom';
   readonly titleKey: TranslationKey;
   readonly descKey: TranslationKey;
 }
@@ -21,10 +60,14 @@ interface FeatureItem {
 const FEATURES: readonly FeatureItem[] = [
   { id: 'iec', titleKey: 'landing.features.iec.title', descKey: 'landing.features.iec.desc' },
   { id: 'cad', titleKey: 'landing.features.cad.title', descKey: 'landing.features.cad.desc' },
-  { id: 'sim', titleKey: 'landing.features.sim.title', descKey: 'landing.features.sim.desc' },
   { id: 'share', titleKey: 'landing.features.share.title', descKey: 'landing.features.share.desc' },
   { id: 'pwa', titleKey: 'landing.features.pwa.title', descKey: 'landing.features.pwa.desc' },
   { id: 'export', titleKey: 'landing.features.export.title', descKey: 'landing.features.export.desc' },
+  {
+    id: 'classroom',
+    titleKey: 'landing.features.classroom.title',
+    descKey: 'landing.features.classroom.desc',
+  },
 ];
 
 interface ComparisonRow {
@@ -59,6 +102,11 @@ const COMPARISON_ROWS: readonly ComparisonRow[] = [
     classicKey: 'landing.comparison.row5.classic',
     neocadeKey: 'landing.comparison.row5.neocade',
   },
+  {
+    aspectKey: 'landing.comparison.row6.aspect',
+    classicKey: 'landing.comparison.row6.classic',
+    neocadeKey: 'landing.comparison.row6.neocade',
+  },
 ];
 
 interface FaqItem {
@@ -74,6 +122,42 @@ const FAQ_ITEMS: readonly FaqItem[] = [
   { qKey: 'landing.faq.q5.question', aKey: 'landing.faq.q5.answer' },
 ];
 
+function EditingIcon({ id }: { readonly id: EditingCard['id'] }) {
+  switch (id) {
+    case 'elastic':
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 9V5h4M19 15v4h-4" />
+          <path d="M5 5l6 6M13 13l6 6" />
+          <rect x="9" y="9" width="6" height="6" rx="1" />
+        </svg>
+      );
+    case 'duplicate':
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="8" y="8" width="12" height="12" rx="2" />
+          <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+          <path d="M14 11v6M11 14h6" />
+        </svg>
+      );
+    case 'handles':
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M8 12h8" />
+          <circle cx="5" cy="12" r="3" />
+          <circle cx="19" cy="12" r="3" />
+        </svg>
+      );
+    case 'history':
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 10h11a5 5 0 0 1 0 10H9" />
+          <path d="M7 6 3 10l4 4" />
+        </svg>
+      );
+  }
+}
+
 function FeatureIcon({ id }: { readonly id: FeatureItem['id'] }) {
   switch (id) {
     case 'iec':
@@ -87,12 +171,6 @@ function FeatureIcon({ id }: { readonly id: FeatureItem['id'] }) {
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
           <path d="M14 3v6h6M8 14h8M13 11l3 3-3 3" />
-        </svg>
-      );
-    case 'sim':
-      return (
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M13 2 4 14h7l-1 8 9-12h-7z" />
         </svg>
       );
     case 'share':
@@ -117,11 +195,19 @@ function FeatureIcon({ id }: { readonly id: FeatureItem['id'] }) {
           <rect x="6" y="14" width="12" height="8" />
         </svg>
       );
+    case 'classroom':
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />
+          <circle cx="12" cy="12" r="9" />
+        </svg>
+      );
   }
 }
 
 export function LandingApp() {
   const [locale, setLocaleState] = useState<Locale>(() => loadInitialLocale());
+  const [preview, setPreview] = useState<PreviewImagePayload | null>(null);
 
   const appUrl = `${import.meta.env.BASE_URL}app/`;
 
@@ -142,16 +228,39 @@ export function LandingApp() {
     }
   }, [locale]);
 
+  useEffect(() => {
+    if (!preview) {
+      return;
+    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPreview(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [preview]);
+
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-900">
       {/* Top Navbar */}
       <header className="sticky top-0 z-40 border-b-2 border-amber-600/80 bg-zinc-900 text-zinc-100 shadow-sm">
-        <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          <a href="#" className="flex shrink-0 items-center transition-opacity hover:opacity-90" aria-label="NeoCADe">
+        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+          <a
+            href="#"
+            className="flex shrink-0 items-center transition-opacity hover:opacity-90"
+            aria-label="NeoCADe"
+          >
             <img src={fullLogoUrl} alt="NeoCADe" className="h-14 w-auto rounded-lg" />
           </a>
 
-          <nav className="hidden items-center gap-6 text-sm font-medium text-zinc-300 md:flex">
+          <nav className="hidden items-center gap-6 text-sm font-medium text-zinc-300 lg:flex">
+            <a href="#editing" className="transition-colors hover:text-white">
+              {t('landing.nav.editing')}
+            </a>
+            <a href="#simulation" className="transition-colors hover:text-white">
+              {t('landing.nav.simulation')}
+            </a>
             <a href="#features" className="transition-colors hover:text-white">
               {t('landing.nav.features')}
             </a>
@@ -160,9 +269,6 @@ export function LandingApp() {
             </a>
             <a href="#faq" className="transition-colors hover:text-white">
               {t('landing.nav.faq')}
-            </a>
-            <a href="#open-source" className="transition-colors hover:text-white">
-              {t('landing.nav.openSource')}
             </a>
           </nav>
 
@@ -198,9 +304,9 @@ export function LandingApp() {
 
       <main>
         {/* Hero */}
-        <section className="cad-grid-bg relative border-b border-zinc-200/80 py-16 sm:py-24">
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12">
-            <div className="lg:col-span-6">
+        <section className="cad-grid-bg relative border-b border-zinc-200/80 py-14 sm:py-20">
+          <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12">
+            <div className="lg:col-span-5">
               <div className="inline-flex items-center gap-2 rounded-full border border-amber-600/25 bg-amber-50 px-3 py-1 font-mono text-xs font-semibold text-amber-800">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-600" />
                 {t('landing.hero.badge')}
@@ -249,21 +355,250 @@ export function LandingApp() {
               </ul>
             </div>
 
-            <div className="lg:col-span-6">
-              <HeroMockup
-                title={t('landing.hero.mockupTitle')}
-                modeLabel={t('landing.hero.mockupModeSim')}
-                gridBadge={t('landing.hero.mockupBadgeGrid')}
-                motorLabel={t('landing.hero.mockupMotorRunning')}
-                statusText={t('landing.hero.mockupStatus')}
-              />
+            <div className="lg:col-span-7">
+              <HeroShowcase t={t} onPreviewImage={setPreview} />
+            </div>
+          </div>
+        </section>
+
+        {/* Editing Improvements */}
+        <section id="editing" className="border-b border-zinc-200/80 bg-white py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <div className="max-w-2xl">
+              <p className="font-mono text-xs font-bold tracking-wider text-amber-700 uppercase">
+                {t('landing.editing.eyebrow')}
+              </p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">
+                {t('landing.editing.title')}
+              </h2>
+              <p className="mt-3 text-base text-zinc-600">
+                {t('landing.editing.subtitle')}
+              </p>
+            </div>
+
+            <div className="mt-12 grid items-center gap-10 lg:grid-cols-12">
+              <div className="grid gap-5 sm:grid-cols-2 lg:col-span-7">
+                {EDITING_CARDS.map((card) => (
+                  <article
+                    key={card.id}
+                    className="flex flex-col rounded-2xl border border-zinc-200 bg-zinc-50/70 p-6 transition-colors hover:border-zinc-300 hover:bg-zinc-50"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-900 text-amber-400">
+                        <EditingIcon id={card.id} />
+                      </div>
+                      <kbd className="landing-kbd">{t(card.shortcutKey)}</kbd>
+                    </div>
+                    <h3 className="mt-4 text-lg font-semibold text-zinc-950">
+                      {t(card.titleKey)}
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-zinc-600">
+                      {t(card.descKey)}
+                    </p>
+                  </article>
+                ))}
+              </div>
+
+              <figure className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-lg shadow-zinc-900/5 lg:col-span-5">
+                <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-4 py-2.5">
+                  <span className="font-mono text-xs font-semibold text-zinc-700">
+                    {t('landing.editing.figureBadge')}
+                  </span>
+                  <span className="h-2 w-2 rounded-full bg-blue-500" aria-hidden="true" />
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPreview({
+                      src: editingWireHandlesImg,
+                      alt: t('landing.editing.figureAlt'),
+                      caption: t('landing.editing.figureCaption'),
+                    })
+                  }
+                  className="block w-full cursor-zoom-in bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-inset"
+                >
+                  <img
+                    src={editingWireHandlesImg}
+                    alt={t('landing.editing.figureAlt')}
+                    width={1200}
+                    height={1034}
+                    className="block h-auto w-full rounded-lg border border-zinc-100"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </button>
+                <figcaption className="border-t border-zinc-200 bg-zinc-50 px-4 py-3 text-xs leading-relaxed text-zinc-600">
+                  {t('landing.editing.figureCaption')}
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+        </section>
+
+        {/* Simulation Improvements */}
+        <section id="simulation" className="cad-grid-bg border-b border-zinc-200/80 py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <div className="max-w-2xl">
+              <p className="font-mono text-xs font-bold tracking-wider text-emerald-700 uppercase">
+                {t('landing.simulation.eyebrow')}
+              </p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">
+                {t('landing.simulation.title')}
+              </h2>
+              <p className="mt-3 text-base text-zinc-600">
+                {t('landing.simulation.subtitle')}
+              </p>
+            </div>
+
+            <div className="mt-12 grid gap-8 lg:grid-cols-3">
+              {/* Card 1: Single-pole fuse blowing & phase loss */}
+              <article className="flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition-colors hover:border-zinc-300">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPreview({
+                      src: simSingleFuseImg,
+                      alt: t('landing.simulation.fuse.alt'),
+                      caption: t('landing.simulation.fuse.caption'),
+                    })
+                  }
+                  className="flex h-72 w-full cursor-zoom-in items-center justify-center border-b border-zinc-200 bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-inset"
+                >
+                  <img
+                    src={simSingleFuseImg}
+                    alt={t('landing.simulation.fuse.alt')}
+                    width={1186}
+                    height={1335}
+                    className="h-full w-auto rounded object-contain"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </button>
+                <div className="flex flex-1 flex-col p-6">
+                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-800 ring-1 ring-amber-600/20">
+                    {t('landing.simulation.fuse.badge')}
+                  </span>
+                  <h3 className="mt-3 text-lg font-semibold text-zinc-950">
+                    {t('landing.simulation.fuse.title')}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-zinc-600">
+                    {t('landing.simulation.fuse.desc')}
+                  </p>
+                </div>
+              </article>
+
+              {/* Card 2: Star (Y) vs Delta (Δ) motor SVG & speed */}
+              <article className="flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition-colors hover:border-zinc-300">
+                <div className="grid h-72 grid-cols-2 gap-2 border-b border-zinc-200 bg-zinc-50 p-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPreview({
+                        src: simMotorStarImg,
+                        alt: t('landing.simulation.motor.starAlt'),
+                        caption: t('landing.simulation.motor.caption'),
+                      })
+                    }
+                    className="group flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  >
+                    <div className="flex min-h-0 flex-1 items-center justify-center">
+                      <img
+                        src={simMotorStarImg}
+                        alt={t('landing.simulation.motor.starAlt')}
+                        width={472}
+                        height={472}
+                        className="max-h-full w-auto cursor-zoom-in object-contain transition-transform group-hover:scale-105"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </div>
+                    <span className="mt-1.5 rounded bg-zinc-100 px-2 py-0.5 text-center font-mono text-[11px] font-bold text-zinc-800">
+                      {t('landing.simulation.motor.starLabel')}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPreview({
+                        src: simMotorDeltaImg,
+                        alt: t('landing.simulation.motor.deltaAlt'),
+                        caption: t('landing.simulation.motor.caption'),
+                      })
+                    }
+                    className="group flex flex-col overflow-hidden rounded-xl border border-emerald-200 bg-white p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  >
+                    <div className="flex min-h-0 flex-1 items-center justify-center">
+                      <img
+                        src={simMotorDeltaImg}
+                        alt={t('landing.simulation.motor.deltaAlt')}
+                        width={472}
+                        height={472}
+                        className="max-h-full w-auto cursor-zoom-in object-contain transition-transform group-hover:scale-105"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </div>
+                    <span className="mt-1.5 rounded bg-emerald-100 px-2 py-0.5 text-center font-mono text-[11px] font-bold text-emerald-900">
+                      {t('landing.simulation.motor.deltaLabel')}
+                    </span>
+                  </button>
+                </div>
+                <div className="flex flex-1 flex-col p-6">
+                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-600/20">
+                    {t('landing.simulation.motor.badge')}
+                  </span>
+                  <h3 className="mt-3 text-lg font-semibold text-zinc-950">
+                    {t('landing.simulation.motor.title')}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-zinc-600">
+                    {t('landing.simulation.motor.desc')}
+                  </p>
+                </div>
+              </article>
+
+              {/* Card 3: Color-coded tag trackers */}
+              <article className="flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition-colors hover:border-zinc-300">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPreview({
+                      src: simTrackersImg,
+                      alt: t('landing.simulation.trackers.alt'),
+                      caption: t('landing.simulation.trackers.caption'),
+                    })
+                  }
+                  className="flex h-72 w-full cursor-zoom-in items-center justify-center border-b border-zinc-200 bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-inset"
+                >
+                  <img
+                    src={simTrackersImg}
+                    alt={t('landing.simulation.trackers.alt')}
+                    width={1200}
+                    height={890}
+                    className="h-full w-auto rounded object-contain"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </button>
+                <div className="flex flex-1 flex-col p-6">
+                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-rose-800 ring-1 ring-rose-600/20">
+                    {t('landing.simulation.trackers.badge')}
+                  </span>
+                  <h3 className="mt-3 text-lg font-semibold text-zinc-950">
+                    {t('landing.simulation.trackers.title')}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-zinc-600">
+                    {t('landing.simulation.trackers.desc')}
+                  </p>
+                </div>
+              </article>
             </div>
           </div>
         </section>
 
         {/* Features */}
         <section id="features" className="py-20">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <div className="max-w-2xl">
               <p className="font-mono text-xs font-bold tracking-wider text-amber-700 uppercase">
                 {t('landing.features.eyebrow')}
@@ -299,7 +634,7 @@ export function LandingApp() {
 
         {/* Comparison */}
         <section id="comparison" className="border-y border-zinc-200/80 bg-white py-20">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <div className="max-w-2xl">
               <p className="font-mono text-xs font-bold tracking-wider text-amber-700 uppercase">
                 {t('landing.comparison.eyebrow')}
@@ -383,7 +718,7 @@ export function LandingApp() {
 
         {/* Open Source CTA */}
         <section id="open-source" className="pb-20">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <div className="rounded-3xl border border-zinc-800 bg-zinc-900 px-6 py-12 text-white shadow-xl sm:px-12 sm:py-14">
               <p className="font-mono text-xs font-bold tracking-wider text-amber-400 uppercase">
                 {t('landing.openSource.eyebrow')}
@@ -427,7 +762,7 @@ export function LandingApp() {
 
       {/* Footer */}
       <footer className="border-t border-zinc-200 bg-white py-8">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 text-sm text-zinc-600 sm:flex-row sm:items-center sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 text-sm text-zinc-600 sm:flex-row sm:items-center sm:px-6">
           <div className="flex items-center gap-3">
             <img src={fullLogoUrl} alt="NeoCADe" className="h-9 w-auto rounded-md shadow-xs" />
             <div>
@@ -463,6 +798,44 @@ export function LandingApp() {
           </div>
         </div>
       </footer>
+
+      {/* Accessible Lightbox Modal */}
+      {preview && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={preview.alt}
+          onClick={() => setPreview(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/85 p-4 backdrop-blur-xs sm:p-8"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex max-h-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-zinc-700 bg-zinc-900 shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-4 border-b border-zinc-800 px-4 py-3 text-sm text-zinc-200">
+              <p className="truncate font-medium">{preview.caption}</p>
+              <button
+                type="button"
+                onClick={() => setPreview(null)}
+                aria-label={t('landing.lightbox.close')}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-zinc-700 bg-zinc-800 text-zinc-200 transition-colors hover:bg-zinc-700 hover:text-white"
+              >
+                ×
+              </button>
+            </div>
+            <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-white p-3">
+              <img
+                src={preview.src}
+                alt={preview.alt}
+                className="max-h-[78vh] w-auto max-w-full rounded object-contain"
+              />
+            </div>
+            <div className="border-t border-zinc-800 px-4 py-2 text-right font-mono text-[11px] text-zinc-400">
+              {t('landing.lightbox.hint')}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
