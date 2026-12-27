@@ -1088,6 +1088,88 @@ function hasTapStrictlyBetween(
  * wires terminate on exact CADe_SIMU pin pixels without entering component bodies
  * or creating false T-junctions on passing perpendicular buses.
  */
+function splitWiresAtPoints(
+  wires: readonly WireSegment[],
+  splitPoints: readonly GridPoint[]
+): WireSegment[] {
+  if (splitPoints.length === 0) {
+    return [...wires];
+  }
+
+  const byX = new Map<number, number[]>();
+  const byY = new Map<number, number[]>();
+  for (const pt of splitPoints) {
+    let ys = byX.get(pt.x);
+    if (!ys) {
+      ys = [];
+      byX.set(pt.x, ys);
+    }
+    ys.push(pt.y);
+
+    let xs = byY.get(pt.y);
+    if (!xs) {
+      xs = [];
+      byY.set(pt.y, xs);
+    }
+    xs.push(pt.x);
+  }
+
+  let splitSeq = 1;
+  const out: WireSegment[] = [];
+
+  for (const wire of wires) {
+    if (wire.x1 === wire.x2) {
+      const ys = byX.get(wire.x1);
+      const minY = Math.min(wire.y1, wire.y2);
+      const maxY = Math.max(wire.y1, wire.y2);
+      const cuts = ys
+        ? [...new Set(ys.filter((y) => y > minY && y < maxY))].sort(
+            (a, b) => a - b
+          )
+        : [];
+      if (cuts.length === 0) {
+        out.push(wire);
+      } else {
+        const coords = [minY, ...cuts, maxY];
+        for (let i = 0; i < coords.length - 1; i++) {
+          out.push({
+            ...wire,
+            id: i === 0 ? wire.id : `${wire.id}-sp-${splitSeq++}`,
+            y1: coords[i]!,
+            y2: coords[i + 1]!,
+          });
+        }
+      }
+    } else if (wire.y1 === wire.y2) {
+      const xs = byY.get(wire.y1);
+      const minX = Math.min(wire.x1, wire.x2);
+      const maxX = Math.max(wire.x1, wire.x2);
+      const cuts = xs
+        ? [...new Set(xs.filter((x) => x > minX && x < maxX))].sort(
+            (a, b) => a - b
+          )
+        : [];
+      if (cuts.length === 0) {
+        out.push(wire);
+      } else {
+        const coords = [minX, ...cuts, maxX];
+        for (let i = 0; i < coords.length - 1; i++) {
+          out.push({
+            ...wire,
+            id: i === 0 ? wire.id : `${wire.id}-sp-${splitSeq++}`,
+            x1: coords[i]!,
+            x2: coords[i + 1]!,
+          });
+        }
+      }
+    } else {
+      out.push(wire);
+    }
+  }
+
+  return out;
+}
+
 function adaptWiresForCadExport(
   wires: readonly WireSegment[],
   components: readonly ComponentInstance[]
@@ -1097,6 +1179,8 @@ function adaptWiresForCadExport(
     readonly neoPin: GridPoint;
     readonly cadPin: GridPoint;
   }> = [];
+  const allCadPins: GridPoint[] = [];
+  const seenCadPins = new Set<string>();
 
   for (const comp of components) {
     const desc = getDescriptorByNeoType(comp.type);
@@ -1130,6 +1214,11 @@ function adaptWiresForCadExport(
         x: cadAnchorNeo.x + cadDelta.x,
         y: cadAnchorNeo.y + cadDelta.y,
       };
+      const cadKey = pointKey(cadPin.x, cadPin.y);
+      if (!seenCadPins.has(cadKey)) {
+        seenCadPins.add(cadKey);
+        allCadPins.push(cadPin);
+      }
       const neoPin = getWorldPinPosition(comp, pin);
       if (cadPin.x !== neoPin.x || cadPin.y !== neoPin.y) {
         remaps.push({ neoPin, cadPin });
@@ -1138,7 +1227,7 @@ function adaptWiresForCadExport(
   }
 
   if (remaps.length === 0) {
-    return [...wires];
+    return splitWiresAtPoints(wires, allCadPins);
   }
 
   let extraSeq = 1;
@@ -1209,7 +1298,7 @@ function adaptWiresForCadExport(
     }
   }
 
-  return result;
+  return splitWiresAtPoints(result, allCadPins);
 }
 
 /**

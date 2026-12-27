@@ -467,4 +467,110 @@ describe('CADe_SIMU Bidirectional Codec (.cad <-> NeoCadeDocument)', () => {
     expect(getDescriptorByCadCode(4012)?.neoType).toBe('terminal_block');
     expect(getDescriptorByCadCode(4013)?.neoType).toBe('net_link_out');
   });
+
+  it('imports, simulates full 3-motor Star-Delta sequence, and exports split pin wires for 12-secuencia-tres-motores.cad', () => {
+    const bytes = readFixtureBytes(
+      'ejemplos_cadesimu/12-secuencia-tres-motores.cad'
+    );
+    const { document, warnings } = importFromCad(bytes, {
+      fileName: '12-secuencia-tres-motores.cad',
+    });
+    expect(warnings).toHaveLength(0);
+
+    // Export back to .cad and verify wire passing through KM3 pin 5 (75,81) is split
+    const exported = exportToCad(document);
+    expect(exported.warnings).toHaveLength(0);
+    expect(exported.rawCad).toContain('*75*66*75*81*');
+    expect(exported.rawCad).toContain('*75*81*75*87*');
+    expect(exported.rawCad).not.toContain('*75*66*75*87*');
+
+    const roundTripped = importFromCad(exported.bytes, {
+      fileName: '12-secuencia-tres-motores-rt.cad',
+    });
+    expect(roundTripped.warnings).toHaveLength(0);
+
+    for (const sheet of [document.sheets[0]!, roundTripped.document.sheets[0]!]) {
+      const m1 = findComponentByTagAndType(sheet, 'M1', 'motor_3ph_6t')!;
+      const m2 = findComponentByTagAndType(sheet, 'M2', 'motor_3ph_6t')!;
+      const m3 = findComponentByTagAndType(sheet, 'M3', 'motor_3ph_6t')!;
+      const fuses = sheet.components.filter(
+        (c) => c.type === 'fuse_3p' || c.type === 'fuse_1p'
+      );
+
+      let state = createInitialRuntimeState(sheet);
+      let res = stepSimulation(sheet, state);
+      state = res.state;
+      expect(res.status).toBe('RUNNING');
+
+      // Press & release S1 -> M1 starts in STAR (KT1 NC left -> KM2, KT1 NO right -> KM3 open)
+      res = stepSimulation(sheet, state, { pressedTags: ['S1'] });
+      state = res.state;
+      res = stepSimulation(sheet, state);
+      state = res.state;
+      expect(res.components.get(m1.id)?.motor).toEqual({
+        state: 'RUNNING_CW',
+        mode: 'STAR',
+      });
+      expect(res.components.get(m2.id)?.motor?.state).toBe('STOPPED');
+      expect(res.components.get(m3.id)?.motor?.state).toBe('STOPPED');
+
+      // +3.1s -> M1 DELTA
+      res = stepSimulation(sheet, state, { dtMs: 3100 });
+      state = res.state;
+      expect(res.components.get(m1.id)?.motor).toEqual({
+        state: 'RUNNING_CW',
+        mode: 'DELTA',
+      });
+
+      // +3.1s -> M2 STAR, +3.1s -> M2 DELTA
+      res = stepSimulation(sheet, state, { dtMs: 3100 });
+      state = res.state;
+      expect(res.components.get(m2.id)?.motor).toEqual({
+        state: 'RUNNING_CW',
+        mode: 'STAR',
+      });
+      res = stepSimulation(sheet, state, { dtMs: 3100 });
+      state = res.state;
+      expect(res.components.get(m2.id)?.motor).toEqual({
+        state: 'RUNNING_CW',
+        mode: 'DELTA',
+      });
+
+      // +3.1s -> M3 STAR, +3.1s -> M3 DELTA (all 3 running in DELTA)
+      res = stepSimulation(sheet, state, { dtMs: 3100 });
+      state = res.state;
+      expect(res.components.get(m3.id)?.motor).toEqual({
+        state: 'RUNNING_CW',
+        mode: 'STAR',
+      });
+      res = stepSimulation(sheet, state, { dtMs: 3100 });
+      state = res.state;
+      expect(res.components.get(m1.id)?.motor).toEqual({
+        state: 'RUNNING_CW',
+        mode: 'DELTA',
+      });
+      expect(res.components.get(m2.id)?.motor).toEqual({
+        state: 'RUNNING_CW',
+        mode: 'DELTA',
+      });
+      expect(res.components.get(m3.id)?.motor).toEqual({
+        state: 'RUNNING_CW',
+        mode: 'DELTA',
+      });
+
+      // No fuses blown throughout the entire sequence
+      for (const f of fuses) {
+        expect(res.components.get(f.id)?.blownPoles ?? []).toHaveLength(0);
+      }
+
+      // Press S0 -> all 3 motors stop cleanly
+      res = stepSimulation(sheet, state, { pressedTags: ['S0'] });
+      state = res.state;
+      res = stepSimulation(sheet, state);
+      state = res.state;
+      expect(res.components.get(m1.id)?.motor?.state).toBe('STOPPED');
+      expect(res.components.get(m2.id)?.motor?.state).toBe('STOPPED');
+      expect(res.components.get(m3.id)?.motor?.state).toBe('STOPPED');
+    }
+  });
 });

@@ -96,9 +96,9 @@ export const CONTACT_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
   ),
   contact_no_nc: ({ stroke = STROKE, sim }) => (
     <g>
-      {noContact(-10, stroke, sim?.contactClosed?.[0])}
-      {ncContact(10, stroke, sim?.contactClosed?.[1])}
-      <line x1={-13} y1={0} x2={12} y2={0} stroke={stroke} strokeWidth={1} strokeDasharray="3 2" />
+      {ncContact(-10, stroke, sim?.contactClosed?.[0])}
+      {noContact(10, stroke, sim?.contactClosed?.[1])}
+      <line x1={-8} y1={0} x2={7} y2={0} stroke={stroke} strokeWidth={1} strokeDasharray="3 2" />
     </g>
   ),
   contact_changeover: ({ stroke = STROKE, sim }) =>
@@ -118,10 +118,10 @@ export const CONTACT_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
   ),
   contact_ton_no_nc: ({ stroke = STROKE, sim }) => (
     <g>
-      {noContact(-10, stroke, sim?.contactClosed?.[0])}
-      {ncContact(10, stroke, sim?.contactClosed?.[1])}
-      <line x1={-13} y1={0} x2={12} y2={0} stroke={stroke} strokeWidth={1} strokeDasharray="3 2" />
-      {timerUmbrella('ton', -10, stroke)}
+      {ncContact(-10, stroke, sim?.contactClosed?.[0])}
+      {noContact(10, stroke, sim?.contactClosed?.[1])}
+      <line x1={-8} y1={0} x2={7} y2={0} stroke={stroke} strokeWidth={1} strokeDasharray="3 2" />
+      {timerUmbrella('ton', -8, stroke)}
     </g>
   ),
   contact_ton_changeover: ({ stroke = STROKE, sim }) => (
@@ -145,10 +145,10 @@ export const CONTACT_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
   ),
   contact_tof_no_nc: ({ stroke = STROKE, sim }) => (
     <g>
-      {noContact(-10, stroke, sim?.contactClosed?.[0])}
-      {ncContact(10, stroke, sim?.contactClosed?.[1])}
-      <line x1={-13} y1={0} x2={12} y2={0} stroke={stroke} strokeWidth={1} strokeDasharray="3 2" />
-      {timerUmbrella('tof', -10, stroke)}
+      {ncContact(-10, stroke, sim?.contactClosed?.[0])}
+      {noContact(10, stroke, sim?.contactClosed?.[1])}
+      <line x1={-8} y1={0} x2={7} y2={0} stroke={stroke} strokeWidth={1} strokeDasharray="3 2" />
+      {timerUmbrella('tof', -8, stroke)}
     </g>
   ),
   contact_tof_changeover: ({ stroke = STROKE, sim }) => (
@@ -172,10 +172,10 @@ export const CONTACT_SYMBOLS: Readonly<Record<string, SymbolRenderer>> = {
   ),
   contact_ton_tof_no_nc: ({ stroke = STROKE, sim }) => (
     <g>
-      {noContact(-10, stroke, sim?.contactClosed?.[0])}
-      {ncContact(10, stroke, sim?.contactClosed?.[1])}
-      <line x1={-13} y1={0} x2={12} y2={0} stroke={stroke} strokeWidth={1} strokeDasharray="3 2" />
-      {timerUmbrella('ton_tof', -10, stroke)}
+      {ncContact(-10, stroke, sim?.contactClosed?.[0])}
+      {noContact(10, stroke, sim?.contactClosed?.[1])}
+      <line x1={-8} y1={0} x2={7} y2={0} stroke={stroke} strokeWidth={1} strokeDasharray="3 2" />
+      {timerUmbrella('ton_tof', -8, stroke)}
     </g>
   ),
   contact_ton_tof_changeover: ({ stroke = STROKE, sim }) => (
