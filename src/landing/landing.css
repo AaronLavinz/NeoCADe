@@ -1,0 +1,32 @@
+@import "tailwindcss";
+@source ".";
+
+html {
+  scroll-behavior: smooth;
+}
+
+.cad-grid-bg {
+  background-color: #fafafa;
+  background-image:
+    linear-gradient(to right, rgba(24, 24, 27, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(24, 24, 27, 0.045) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.cad-sheet-grid {
+  background-image: radial-gradient(circle, rgba(24, 24, 27, 0.16) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+@keyframes neocade-pulse-dot {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.neocade-sim-dot {
+  animation: neocade-pulse-dot 1.4s ease-in-out infinite;
+}

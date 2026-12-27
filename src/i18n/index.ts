@@ -3,6 +3,38 @@ import en from './en.json';
 
 export type Locale = 'es' | 'en';
 
+export const LOCALE_STORAGE_KEY = 'neocade.locale';
+
+export function loadInitialLocale(): Locale {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const stored = window.localStorage.getItem(LOCALE_STORAGE_KEY);
+      if (stored === 'es' || stored === 'en') {
+        return stored;
+      }
+    }
+    if (typeof navigator !== 'undefined' && typeof navigator.language === 'string') {
+      const lang = navigator.language.toLowerCase();
+      if (lang.startsWith('en')) {
+        return 'en';
+      }
+    }
+  } catch {
+    // Ignore storage or navigator access errors
+  }
+  return 'es';
+}
+
+export function persistLocale(locale: Locale): void {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
 export type Dictionary = typeof es;
 
 const DICTIONARIES: Readonly<Record<Locale, Dictionary>> = {

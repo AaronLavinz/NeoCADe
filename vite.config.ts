@@ -4,11 +4,23 @@ import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import pkg from './package.json' with { type: 'json' };
 
+function normalizeBase(raw: string | undefined): string {
+  if (!raw || raw === '/') return '/';
+  const withLeading = raw.startsWith('/') ? raw : `/${raw}`;
+  return withLeading.endsWith('/') ? withLeading : `${withLeading}/`;
+}
+
+const rootBase = normalizeBase(process.env.VITE_BASE);
+
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
-  base: process.env.VITE_BASE ?? '/',
+  base: `${rootBase}app/`,
+  build: {
+    outDir: 'dist/app',
+    emptyOutDir: true,
+  },
   plugins: [
     react(),
     tailwindcss(),
@@ -90,6 +102,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,json}'],
+        globIgnores: ['robots.txt', 'og-image.*'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
       },

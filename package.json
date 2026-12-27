@@ -6,8 +6,11 @@
   "description": "NeoCADe — Modern open-source electrotechnical CAD and simulator",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview",
+    "dev:landing": "vite --config vite.landing.config.ts",
+    "build": "tsc --noEmit && vite build --config vite.landing.config.ts && vite build",
+    "build:landing": "vite build --config vite.landing.config.ts",
+    "build:app": "vite build",
+    "preview": "vite preview --config vite.landing.config.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"

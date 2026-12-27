@@ -7,7 +7,7 @@ import {
 } from '../canvas/camera';
 import type { WireBendMode } from '../canvas/wiring';
 import type { CadConversionWarning } from '../io/cadesimuCodec';
-import type { Locale } from '../i18n';
+import { loadInitialLocale, persistLocale, type Locale } from '../i18n';
 import type { SheetFormat } from '../model/schema';
 import type { ClipboardPayload, GridPoint, Rotation, WireStyle } from '../model/types';
 
@@ -197,7 +197,7 @@ interface UiStoreState {
 }
 
 export const useUiStore = create<UiStoreState>((set, get) => ({
-  locale: 'es',
+  locale: loadInitialLocale(),
   camera: { panX: 32, panY: 24, zoom: 1 },
   savedEditCamera: null,
   savedSimulationCamera: null,
@@ -238,7 +238,10 @@ export const useUiStore = create<UiStoreState>((set, get) => ({
   toast: null,
   fitRequestNonce: 0,
 
-  setLocale: (locale) => set({ locale }),
+  setLocale: (locale) => {
+    persistLocale(locale);
+    set({ locale });
+  },
 
   setCamera: (camera) => set({ camera }),
 

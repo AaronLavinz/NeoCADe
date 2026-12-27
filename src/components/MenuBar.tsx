@@ -200,6 +200,7 @@ export function MenuBar() {
       { kind: 'separator' },
       { kind: 'item', label: t('menuItems.sendFeedback'), onClick: () => runAndClose(() => setFeedbackModalOpen(true)) },
       { kind: 'item', label: t('menuItems.openGithubIssue'), onClick: () => runAndClose(() => { window.open('https://github.com/AaronLavinz/NeoCADe/issues/new', '_blank', 'noopener,noreferrer'); }) },
+      { kind: 'item', label: t('menuItems.projectWebsite'), onClick: () => runAndClose(() => { const landingUrl = import.meta.env.BASE_URL.replace(/app\/?$/, '') || '/'; window.open(landingUrl, '_blank', 'noopener,noreferrer'); }) },
       { kind: 'separator' },
       { kind: 'item', label: t('menuItems.about'), onClick: () => runAndClose(() => setAboutModalOpen(true)) },
     ],

@@ -1,0 +1,470 @@
+import { useEffect, useState } from 'react';
+import {
+  loadInitialLocale,
+  persistLocale,
+  translate,
+  type Locale,
+  type TranslationKey,
+} from '../i18n';
+import { HeroMockup } from './HeroMockup';
+
+const GITHUB_URL = 'https://github.com/AaronLavinz/NeoCADe';
+const GITHUB_ISSUES_URL = 'https://github.com/AaronLavinz/NeoCADe/issues/new';
+
+interface FeatureItem {
+  readonly id: 'iec' | 'cad' | 'sim' | 'share' | 'pwa' | 'export';
+  readonly titleKey: TranslationKey;
+  readonly descKey: TranslationKey;
+}
+
+const FEATURES: readonly FeatureItem[] = [
+  { id: 'iec', titleKey: 'landing.features.iec.title', descKey: 'landing.features.iec.desc' },
+  { id: 'cad', titleKey: 'landing.features.cad.title', descKey: 'landing.features.cad.desc' },
+  { id: 'sim', titleKey: 'landing.features.sim.title', descKey: 'landing.features.sim.desc' },
+  { id: 'share', titleKey: 'landing.features.share.title', descKey: 'landing.features.share.desc' },
+  { id: 'pwa', titleKey: 'landing.features.pwa.title', descKey: 'landing.features.pwa.desc' },
+  { id: 'export', titleKey: 'landing.features.export.title', descKey: 'landing.features.export.desc' },
+];
+
+interface ComparisonRow {
+  readonly aspectKey: TranslationKey;
+  readonly classicKey: TranslationKey;
+  readonly neocadeKey: TranslationKey;
+}
+
+const COMPARISON_ROWS: readonly ComparisonRow[] = [
+  {
+    aspectKey: 'landing.comparison.row1.aspect',
+    classicKey: 'landing.comparison.row1.classic',
+    neocadeKey: 'landing.comparison.row1.neocade',
+  },
+  {
+    aspectKey: 'landing.comparison.row2.aspect',
+    classicKey: 'landing.comparison.row2.classic',
+    neocadeKey: 'landing.comparison.row2.neocade',
+  },
+  {
+    aspectKey: 'landing.comparison.row3.aspect',
+    classicKey: 'landing.comparison.row3.classic',
+    neocadeKey: 'landing.comparison.row3.neocade',
+  },
+  {
+    aspectKey: 'landing.comparison.row4.aspect',
+    classicKey: 'landing.comparison.row4.classic',
+    neocadeKey: 'landing.comparison.row4.neocade',
+  },
+  {
+    aspectKey: 'landing.comparison.row5.aspect',
+    classicKey: 'landing.comparison.row5.classic',
+    neocadeKey: 'landing.comparison.row5.neocade',
+  },
+];
+
+interface FaqItem {
+  readonly qKey: TranslationKey;
+  readonly aKey: TranslationKey;
+}
+
+const FAQ_ITEMS: readonly FaqItem[] = [
+  { qKey: 'landing.faq.q1.question', aKey: 'landing.faq.q1.answer' },
+  { qKey: 'landing.faq.q2.question', aKey: 'landing.faq.q2.answer' },
+  { qKey: 'landing.faq.q3.question', aKey: 'landing.faq.q3.answer' },
+  { qKey: 'landing.faq.q4.question', aKey: 'landing.faq.q4.answer' },
+  { qKey: 'landing.faq.q5.question', aKey: 'landing.faq.q5.answer' },
+];
+
+function FeatureIcon({ id }: { readonly id: FeatureItem['id'] }) {
+  switch (id) {
+    case 'iec':
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 6h16M4 18h16M8 6v4l4 4v4M16 6v12" />
+        </svg>
+      );
+    case 'cad':
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+          <path d="M14 3v6h6M8 14h8M13 11l3 3-3 3" />
+        </svg>
+      );
+    case 'sim':
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M13 2 4 14h7l-1 8 9-12h-7z" />
+        </svg>
+      );
+    case 'share':
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M10 13a5 5 0 0 0 7.54.54l2.92-2.92a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-2.92 2.92a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+        </svg>
+      );
+    case 'pwa':
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3" y="4" width="18" height="12" rx="2" />
+          <path d="M8 20h8M12 16v4M12 8v5M9.5 10.5 12 13l2.5-2.5" />
+        </svg>
+      );
+    case 'export':
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M6 9V2h12v7" />
+          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+          <rect x="6" y="14" width="12" height="8" />
+        </svg>
+      );
+  }
+}
+
+export function LandingApp() {
+  const [locale, setLocaleState] = useState<Locale>(() => loadInitialLocale());
+
+  const appUrl = `${import.meta.env.BASE_URL}app/`;
+  const logoUrl = `${import.meta.env.BASE_URL}favicon.svg`;
+
+  const t = (key: TranslationKey, params?: Readonly<Record<string, string | number>>) =>
+    translate(locale, key, params);
+
+  const setLocale = (next: Locale) => {
+    persistLocale(next);
+    setLocaleState(next);
+  };
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = translate(locale, 'landing.meta.title');
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) {
+      metaDesc.setAttribute('content', translate(locale, 'landing.meta.description'));
+    }
+  }, [locale]);
+
+  return (
+    <div className="min-h-screen bg-zinc-50 text-zinc-900">
+      {/* Top Navbar */}
+      <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-white/90 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+          <a href="#" className="flex items-center gap-2.5 font-bold tracking-tight text-zinc-900">
+            <img src={logoUrl} alt="NeoCADe" className="h-8 w-8" />
+            <span className="text-lg">NeoCADe</span>
+          </a>
+
+          <nav className="hidden items-center gap-6 text-sm font-medium text-zinc-600 md:flex">
+            <a href="#features" className="transition-colors hover:text-zinc-950">
+              {t('landing.nav.features')}
+            </a>
+            <a href="#comparison" className="transition-colors hover:text-zinc-950">
+              {t('landing.nav.comparison')}
+            </a>
+            <a href="#faq" className="transition-colors hover:text-zinc-950">
+              {t('landing.nav.faq')}
+            </a>
+            <a href="#open-source" className="transition-colors hover:text-zinc-950">
+              {t('landing.nav.openSource')}
+            </a>
+          </nav>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setLocale(locale === 'es' ? 'en' : 'es')}
+              aria-label={t('landing.nav.languageLabel')}
+              className="inline-flex h-9 items-center rounded-lg border border-zinc-300 bg-white px-2.5 font-mono text-xs font-semibold text-zinc-700 transition-colors hover:border-zinc-400 hover:bg-zinc-100"
+            >
+              {locale === 'es' ? 'ES / EN' : 'EN / ES'}
+            </button>
+
+            <a
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden h-9 items-center rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:bg-zinc-100 sm:inline-flex"
+            >
+              {t('landing.nav.github')}
+            </a>
+
+            <a
+              href={appUrl}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-zinc-900 px-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-zinc-800"
+            >
+              <span>{t('landing.nav.openApp')}</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        {/* Hero */}
+        <section className="cad-grid-bg relative border-b border-zinc-200/80 py-16 sm:py-24">
+          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12">
+            <div className="lg:col-span-6">
+              <div className="inline-flex items-center gap-2 rounded-full border border-amber-600/25 bg-amber-50 px-3 py-1 font-mono text-xs font-semibold text-amber-800">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-600" />
+                {t('landing.hero.badge')}
+              </div>
+
+              <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-zinc-950 sm:text-5xl sm:leading-[1.08]">
+                {t('landing.hero.title')}
+              </h1>
+
+              <p className="mt-5 text-base leading-relaxed text-zinc-600 sm:text-lg">
+                {t('landing.hero.subtitle')}
+              </p>
+
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <a
+                  href={appUrl}
+                  className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-6 py-3.5 text-sm font-semibold text-white shadow-md shadow-zinc-900/15 transition-all hover:bg-zinc-800"
+                >
+                  <span>{t('landing.hero.ctaPrimary')}</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+
+                <a
+                  href={GITHUB_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-xl border border-zinc-300 bg-white px-5 py-3.5 text-sm font-semibold text-zinc-800 transition-colors hover:border-zinc-400 hover:bg-zinc-100"
+                >
+                  {t('landing.hero.ctaSecondary')}
+                </a>
+              </div>
+
+              <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-zinc-600 sm:text-sm">
+                <li className="inline-flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                  {t('landing.hero.metaOffline')}
+                </li>
+                <li className="inline-flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-600" />
+                  {t('landing.hero.metaStandards')}
+                </li>
+                <li className="inline-flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-zinc-700" />
+                  {t('landing.hero.metaCad')}
+                </li>
+              </ul>
+            </div>
+
+            <div className="lg:col-span-6">
+              <HeroMockup
+                title={t('landing.hero.mockupTitle')}
+                modeLabel={t('landing.hero.mockupModeSim')}
+                gridBadge={t('landing.hero.mockupBadgeGrid')}
+                motorLabel={t('landing.hero.mockupMotorRunning')}
+                statusText={t('landing.hero.mockupStatus')}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Features */}
+        <section id="features" className="py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="max-w-2xl">
+              <p className="font-mono text-xs font-bold tracking-wider text-amber-700 uppercase">
+                {t('landing.features.eyebrow')}
+              </p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">
+                {t('landing.features.title')}
+              </h2>
+              <p className="mt-3 text-base text-zinc-600">
+                {t('landing.features.subtitle')}
+              </p>
+            </div>
+
+            <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {FEATURES.map((feature) => (
+                <article
+                  key={feature.id}
+                  className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-xs transition-colors hover:border-zinc-300"
+                >
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-900 text-amber-400">
+                    <FeatureIcon id={feature.id} />
+                  </div>
+                  <h3 className="mt-4 text-lg font-semibold text-zinc-950">
+                    {t(feature.titleKey)}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-zinc-600">
+                    {t(feature.descKey)}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Comparison */}
+        <section id="comparison" className="border-y border-zinc-200/80 bg-white py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="max-w-2xl">
+              <p className="font-mono text-xs font-bold tracking-wider text-amber-700 uppercase">
+                {t('landing.comparison.eyebrow')}
+              </p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">
+                {t('landing.comparison.title')}
+              </h2>
+              <p className="mt-3 text-base text-zinc-600">
+                {t('landing.comparison.subtitle')}
+              </p>
+            </div>
+
+            <div className="mt-10 overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-zinc-200 bg-zinc-100/90 text-xs font-semibold tracking-wide text-zinc-600 uppercase">
+                      <th className="px-5 py-3.5">{t('landing.comparison.colAspect')}</th>
+                      <th className="px-5 py-3.5">{t('landing.comparison.colClassic')}</th>
+                      <th className="bg-zinc-900 px-5 py-3.5 text-amber-300">
+                        {t('landing.comparison.colNeocade')}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-zinc-200 bg-white">
+                    {COMPARISON_ROWS.map((row) => (
+                      <tr key={row.aspectKey}>
+                        <td className="px-5 py-4 font-semibold text-zinc-900">
+                          {t(row.aspectKey)}
+                        </td>
+                        <td className="px-5 py-4 text-zinc-500">
+                          {t(row.classicKey)}
+                        </td>
+                        <td className="bg-emerald-50/45 px-5 py-4 font-medium text-zinc-900">
+                          {t(row.neocadeKey)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section id="faq" className="py-20">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6">
+            <div className="max-w-2xl">
+              <p className="font-mono text-xs font-bold tracking-wider text-amber-700 uppercase">
+                {t('landing.faq.eyebrow')}
+              </p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">
+                {t('landing.faq.title')}
+              </h2>
+              <p className="mt-3 text-base text-zinc-600">
+                {t('landing.faq.subtitle')}
+              </p>
+            </div>
+
+            <div className="mt-10 divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white">
+              {FAQ_ITEMS.map((item) => (
+                <details key={item.qKey} className="group p-6">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold text-zinc-950">
+                    <span>{t(item.qKey)}</span>
+                    <span
+                      aria-hidden="true"
+                      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-zinc-300 font-mono text-sm text-zinc-600 transition-transform group-open:rotate-45"
+                    >
+                      +
+                    </span>
+                  </summary>
+                  <p className="mt-3 pr-8 text-sm leading-relaxed text-zinc-600">
+                    {t(item.aKey)}
+                  </p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Open Source CTA */}
+        <section id="open-source" className="pb-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="rounded-3xl border border-zinc-800 bg-zinc-900 px-6 py-12 text-white shadow-xl sm:px-12 sm:py-14">
+              <p className="font-mono text-xs font-bold tracking-wider text-amber-400 uppercase">
+                {t('landing.openSource.eyebrow')}
+              </p>
+              <h2 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">
+                {t('landing.openSource.title')}
+              </h2>
+              <p className="mt-4 max-w-2xl text-base leading-relaxed text-zinc-300">
+                {t('landing.openSource.subtitle')}
+              </p>
+
+              <div className="mt-8 flex flex-wrap gap-3">
+                <a
+                  href={appUrl}
+                  className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-6 py-3 text-sm font-semibold text-zinc-950 transition-colors hover:bg-amber-400"
+                >
+                  <span>{t('landing.openSource.ctaApp')}</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+                <a
+                  href={GITHUB_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center rounded-xl border border-zinc-700 bg-zinc-800 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-zinc-700"
+                >
+                  {t('landing.openSource.ctaRepo')}
+                </a>
+                <a
+                  href={GITHUB_ISSUES_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center rounded-xl border border-zinc-700 px-5 py-3 text-sm font-semibold text-zinc-200 transition-colors hover:bg-zinc-800"
+                >
+                  {t('landing.openSource.ctaIssues')}
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* Footer */}
+      <footer className="border-t border-zinc-200 bg-white py-8">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 text-sm text-zinc-600 sm:flex-row sm:items-center sm:px-6">
+          <div className="flex items-center gap-3">
+            <img src={logoUrl} alt="NeoCADe" className="h-6 w-6" />
+            <div>
+              <p className="font-semibold text-zinc-900">
+                NeoCADe{' '}
+                <span className="font-mono text-xs font-normal text-zinc-500">
+                  {t('landing.footer.version', { version: __APP_VERSION__ })}
+                </span>
+              </p>
+              <p className="text-xs text-zinc-500">{t('landing.footer.tagline')}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-5 text-sm font-medium">
+            <a href={appUrl} className="text-zinc-900 hover:underline">
+              {t('landing.footer.openApp')}
+            </a>
+            <a
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-zinc-900 hover:underline"
+            >
+              {t('landing.footer.github')}
+            </a>
+            <a
+              href={GITHUB_ISSUES_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-zinc-900 hover:underline"
+            >
+              {t('landing.footer.issues')}
+            </a>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
