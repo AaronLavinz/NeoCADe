@@ -475,7 +475,30 @@ export function LandingApp() {
                   <span className="font-mono text-xs font-semibold text-zinc-700">
                     {t(activeEditingCard.figureBadgeKey)}
                   </span>
-                  <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
+                  <div className="flex items-center gap-1.5">
+                    {EDITING_CARDS.map((card) => {
+                      const isActive = card.id === activeEditingCard.id;
+                      return (
+                        <button
+                          key={card.id}
+                          type="button"
+                          onClick={() => selectEditingCard(card.id)}
+                          aria-label={t(card.titleKey)}
+                          title={t(card.titleKey)}
+                          aria-pressed={isActive}
+                          className="group flex h-4 w-4 cursor-pointer items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                        >
+                          <span
+                            className={`h-2.5 w-2.5 rounded-full transition-colors ${
+                              isActive
+                                ? 'bg-amber-500'
+                                : 'bg-zinc-300 group-hover:bg-zinc-400'
+                            }`}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -644,8 +667,8 @@ export function LandingApp() {
                   <img
                     src={simTrackersGif}
                     alt={t('landing.simulation.trackers.alt')}
-                    width={680}
-                    height={500}
+                    width={656}
+                    height={512}
                     className="h-full w-auto rounded object-contain"
                     loading="lazy"
                     decoding="async"
