@@ -172,8 +172,7 @@ La cámara se modela mediante `{ panX: number, panY: number, zoom: number }` con
 - **Clic simple:** Selecciona componente, tramo de cable o anotación.
 - **`Shift + Clic`:** Añade o alterna elementos en la selección actual.
 - **Caja de selección (*Marquee Select*):**
-  - Arrastrar de **izquierda a derecha** (rectángulo azul continuo): selecciona elementos **completamente contenidos** dentro del área.
-  - Arrastrar de **derecha a izquierda** (rectángulo verde discontinuo, estándar CAD): selecciona elementos **contenidos o intersectados** por el área.
+  - Arrastrar en **cualquier dirección** (rectángulo verde discontinuo): selecciona todos los elementos **contenidos o intersectados** por el área.
 - **Transformaciones sin romper topología:**
   - **Arrastre en bloque:** Mueve todos los componentes, cables y nodos de empalme seleccionados conservando sus desplazamientos relativos sobre la rejilla (`snapToGrid`).
   - **Arrastre elástico ortogonal con cables pegados (`Ctrl + Arrastrar` / `Cmd + Arrastrar` y `Ctrl + Flechas`):** Mantiene conectados de forma estrictamente ortogonal los cables unidos a componentes (individuales o en selección múltiple), nodos de empalme (`JunctionNode`) y segmentos de cable arrastrados (estilo KiCad/EPLAN):
