@@ -11,6 +11,8 @@ import editingElasticGif from './assets/editing-elastic.gif';
 import editingDuplicateGif from './assets/editing-duplicate.gif';
 import editingWireResizeGif from './assets/editing-wire-resize.gif';
 import editingHistoryGif from './assets/editing-history.gif';
+import editingMultiselectGif from './assets/editing-multiselect.gif';
+import editingNavigationGif from './assets/editing-navigation.gif';
 import simSingleFuseGif from './assets/sim-single-fuse.gif';
 import simMotorStarGif from './assets/sim-motor-star.gif';
 import simMotorDeltaGif from './assets/sim-motor-delta.gif';
@@ -21,7 +23,7 @@ const GITHUB_URL = 'https://github.com/AaronLavinz/NeoCADe';
 const GITHUB_ISSUES_URL = 'https://github.com/AaronLavinz/NeoCADe/issues/new';
 
 interface EditingCard {
-  readonly id: 'elastic' | 'duplicate' | 'resize' | 'history';
+  readonly id: 'elastic' | 'duplicate' | 'resize' | 'history' | 'multiselect' | 'navigation';
   readonly gif: string;
   readonly width: number;
   readonly height: number;
@@ -86,6 +88,32 @@ const EDITING_CARDS: readonly EditingCard[] = [
     figureBadgeKey: 'landing.editing.history.figureBadge',
     figureAltKey: 'landing.editing.history.figureAlt',
     figureCaptionKey: 'landing.editing.history.figureCaption',
+  },
+  {
+    id: 'multiselect',
+    gif: editingMultiselectGif,
+    width: 640,
+    height: 520,
+    durationMs: 10100,
+    titleKey: 'landing.editing.multiselect.title',
+    descKey: 'landing.editing.multiselect.desc',
+    shortcutKey: 'landing.editing.multiselect.shortcut',
+    figureBadgeKey: 'landing.editing.multiselect.figureBadge',
+    figureAltKey: 'landing.editing.multiselect.figureAlt',
+    figureCaptionKey: 'landing.editing.multiselect.figureCaption',
+  },
+  {
+    id: 'navigation',
+    gif: editingNavigationGif,
+    width: 640,
+    height: 520,
+    durationMs: 7700,
+    titleKey: 'landing.editing.navigation.title',
+    descKey: 'landing.editing.navigation.desc',
+    shortcutKey: 'landing.editing.navigation.shortcut',
+    figureBadgeKey: 'landing.editing.navigation.figureBadge',
+    figureAltKey: 'landing.editing.navigation.figureAlt',
+    figureCaptionKey: 'landing.editing.navigation.figureCaption',
   },
 ];
 
@@ -191,6 +219,22 @@ function EditingIcon({ id }: { readonly id: EditingCard['id'] }) {
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M3 10h11a5 5 0 0 1 0 10H9" />
           <path d="M7 6 3 10l4 4" />
+        </svg>
+      );
+    case 'multiselect':
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 3H3v2M3 9v2M3 15v2M3 19v2h2M9 3h2M15 3h2M19 3h2v2M21 9v2M21 15v2M21 19v2h-2M9 21h2M15 21h2" />
+          <rect x="7" y="7" width="4" height="4" rx="0.5" />
+          <rect x="13" y="13" width="4" height="4" rx="0.5" />
+        </svg>
+      );
+    case 'navigation':
+      return (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="11" cy="11" r="6" />
+          <path d="m20 20-4.35-4.35" />
+          <path d="M11 8v6M8 11h6" />
         </svg>
       );
   }
@@ -437,8 +481,8 @@ export function LandingApp() {
               </p>
             </div>
 
-            <div className="mt-12 grid items-center gap-10 lg:grid-cols-12">
-              <div className="grid gap-5 sm:grid-cols-2 lg:col-span-7">
+            <div className="mt-12 grid items-center gap-8 lg:grid-cols-12">
+              <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
                 {EDITING_CARDS.map((card) => {
                   const isActive = card.id === activeEditingCard.id;
                   return (
@@ -447,7 +491,7 @@ export function LandingApp() {
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => selectEditingCard(card.id)}
-                      className={`flex cursor-pointer flex-col rounded-2xl border-2 p-6 text-left transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+                      className={`flex cursor-pointer flex-col rounded-2xl border-2 p-5 text-left transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
                         isActive
                           ? 'border-amber-500 bg-amber-50/50 shadow-sm ring-1 ring-amber-500/20'
                           : 'border-zinc-200 bg-zinc-50/70 hover:border-zinc-300 hover:bg-zinc-50'

@@ -739,11 +739,27 @@
       },
       "history": {
         "title": "Deshacer ilimitado",
-        "desc": "Historial completo paso a paso, selección por recuadro y manguera 3F.",
+        "desc": "Historial completo paso a paso.",
         "shortcut": "Ctrl+Z / Ctrl+Y",
         "figureBadge": "Demo · Historial",
         "figureAlt": "Restaurando borrados y movimientos paso a paso con Ctrl+Z",
         "figureCaption": "Restauración paso a paso con Ctrl+Z."
+      },
+      "multiselect": {
+        "title": "Selección múltiple",
+        "desc": "Recuadro azul (contener) o verde (tocar) y Shift + Clic para mover en bloque.",
+        "shortcut": "S / Shift + Clic",
+        "figureBadge": "Demo · Selección múltiple",
+        "figureAlt": "Selección por recuadro azul y verde en el esquema y movimiento en bloque",
+        "figureCaption": "Recuadro con S y Shift + Clic para seleccionar y mover bloques completos."
+      },
+      "navigation": {
+        "title": "Zoom y paneo fluidos",
+        "desc": "Zoom al cursor con la rueda, paneo arrastrando el fondo y encuadre instantáneo.",
+        "shortcut": "Rueda / Ctrl+0",
+        "figureBadge": "Demo · Navegación",
+        "figureAlt": "Zoom al cursor con la rueda del ratón, paneo arrastrando el fondo y encuadre con Ctrl+0",
+        "figureCaption": "Zoom directo al cursor, paneo libre y encuadre rápido con Ctrl+0."
       }
     },
     "simulation": {

@@ -739,11 +739,27 @@
       },
       "history": {
         "title": "Unlimited undo",
-        "desc": "Full step-by-step history, marquee select, and 3-phase bus wiring.",
+        "desc": "Full step-by-step history.",
         "shortcut": "Ctrl+Z / Ctrl+Y",
         "figureBadge": "Demo · History",
         "figureAlt": "Restoring deletes and moves step by step with Ctrl+Z",
         "figureCaption": "Step-by-step restore with Ctrl+Z."
+      },
+      "multiselect": {
+        "title": "Multi-select",
+        "desc": "Blue (contain) or green (intersect) box and Shift + Click to move in bulk.",
+        "shortcut": "S / Shift + Click",
+        "figureBadge": "Demo · Multi-select",
+        "figureAlt": "Blue and green marquee selection on the schematic followed by block drag",
+        "figureCaption": "Box select with S and Shift + Click to move whole blocks together."
+      },
+      "navigation": {
+        "title": "Smooth zoom & pan",
+        "desc": "Cursor-anchored wheel zoom, drag empty space to pan, and instant fit-to-sheet.",
+        "shortcut": "Wheel / Ctrl+0",
+        "figureBadge": "Demo · Navigation",
+        "figureAlt": "Cursor-anchored mouse wheel zoom, canvas panning, and Ctrl+0 fit to sheet",
+        "figureCaption": "Cursor-anchored zoom, effortless panning, and instant Ctrl+0 fit."
       }
     },
     "simulation": {
