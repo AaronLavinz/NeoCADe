@@ -412,7 +412,7 @@ export function LandingApp() {
 
             <a
               href={appUrl}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#E0953E] px-3.5 text-sm font-semibold text-zinc-950 shadow-sm transition-colors hover:bg-[#EAA452]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#D97706] px-3.5 text-sm font-semibold text-zinc-950 shadow-sm transition-colors hover:bg-amber-500"
             >
               <span>{t('landing.nav.openApp')}</span>
               <span aria-hidden="true">→</span>
@@ -768,7 +768,7 @@ export function LandingApp() {
               {FEATURES.map((feature) => (
                 <article
                   key={feature.id}
-                  className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-xs transition-colors hover:border-zinc-300"
+                  className="relative rounded-2xl border-2 border-zinc-200 bg-white p-6 shadow-xs transition-all duration-200 hover:z-10 hover:scale-105 hover:border-amber-400/70 hover:shadow-md"
                 >
                   <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-900 text-amber-400">
                     <FeatureIcon id={feature.id} />
@@ -851,7 +851,7 @@ export function LandingApp() {
             <div className="mt-10 divide-y divide-zinc-200 overflow-hidden rounded-2xl border border-zinc-200 bg-white">
               {FAQ_ITEMS.map((item) => (
                 <details key={item.qKey} className="group">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-6 text-base font-semibold text-zinc-950 transition-colors hover:bg-zinc-50/80 group-open:pb-3 [&::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-6 text-base font-semibold text-zinc-950 transition-colors hover:bg-amber-50/60 group-open:pb-3 [&::-webkit-details-marker]:hidden">
                     <span>{t(item.qKey)}</span>
                     <span
                       aria-hidden="true"
@@ -886,7 +886,7 @@ export function LandingApp() {
               <div className="mt-8 flex flex-wrap gap-3">
                 <a
                   href={appUrl}
-                  className="inline-flex items-center gap-2 rounded-xl bg-amber-500 px-6 py-3 text-sm font-semibold text-zinc-950 transition-colors hover:bg-amber-400"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#D97706] px-6 py-3 text-sm font-semibold text-zinc-950 shadow-sm transition-colors hover:bg-amber-500"
                 >
                   <span>{t('landing.openSource.ctaApp')}</span>
                   <span aria-hidden="true">→</span>
