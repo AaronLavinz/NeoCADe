@@ -116,6 +116,8 @@ describe('KeyboardShortcutsModal state & i18n coverage', () => {
     expect(selectorHtml).toContain(translate(initialLocale, 'modals.about.navigationTitle'));
     expect(selectorHtml).toContain(translate(initialLocale, 'modals.about.navModern'));
     expect(selectorHtml).toContain(translate(initialLocale, 'modals.about.navClassic'));
+    expect(selectorHtml).toContain(translate(initialLocale, 'modals.about.navModernRec'));
+    expect(selectorHtml).toContain(translate(initialLocale, 'modals.about.navClassicRec'));
     expect(selectorHtml).toContain(translate(initialLocale, 'modals.about.navModernHint'));
     expect(selectorHtml).toContain('aria-pressed="true"');
     expect(selectorHtml).toContain('aria-pressed="false"');
@@ -131,6 +133,10 @@ describe('KeyboardShortcutsModal state & i18n coverage', () => {
     expect(landingHtml).toContain('id="shortcuts"');
     expect(landingHtml).toContain(translate(initialLocale, 'landing.nav.shortcuts'));
     expect(landingHtml).toContain(translate(initialLocale, 'landing.shortcuts.title'));
+    expect(landingHtml).toContain(translate(initialLocale, 'landing.editing.navModern.title'));
+    expect(landingHtml).toContain(translate(initialLocale, 'landing.editing.navModern.badge'));
+    expect(landingHtml).toContain(translate(initialLocale, 'landing.editing.navClassic.title'));
+    expect(landingHtml).toContain(translate(initialLocale, 'landing.editing.navClassic.badge'));
     expect(landingHtml).toContain(translate(initialLocale, 'modals.shortcuts.macHint'));
     for (const section of SHARED_SHORTCUT_SECTIONS) {
       const expectedTitle = translate(initialLocale, section.titleKey).replaceAll('&', '&amp;');

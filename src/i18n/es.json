@@ -61,8 +61,8 @@
     "strokeWeightThin": "Trazo del documento: Fino (por defecto)",
     "strokeWeightNormal": "Trazo del documento: Normal",
     "strokeWeightThick": "Trazo del documento: Grueso",
-    "navModern": "Navegación moderna (rueda = zoom)",
-    "navClassic": "Navegación clásica (rueda = desplazar)",
+    "navModern": "Navegación moderna (rueda = zoom · recomendada para ratón)",
+    "navClassic": "Navegación clásica (rueda = desplazar · recomendada para trackpad)",
     "sheetA4Landscape": "Formato A4 Horizontal",
     "sheetA4Portrait": "Formato A4 Vertical",
     "sheetA3Landscape": "Formato A3 Horizontal",
@@ -427,7 +427,7 @@
     "simInteractHint": "Clic en PIA / S1 / S0 / F1 para accionar · Arrastrar vacío: Pan · F6 para Edición",
     "navModeModern": "Nav: Moderna",
     "navModeClassic": "Nav: Clásica",
-    "navModeTooltip": "Cambiar modo de rueda del ratón (Moderna: rueda=zoom · Clásica: rueda=desplazar, Ctrl+rueda=zoom)",
+    "navModeTooltip": "Cambiar modo de navegación (Moderna: rueda=zoom, recomendada para ratón · Clásica: rueda=desplazar, Ctrl+rueda=zoom, recomendada para trackpad)",
     "panHintModern": "Mano: arrastrar vacío = Pan · S: Recuadro · Rueda: Zoom · Ctrl+Arrastrar: Estirar",
     "panHintClassic": "Mano: arrastrar vacío = Pan · S: Recuadro · Rueda/Shift: Pan · Ctrl+Rueda: Zoom"
   },
@@ -496,8 +496,10 @@
       "navigationTitle": "Navegación",
       "navModern": "Moderna",
       "navClassic": "Clásica",
-      "navModernHint": "Rueda = zoom",
-      "navClassicHint": "Rueda = desplazar",
+      "navModernRec": "Ratón",
+      "navClassicRec": "Trackpad",
+      "navModernHint": "Rueda = zoom · Recomendada para ratón",
+      "navClassicHint": "Rueda = desplazar · Recomendada para trackpad",
       "shortcutsTitle": "Atajos rápidos",
       "shortcutSelect": "S: Selección / Mano",
       "shortcutMultiSelect": "Shift + Clic: Selección múltiple",
@@ -761,6 +763,18 @@
         "figureBadge": "Demo · Navegación",
         "figureAlt": "Zoom al cursor con la rueda del ratón, paneo arrastrando el fondo y encuadre con Ctrl+0",
         "figureCaption": "Zoom directo al cursor, paneo libre y encuadre rápido con Ctrl+0."
+      },
+      "navModern": {
+        "title": "Navegación moderna",
+        "badge": "Recomendada para ratón",
+        "shortcut": "Rueda = Zoom",
+        "desc": "La rueda hace zoom directo al cursor y arrastrar el fondo desplaza el esquema. Ideal para trabajar con ratón."
+      },
+      "navClassic": {
+        "title": "Navegación clásica",
+        "badge": "Recomendada para trackpad",
+        "shortcut": "2 dedos / Pellizco",
+        "desc": "Desplaza el lienzo deslizando con dos dedos o la rueda, y haz zoom con pellizco o Ctrl + rueda. Ideal para portátiles y trackpad."
       }
     },
     "simulation": {

@@ -26,6 +26,7 @@ export function NavigationModeSelector() {
         <button
           type="button"
           aria-pressed={navigationMode === 'modern'}
+          title={t('modals.about.navModernHint')}
           onClick={() => setNavigationMode('modern')}
           className={`rounded-xs px-2.5 py-1 text-center font-medium transition-colors ${
             navigationMode === 'modern'
@@ -33,11 +34,19 @@ export function NavigationModeSelector() {
               : 'text-zinc-600 hover:text-zinc-900'
           }`}
         >
-          {t('modals.about.navModern')}
+          <span className="block leading-tight">{t('modals.about.navModern')}</span>
+          <span
+            className={`block text-[9px] leading-tight font-normal ${
+              navigationMode === 'modern' ? 'text-amber-100' : 'text-zinc-400'
+            }`}
+          >
+            {t('modals.about.navModernRec')}
+          </span>
         </button>
         <button
           type="button"
           aria-pressed={navigationMode === 'classic'}
+          title={t('modals.about.navClassicHint')}
           onClick={() => setNavigationMode('classic')}
           className={`rounded-xs px-2.5 py-1 text-center font-medium transition-colors ${
             navigationMode === 'classic'
@@ -45,7 +54,14 @@ export function NavigationModeSelector() {
               : 'text-zinc-600 hover:text-zinc-900'
           }`}
         >
-          {t('modals.about.navClassic')}
+          <span className="block leading-tight">{t('modals.about.navClassic')}</span>
+          <span
+            className={`block text-[9px] leading-tight font-normal ${
+              navigationMode === 'classic' ? 'text-zinc-300' : 'text-zinc-400'
+            }`}
+          >
+            {t('modals.about.navClassicRec')}
+          </span>
         </button>
       </div>
     </div>

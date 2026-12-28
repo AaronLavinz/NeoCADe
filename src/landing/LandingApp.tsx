@@ -118,6 +118,31 @@ const EDITING_CARDS: readonly EditingCard[] = [
   },
 ];
 
+interface NavigationModeCard {
+  readonly id: 'modern' | 'classic';
+  readonly titleKey: TranslationKey;
+  readonly badgeKey: TranslationKey;
+  readonly shortcutKey: TranslationKey;
+  readonly descKey: TranslationKey;
+}
+
+const NAVIGATION_MODE_CARDS: readonly NavigationModeCard[] = [
+  {
+    id: 'modern',
+    titleKey: 'landing.editing.navModern.title',
+    badgeKey: 'landing.editing.navModern.badge',
+    shortcutKey: 'landing.editing.navModern.shortcut',
+    descKey: 'landing.editing.navModern.desc',
+  },
+  {
+    id: 'classic',
+    titleKey: 'landing.editing.navClassic.title',
+    badgeKey: 'landing.editing.navClassic.badge',
+    shortcutKey: 'landing.editing.navClassic.shortcut',
+    descKey: 'landing.editing.navClassic.desc',
+  },
+];
+
 interface FeatureItem {
   readonly id: 'iec' | 'cad' | 'share' | 'pwa' | 'export' | 'classroom';
   readonly titleKey: TranslationKey;
@@ -249,6 +274,42 @@ function EditingIcon({ id }: { readonly id: EditingCard['id'] }) {
           <circle cx="11" cy="11" r="6" />
           <path d="m20 20-4.35-4.35" />
           <path d="M11 8v6M8 11h6" />
+        </svg>
+      );
+  }
+}
+
+function NavigationCardIcon({ id }: { readonly id: NavigationModeCard['id'] }) {
+  switch (id) {
+    case 'modern':
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          className="h-5 w-5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <rect x="6" y="3" width="12" height="18" rx="6" />
+          <path d="M12 7v4" />
+        </svg>
+      );
+    case 'classic':
+      return (
+        <svg
+          viewBox="0 0 24 24"
+          className="h-5 w-5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <rect x="3" y="4" width="18" height="16" rx="2.5" />
+          <path d="M3 15h18" />
+          <path d="M12 15v5" />
         </svg>
       );
   }
@@ -590,6 +651,35 @@ export function LandingApp() {
                   {t(activeEditingCard.figureCaptionKey)}
                 </figcaption>
               </figure>
+            </div>
+
+            <div className="mt-20 grid gap-4 md:grid-cols-2">
+              {NAVIGATION_MODE_CARDS.map((card) => (
+                <article
+                  key={card.id}
+                  className="relative flex flex-col rounded-2xl border-2 border-zinc-200 bg-zinc-50/70 p-5 text-left transition-all duration-200 hover:z-10 hover:scale-[1.03] hover:border-amber-400/70 hover:bg-white hover:shadow-md"
+                >
+                  <div className="flex w-full flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-amber-400">
+                        <NavigationCardIcon id={card.id} />
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-lg font-semibold text-zinc-950">
+                          {t(card.titleKey)}
+                        </h3>
+                        <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-800 ring-1 ring-amber-600/20">
+                          {t(card.badgeKey)}
+                        </span>
+                      </div>
+                    </div>
+                    <kbd className="landing-kbd">{t(card.shortcutKey)}</kbd>
+                  </div>
+                  <p className="mt-3 text-sm leading-relaxed text-zinc-600">
+                    {t(card.descKey)}
+                  </p>
+                </article>
+              ))}
             </div>
           </div>
         </section>

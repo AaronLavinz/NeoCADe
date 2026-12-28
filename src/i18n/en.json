@@ -61,8 +61,8 @@
     "strokeWeightThin": "Document stroke: Thin (default)",
     "strokeWeightNormal": "Document stroke: Normal",
     "strokeWeightThick": "Document stroke: Thick",
-    "navModern": "Modern navigation (wheel = zoom)",
-    "navClassic": "Classic navigation (wheel = pan)",
+    "navModern": "Modern navigation (wheel = zoom · recommended for mouse)",
+    "navClassic": "Classic navigation (wheel = pan · recommended for trackpad)",
     "sheetA4Landscape": "A4 Landscape",
     "sheetA4Portrait": "A4 Portrait",
     "sheetA3Landscape": "A3 Landscape",
@@ -427,7 +427,7 @@
     "simInteractHint": "Click MCB / S1 / S0 / F1 to operate · Drag empty space: Pan · F6 for Edit",
     "navModeModern": "Nav: Modern",
     "navModeClassic": "Nav: Classic",
-    "navModeTooltip": "Toggle mouse wheel mode (Modern: wheel=zoom · Classic: wheel=pan, Ctrl+wheel=zoom)",
+    "navModeTooltip": "Toggle navigation mode (Modern: wheel=zoom, recommended for mouse · Classic: wheel=pan, Ctrl+wheel=zoom, recommended for trackpad)",
     "panHintModern": "Hand: drag empty = Pan · S: Marquee · Wheel: Zoom · Ctrl+Drag: Stretch",
     "panHintClassic": "Hand: drag empty = Pan · S: Marquee · Wheel/Shift: Pan · Ctrl+Wheel: Zoom"
   },
@@ -496,8 +496,10 @@
       "navigationTitle": "Navigation",
       "navModern": "Modern",
       "navClassic": "Classic",
-      "navModernHint": "Wheel = zoom",
-      "navClassicHint": "Wheel = scroll",
+      "navModernRec": "Mouse",
+      "navClassicRec": "Trackpad",
+      "navModernHint": "Wheel = zoom · Recommended for mouse",
+      "navClassicHint": "Wheel = scroll · Recommended for trackpad",
       "shortcutsTitle": "Quick shortcuts",
       "shortcutSelect": "S: Select / Hand",
       "shortcutMultiSelect": "Shift + Click: Multi-select",
@@ -761,6 +763,18 @@
         "figureBadge": "Demo · Navigation",
         "figureAlt": "Cursor-anchored mouse wheel zoom, canvas panning, and Ctrl+0 fit to sheet",
         "figureCaption": "Cursor-anchored zoom, effortless panning, and instant Ctrl+0 fit."
+      },
+      "navModern": {
+        "title": "Modern navigation",
+        "badge": "Recommended for mouse",
+        "shortcut": "Wheel = Zoom",
+        "desc": "The scroll wheel zooms directly to the cursor and dragging empty space pans the schematic. Ideal for mouse users."
+      },
+      "navClassic": {
+        "title": "Classic navigation",
+        "badge": "Recommended for trackpad",
+        "shortcut": "2 fingers / Pinch",
+        "desc": "Pan the canvas with two-finger scrolling or the wheel, and zoom with pinch gestures or Ctrl + wheel. Ideal for laptops and trackpads."
       }
     },
     "simulation": {
