@@ -2,10 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
   clampZoom,
   computeFitToSheet,
+  computeWheelZoomFactor,
+  isTrackpadPinchGesture,
+  MAX_WHEEL_ZOOM_DELTA_PX,
   MAX_ZOOM,
   MIN_ZOOM,
+  normalizeWheelDeltaY,
   panBy,
   screenToWorld,
+  TRACKPAD_PINCH_SENSITIVITY,
+  WHEEL_ZOOM_SENSITIVITY,
   worldToScreen,
   zoomAtPoint,
   type CameraState,
@@ -80,5 +86,48 @@ describe('Figma-Style SVG Camera Math', () => {
       expect((topLeft.x + bottomRight.x) / 2).toBeCloseTo(vpW / 2, 6);
       expect((topLeft.y + bottomRight.y) / 2).toBeCloseTo(vpH / 2, 6);
     }
+  });
+
+  it('normalizes wheel deltaMode values into CSS pixels', () => {
+    expect(normalizeWheelDeltaY(12, 0)).toBe(12);
+    expect(normalizeWheelDeltaY(-3, 1)).toBe(-99);
+    expect(normalizeWheelDeltaY(1, 2)).toBe(800);
+    expect(normalizeWheelDeltaY(Number.NaN, 0)).toBe(0);
+  });
+
+  it('distinguishes trackpad pinch gestures from discrete mouse wheel notches', () => {
+    expect(isTrackpadPinchGesture(-8, 0, true)).toBe(true);
+    expect(isTrackpadPinchGesture(-55.4, 0, true)).toBe(true);
+    expect(isTrackpadPinchGesture(-100, 0, true)).toBe(false);
+    expect(isTrackpadPinchGesture(-120, 0, true)).toBe(false);
+    expect(isTrackpadPinchGesture(-3, 1, true)).toBe(false);
+    expect(isTrackpadPinchGesture(-8, 0, false)).toBe(false);
+  });
+
+  it('applies higher zoom sensitivity to trackpad pinch and preserves mouse wheel behavior', () => {
+    const pinchFactor = computeWheelZoomFactor(-10, 0, true);
+    expect(pinchFactor).toBeCloseTo(Math.exp(10 * TRACKPAD_PINCH_SENSITIVITY), 9);
+
+    const ctrlWheelFactor = computeWheelZoomFactor(-100, 0, true);
+    expect(ctrlWheelFactor).toBeCloseTo(Math.exp(100 * WHEEL_ZOOM_SENSITIVITY), 9);
+
+    const modernWheelFactor = computeWheelZoomFactor(-10, 0, false);
+    expect(modernWheelFactor).toBeCloseTo(Math.exp(10 * WHEEL_ZOOM_SENSITIVITY), 9);
+
+    // Firefox line-mode Ctrl+wheel normalizes to pixels and keeps mouse wheel sensitivity
+    const firefoxLineFactor = computeWheelZoomFactor(-3, 1, true);
+    expect(firefoxLineFactor).toBeCloseTo(Math.exp(99 * WHEEL_ZOOM_SENSITIVITY), 9);
+
+    // Clamps extreme spikes per event
+    const clampedSpike = computeWheelZoomFactor(-1000, 0, true);
+    expect(clampedSpike).toBeCloseTo(
+      Math.exp(MAX_WHEEL_ZOOM_DELTA_PX * WHEEL_ZOOM_SENSITIVITY),
+      9
+    );
+    const clampedPage = computeWheelZoomFactor(2, 2, true);
+    expect(clampedPage).toBeCloseTo(
+      Math.exp(-MAX_WHEEL_ZOOM_DELTA_PX * WHEEL_ZOOM_SENSITIVITY),
+      9
+    );
   });
 });

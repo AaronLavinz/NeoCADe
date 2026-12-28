@@ -1,6 +1,13 @@
 export const MIN_ZOOM = 0.15;
 export const MAX_ZOOM = 5.0;
 
+export const WHEEL_ZOOM_SENSITIVITY = 0.0022;
+export const TRACKPAD_PINCH_SENSITIVITY = 0.015;
+export const TRACKPAD_PINCH_DELTA_THRESHOLD_PX = 50;
+export const MAX_WHEEL_ZOOM_DELTA_PX = 200;
+const WHEEL_LINE_HEIGHT_PX = 33;
+const WHEEL_PAGE_HEIGHT_PX = 800;
+
 export interface CameraState {
   readonly panX: number;
   readonly panY: number;
@@ -87,4 +94,59 @@ export function computeFitToSheet(
   const panX = (viewportWidth - sheetWidth * zoom) / 2;
   const panY = (viewportHeight - sheetHeight * zoom) / 2;
   return { panX, panY, zoom };
+}
+
+/**
+ * Convert WheelEvent.deltaY into CSS pixels regardless of deltaMode
+ * (0 = pixel, 1 = line, 2 = page).
+ */
+export function normalizeWheelDeltaY(deltaY: number, deltaMode: number): number {
+  if (!Number.isFinite(deltaY)) {
+    return 0;
+  }
+  if (deltaMode === 1) {
+    return deltaY * WHEEL_LINE_HEIGHT_PX;
+  }
+  if (deltaMode === 2) {
+    return deltaY * WHEEL_PAGE_HEIGHT_PX;
+  }
+  return deltaY;
+}
+
+/**
+ * Heuristic distinguishing trackpad pinch-to-zoom events (small or fractional
+ * pixel deltas with ctrlKey/metaKey) from discrete mouse wheel notches.
+ */
+export function isTrackpadPinchGesture(
+  deltaY: number,
+  deltaMode: number,
+  hasZoomModifier: boolean
+): boolean {
+  return (
+    hasZoomModifier &&
+    deltaMode === 0 &&
+    Number.isFinite(deltaY) &&
+    (Math.abs(deltaY) < TRACKPAD_PINCH_DELTA_THRESHOLD_PX || !Number.isInteger(deltaY))
+  );
+}
+
+/**
+ * Compute the multiplicative zoom factor for a wheel/pinch event.
+ * Normalizes deltaMode, clamps extreme per-event spikes, and applies higher
+ * sensitivity only to detected trackpad pinch gestures.
+ */
+export function computeWheelZoomFactor(
+  deltaY: number,
+  deltaMode: number,
+  hasZoomModifier: boolean
+): number {
+  const normalized = normalizeWheelDeltaY(deltaY, deltaMode);
+  const clamped = Math.max(
+    -MAX_WHEEL_ZOOM_DELTA_PX,
+    Math.min(MAX_WHEEL_ZOOM_DELTA_PX, normalized)
+  );
+  const sensitivity = isTrackpadPinchGesture(deltaY, deltaMode, hasZoomModifier)
+    ? TRACKPAD_PINCH_SENSITIVITY
+    : WHEEL_ZOOM_SENSITIVITY;
+  return Math.exp(-clamped * sensitivity);
 }

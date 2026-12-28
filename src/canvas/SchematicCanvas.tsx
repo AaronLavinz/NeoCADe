@@ -10,7 +10,7 @@ import {
 import { useDocumentStore } from '../store/documentStore';
 import { useSimulationStore } from '../store/simulationStore';
 import { useUiStore } from '../store/uiStore';
-import { screenToWorld } from './camera';
+import { computeWheelZoomFactor, screenToWorld } from './camera';
 import { getSheetMetrics, getTitleBlockRect } from './sheetMetrics';
 import { snapToGrid } from '../model/grid';
 import { GRID_STEP, type GridPoint, type WorldPin } from '../model/types';
@@ -250,7 +250,7 @@ export function SchematicCanvas() {
       const { navigationMode, camera: currentCamera } = useUiStore.getState();
 
       if (e.ctrlKey || e.metaKey) {
-        const zoomFactor = Math.exp(-e.deltaY * 0.0022);
+        const zoomFactor = computeWheelZoomFactor(e.deltaY, e.deltaMode, true);
         zoomAt(localX, localY, currentCamera.zoom * zoomFactor);
         return;
       }
@@ -262,7 +262,7 @@ export function SchematicCanvas() {
       }
 
       if (navigationMode === 'modern') {
-        const zoomFactor = Math.exp(-e.deltaY * 0.0022);
+        const zoomFactor = computeWheelZoomFactor(e.deltaY, e.deltaMode, false);
         zoomAt(localX, localY, currentCamera.zoom * zoomFactor);
         return;
       }
