@@ -529,9 +529,9 @@ export function LandingApp() {
                 })}
               </div>
 
-              <figure className="flex flex-col overflow-hidden rounded-2xl border border-amber-300/80 bg-amber-50 shadow-lg shadow-amber-900/10 lg:col-span-5">
-                <div className="flex items-center justify-between border-b border-amber-200 bg-amber-50 px-4 py-2.5">
-                  <span className="font-mono text-xs font-semibold text-amber-900">
+              <figure className="flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-lg shadow-zinc-900/5 lg:col-span-5">
+                <div className="flex items-center justify-between border-b border-zinc-200 bg-zinc-50 px-4 py-2.5">
+                  <span className="font-mono text-xs font-semibold text-zinc-700">
                     {t(activeEditingCard.figureBadgeKey)}
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -550,8 +550,8 @@ export function LandingApp() {
                           <span
                             className={`h-2.5 w-2.5 rounded-full transition-colors ${
                               isActive
-                                ? 'bg-amber-600'
-                                : 'bg-amber-300/90 group-hover:bg-amber-400'
+                                ? 'bg-amber-500'
+                                : 'bg-zinc-300 group-hover:bg-zinc-400'
                             }`}
                           />
                         </button>
@@ -582,7 +582,7 @@ export function LandingApp() {
                     />
                   </div>
                 </button>
-                <figcaption className="border-t border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-950/90">
+                <figcaption className="border-t border-zinc-200 bg-zinc-50 px-4 py-3 text-xs leading-relaxed text-zinc-600">
                   {t(activeEditingCard.figureCaptionKey)}
                 </figcaption>
               </figure>
@@ -607,7 +607,7 @@ export function LandingApp() {
 
             <div className="mt-12 grid gap-8 lg:grid-cols-3">
               {/* Card 1: Single-pole fuse blowing & phase loss */}
-              <article className="flex flex-col overflow-hidden rounded-2xl border border-amber-300/80 bg-amber-50 shadow-md shadow-amber-900/10 transition-colors hover:border-amber-400">
+              <article className="flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition-colors hover:border-zinc-300">
                 <button
                   type="button"
                   onClick={() =>
@@ -617,7 +617,7 @@ export function LandingApp() {
                       caption: t('landing.simulation.fuse.caption'),
                     })
                   }
-                  className="group flex h-72 w-full cursor-zoom-in items-center justify-center overflow-hidden border-b border-amber-200 bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-inset"
+                  className="group flex h-72 w-full cursor-zoom-in items-center justify-center overflow-hidden border-b border-zinc-200 bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-inset"
                 >
                   <img
                     src={simSingleFuseGif}
@@ -629,22 +629,22 @@ export function LandingApp() {
                     decoding="async"
                   />
                 </button>
-                <div className="flex flex-1 flex-col bg-amber-50 p-6">
-                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-200/70 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-900 ring-1 ring-amber-400/50">
+                <div className="flex flex-1 flex-col p-6">
+                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-800 ring-1 ring-amber-600/20">
                     {t('landing.simulation.fuse.badge')}
                   </span>
                   <h3 className="mt-3 text-lg font-semibold text-zinc-950">
                     {t('landing.simulation.fuse.title')}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-zinc-700">
+                  <p className="mt-2 text-sm leading-relaxed text-zinc-600">
                     {t('landing.simulation.fuse.desc')}
                   </p>
                 </div>
               </article>
 
               {/* Card 2: Star (Y) vs Delta (Δ) motor SVG & speed */}
-              <article className="flex flex-col overflow-hidden rounded-2xl border border-amber-300/80 bg-amber-50 shadow-md shadow-amber-900/10 transition-colors hover:border-amber-400">
-                <div className="grid h-72 grid-cols-2 gap-2 border-b border-amber-200 bg-zinc-50 p-3">
+              <article className="flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition-colors hover:border-zinc-300">
+                <div className="grid h-72 grid-cols-2 gap-2 border-b border-zinc-200 bg-zinc-50 p-3">
                   <button
                     type="button"
                     onClick={() =>
@@ -699,21 +699,21 @@ export function LandingApp() {
                     </span>
                   </button>
                 </div>
-                <div className="flex flex-1 flex-col bg-amber-50 p-6">
-                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-400/40">
+                <div className="flex flex-1 flex-col p-6">
+                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-600/20">
                     {t('landing.simulation.motor.badge')}
                   </span>
                   <h3 className="mt-3 text-lg font-semibold text-zinc-950">
                     {t('landing.simulation.motor.title')}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-zinc-700">
+                  <p className="mt-2 text-sm leading-relaxed text-zinc-600">
                     {t('landing.simulation.motor.desc')}
                   </p>
                 </div>
               </article>
 
               {/* Card 3: Color-coded tag trackers */}
-              <article className="flex flex-col overflow-hidden rounded-2xl border border-amber-300/80 bg-amber-50 shadow-md shadow-amber-900/10 transition-colors hover:border-amber-400">
+              <article className="flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm transition-colors hover:border-zinc-300">
                 <button
                   type="button"
                   onClick={() =>
@@ -723,7 +723,7 @@ export function LandingApp() {
                       caption: t('landing.simulation.trackers.caption'),
                     })
                   }
-                  className="group flex h-72 w-full cursor-zoom-in items-center justify-center overflow-hidden border-b border-amber-200 bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-inset"
+                  className="group flex h-72 w-full cursor-zoom-in items-center justify-center overflow-hidden border-b border-zinc-200 bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-inset"
                 >
                   <img
                     src={simTrackersGif}
@@ -735,14 +735,14 @@ export function LandingApp() {
                     decoding="async"
                   />
                 </button>
-                <div className="flex flex-1 flex-col bg-amber-50 p-6">
-                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-sky-100 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-sky-800 ring-1 ring-sky-400/40">
+                <div className="flex flex-1 flex-col p-6">
+                  <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-blue-800 ring-1 ring-blue-600/20">
                     {t('landing.simulation.trackers.badge')}
                   </span>
                   <h3 className="mt-3 text-lg font-semibold text-zinc-950">
                     {t('landing.simulation.trackers.title')}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-zinc-700">
+                  <p className="mt-2 text-sm leading-relaxed text-zinc-600">
                     {t('landing.simulation.trackers.desc')}
                   </p>
                 </div>
