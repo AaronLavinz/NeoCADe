@@ -13,14 +13,8 @@ export function loadInitialLocale(): Locale {
         return stored;
       }
     }
-    if (typeof navigator !== 'undefined' && typeof navigator.language === 'string') {
-      const lang = navigator.language.toLowerCase();
-      if (lang.startsWith('en')) {
-        return 'en';
-      }
-    }
   } catch {
-    // Ignore storage or navigator access errors
+    // Ignore storage access errors
   }
   return 'es';
 }
