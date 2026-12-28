@@ -738,19 +738,19 @@
         "figureCaption": "Ajuste instantáneo de longitud desde el extremo del cable."
       },
       "history": {
-        "title": "Deshacer ilimitado",
-        "desc": "Historial completo paso a paso.",
+        "title": "Deshacer y rehacer ilimitado",
+        "desc": "Historial completo paso a paso para deshacer y rehacer cualquier cambio.",
         "shortcut": "Ctrl+Z / Ctrl+Y",
         "figureBadge": "Demo · Historial",
-        "figureAlt": "Restaurando borrados y movimientos paso a paso con Ctrl+Z",
-        "figureCaption": "Restauración paso a paso con Ctrl+Z."
+        "figureAlt": "Deshaciendo y rehaciendo borrados y movimientos paso a paso con Ctrl+Z y Ctrl+Y",
+        "figureCaption": "Deshacer con Ctrl+Z y rehacer con Ctrl+Y paso a paso."
       },
       "multiselect": {
         "title": "Selección múltiple",
-        "desc": "Recuadro azul (contener) o verde (tocar) y Shift + Clic para mover en bloque.",
+        "desc": "Recuadro azul (selecciona todo lo que toca) y Shift + Clic para mover en bloque.",
         "shortcut": "S / Shift + Clic",
         "figureBadge": "Demo · Selección múltiple",
-        "figureAlt": "Selección por recuadro azul y verde en el esquema y movimiento en bloque",
+        "figureAlt": "Selección por recuadro azul discontinuo en el esquema y movimiento en bloque",
         "figureCaption": "Recuadro con S y Shift + Clic para seleccionar y mover bloques completos."
       },
       "navigation": {
@@ -769,7 +769,7 @@
       "fuse": {
         "badge": "Falta de fase",
         "title": "Fusible polo a polo",
-        "desc": "Funde una fase con un clic (Shift+Clic para todas): el motor marca ⚠ FASE y el térmico dispara.",
+        "desc": "Funde una fase con un clic: el motor marca ⚠ FASE y el relé térmico se dispara.",
         "alt": "Fundiendo el polo L1 de -F0: el motor marca FASE y el térmico -F1 dispara",
         "caption": "Fallo en L1 de -F0: aviso ⚠ FASE y disparo térmico en -F1."
       },
@@ -801,11 +801,11 @@
       },
       "cad": {
         "title": "Importación y exportación .cad",
-        "desc": "Abre y guarda prácticas de CADe_SIMU v4.x con avisos claros si algún símbolo no está soportado."
+        "desc": "Abre y guarda prácticas de CADe_SIMU v4.x."
       },
       "share": {
         "title": "Compartir por enlace",
-        "desc": "Envía circuitos en una URL para Moodle o Classroom; se abren listos para simular."
+        "desc": "Envía circuitos directamente incrustados en la URL."
       },
       "pwa": {
         "title": "App instalable y offline",
@@ -813,7 +813,7 @@
       },
       "export": {
         "title": "SVG, PNG y PDF",
-        "desc": "Exporta en SVG vectorial o PNG 3x e imprime en A4/A3 con cajetín editable."
+        "desc": "Exporta en SVG vectorial, PNG de alta resolución e imprime en A4/A3."
       },
       "classroom": {
         "title": "Multiplataforma",
@@ -835,7 +835,7 @@
       "row2": {
         "aspect": "Edición",
         "classic": "Deshacer limitado y cables que se sueltan",
-        "neocade": "Arrastre elástico, Ctrl+D inteligente y Ctrl+Z ilimitado"
+        "neocade": "Arrastre elástico, duplicado inteligente y deshacer y rehacer ilimitado"
       },
       "row3": {
         "aspect": "Simulación",
@@ -850,12 +850,12 @@
       "row5": {
         "aspect": "Compartir",
         "classic": "Solo adjuntando archivos .cad",
-        "neocade": "Enlace directo por URL + .ncad y .cad"
+        "neocade": "Enlace directo por URL, además de archivos .ncad y compatibilidad con .cad"
       },
       "row6": {
         "aspect": "Licencia",
         "classic": "Software cerrado",
-        "neocade": "Open Source (TypeScript)"
+        "neocade": "Open Source (Apache 2.0)"
       }
     },
     "faq": {
@@ -880,13 +880,13 @@
       },
       "q5": {
         "question": "¿Cómo lo instalo en el escritorio?",
-        "answer": "Abre /app/ en Chrome o Edge y pulsa el botón de instalar en la barra de direcciones o en la app."
+        "answer": "Abre la app en Chrome o Edge y pulsa el botón de instalar en la barra de direcciones o en la propia app."
       }
     },
     "openSource": {
       "eyebrow": "Código abierto",
       "title": "Proyecto abierto en GitHub",
-      "subtitle": "Revisa el código, reporta fallos con archivos .cad o propón nuevos símbolos.",
+      "subtitle": "Revisa el código, reporta fallos o propón nuevos símbolos y funcionalidades.",
       "ctaApp": "Abrir NeoCADe",
       "ctaRepo": "Ver repositorio",
       "ctaContact": "Contacto"

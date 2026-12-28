@@ -738,19 +738,19 @@
         "figureCaption": "Instant wire length adjustment from its handle."
       },
       "history": {
-        "title": "Unlimited undo",
-        "desc": "Full step-by-step history.",
+        "title": "Unlimited undo & redo",
+        "desc": "Full step-by-step history to undo and redo any change.",
         "shortcut": "Ctrl+Z / Ctrl+Y",
         "figureBadge": "Demo · History",
-        "figureAlt": "Restoring deletes and moves step by step with Ctrl+Z",
-        "figureCaption": "Step-by-step restore with Ctrl+Z."
+        "figureAlt": "Undoing and redoing deletes and moves step by step with Ctrl+Z and Ctrl+Y",
+        "figureCaption": "Step-by-step undo with Ctrl+Z and redo with Ctrl+Y."
       },
       "multiselect": {
         "title": "Multi-select",
-        "desc": "Blue (contain) or green (intersect) box and Shift + Click to move in bulk.",
+        "desc": "Blue box (selects anything it touches) and Shift + Click to move in bulk.",
         "shortcut": "S / Shift + Click",
         "figureBadge": "Demo · Multi-select",
-        "figureAlt": "Blue and green marquee selection on the schematic followed by block drag",
+        "figureAlt": "Blue dashed marquee selection on the schematic followed by block drag",
         "figureCaption": "Box select with S and Shift + Click to move whole blocks together."
       },
       "navigation": {
@@ -769,7 +769,7 @@
       "fuse": {
         "badge": "Phase loss",
         "title": "Single-pole fuse",
-        "desc": "Blow one phase on click (Shift+Click for all): the motor shows ⚠ FASE and the thermal relay trips.",
+        "desc": "Blow one phase on click: the motor shows ⚠ FASE and the thermal relay trips.",
         "alt": "Blowing L1 on -F0: motor shows FASE and thermal relay -F1 trips",
         "caption": "Blowing L1 on -F0: ⚠ FASE warning and thermal trip on -F1."
       },
@@ -801,11 +801,11 @@
       },
       "cad": {
         "title": "Bidirectional .cad support",
-        "desc": "Open and export CADe_SIMU v4.x files with explicit warnings for unsupported symbols."
+        "desc": "Open and save CADe_SIMU v4.x schematics."
       },
       "share": {
         "title": "Share via URL",
-        "desc": "Send circuits in URL for Moodle or Classroom—they open ready to simulate."
+        "desc": "Send circuits directly embedded in the URL."
       },
       "pwa": {
         "title": "Installable offline PWA",
@@ -813,7 +813,7 @@
       },
       "export": {
         "title": "SVG, PNG & PDF export",
-        "desc": "Export crisp SVG or 3x PNG, or print A4/A3 sheets with an editable title block."
+        "desc": "Export crisp vector SVG or high-resolution PNG, and print in A4/A3."
       },
       "classroom": {
         "title": "Cross-platform",
@@ -835,7 +835,7 @@
       "row2": {
         "aspect": "Editing",
         "classic": "Limited undo, wires detach on move",
-        "neocade": "Elastic drag, smart Ctrl+D, unlimited undo"
+        "neocade": "Elastic drag, smart duplicate, and unlimited undo & redo"
       },
       "row3": {
         "aspect": "Simulation",
@@ -850,12 +850,12 @@
       "row5": {
         "aspect": "Sharing",
         "classic": "Manual .cad file attachments only",
-        "neocade": "Direct URL links + .ncad and .cad"
+        "neocade": "Direct URL link, plus .ncad files and .cad compatibility"
       },
       "row6": {
         "aspect": "License",
         "classic": "Closed source",
-        "neocade": "Open Source (TypeScript)"
+        "neocade": "Open Source (Apache 2.0)"
       }
     },
     "faq": {
@@ -880,13 +880,13 @@
       },
       "q5": {
         "question": "How do I install it as a desktop app?",
-        "answer": "Open /app/ in Chrome or Edge and click the install icon in the address bar or inside the app."
+        "answer": "Open the app in Chrome or Edge and click the install icon in the address bar or inside the app."
       }
     },
     "openSource": {
       "eyebrow": "Open source",
       "title": "Built in the open on GitHub",
-      "subtitle": "Browse the code, report issues with real .cad files, or suggest new symbols.",
+      "subtitle": "Browse the code, report issues, or suggest new symbols and features.",
       "ctaApp": "Open NeoCADe",
       "ctaRepo": "View repository",
       "ctaContact": "Contact"
