@@ -211,7 +211,7 @@ export const WirePreviewRouter = memo(function WirePreviewRouter({
         </g>
       )}
 
-      {/* Marquee selection box (green dashed = intersect in any direction) */}
+      {/* Marquee selection box (blue dashed = intersect in any direction) */}
       {marquee && (() => {
         const rect = normalizeRect(
           marquee.start.x,
@@ -225,9 +225,9 @@ export const WirePreviewRouter = memo(function WirePreviewRouter({
             y={rect.minY}
             width={Math.max(0.5, rect.maxX - rect.minX)}
             height={Math.max(0.5, rect.maxY - rect.minY)}
-            fill="#22C55E"
+            fill="#3B82F6"
             fillOpacity={0.12}
-            stroke="#16A34A"
+            stroke="#2563EB"
             strokeWidth={1.1}
             strokeDasharray="4 2"
           />
