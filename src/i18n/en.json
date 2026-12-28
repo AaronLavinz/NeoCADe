@@ -686,6 +686,7 @@
       "simulation": "Simulation",
       "features": "Features",
       "comparison": "Compare",
+      "shortcuts": "Shortcuts",
       "faq": "FAQ",
       "github": "GitHub",
       "openApp": "Open app",
@@ -857,6 +858,11 @@
         "classic": "Closed source",
         "neocade": "Open Source (Apache 2.0)"
       }
+    },
+    "shortcuts": {
+      "eyebrow": "Keyboard shortcuts",
+      "title": "Work at full speed",
+      "subtitle": "List of keyboard and mouse shortcuts in NeoCADe. Inside the app, you can open it anytime with ? or F1."
     },
     "faq": {
       "eyebrow": "FAQ",

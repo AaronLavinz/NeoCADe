@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import {
   loadInitialLocale,
   persistLocale,
@@ -6,6 +6,7 @@ import {
   type Locale,
   type TranslationKey,
 } from '../i18n';
+import { SHORTCUT_SECTIONS } from '../i18n/shortcuts';
 import { HeroShowcase, type PreviewImagePayload } from './HeroShowcase';
 import editingElasticGif from './assets/editing-elastic.gif';
 import editingDuplicateGif from './assets/editing-duplicate.gif';
@@ -384,6 +385,9 @@ export function LandingApp() {
             </a>
             <a href="#comparison" className="transition-colors hover:text-white">
               {t('landing.nav.comparison')}
+            </a>
+            <a href="#shortcuts" className="transition-colors hover:text-white">
+              {t('landing.nav.shortcuts')}
             </a>
             <a href="#faq" className="transition-colors hover:text-white">
               {t('landing.nav.faq')}
@@ -832,6 +836,74 @@ export function LandingApp() {
                 </table>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* Keyboard Shortcuts */}
+        <section id="shortcuts" className="cad-grid-bg border-b border-zinc-200/80 py-20">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <div className="max-w-2xl">
+              <p className="font-mono text-xs font-bold tracking-wider text-amber-700 uppercase">
+                {t('landing.shortcuts.eyebrow')}
+              </p>
+              <h2 className="mt-2 text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">
+                {t('landing.shortcuts.title')}
+              </h2>
+              <p className="mt-3 text-base text-zinc-600">
+                {t('landing.shortcuts.subtitle')}
+              </p>
+            </div>
+
+            <div className="mt-12 grid gap-6 md:grid-cols-2">
+              {SHORTCUT_SECTIONS.map((section) => (
+                <article
+                  key={section.id}
+                  className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xs"
+                >
+                  <div className="flex items-center gap-2 border-b border-zinc-200 bg-zinc-50/90 px-5 py-3">
+                    <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />
+                    <h3 className="text-sm font-semibold text-zinc-950">
+                      {t(section.titleKey)}
+                    </h3>
+                  </div>
+                  <ul className="divide-y divide-zinc-100 px-5 py-1.5">
+                    {section.items.map((item) => (
+                      <li
+                        key={item.id}
+                        className="flex items-center justify-between gap-4 py-2 text-xs sm:text-[13px]"
+                      >
+                        <span className="text-zinc-700">{t(item.labelKey)}</span>
+                        <span className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+                          {item.chords.map((chord, chordIdx) => (
+                            <Fragment key={`${item.id}-${chordIdx}`}>
+                              {chordIdx > 0 && (
+                                <span className="text-[11px] text-zinc-400">/</span>
+                              )}
+                              <span className="inline-flex items-center gap-0.5">
+                                {chord.map((token, tokenIdx) => (
+                                  <Fragment key={`${item.id}-${chordIdx}-${tokenIdx}`}>
+                                    {tokenIdx > 0 && (
+                                      <span className="text-[11px] text-zinc-400">+</span>
+                                    )}
+                                    <kbd className="landing-kbd">
+                                      {'literal' in token ? token.literal : t(token.i18nKey)}
+                                    </kbd>
+                                  </Fragment>
+                                ))}
+                              </span>
+                            </Fragment>
+                          ))}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              ))}
+            </div>
+
+            <p className="mt-6 text-xs text-zinc-500">
+              {t('modals.shortcuts.macHint')}
+            </p>
           </div>
         </section>
 

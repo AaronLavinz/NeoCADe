@@ -686,6 +686,7 @@
       "simulation": "Simulación",
       "features": "Capacidades",
       "comparison": "Comparativa",
+      "shortcuts": "Atajos",
       "faq": "FAQ",
       "github": "GitHub",
       "openApp": "Abrir app",
@@ -857,6 +858,11 @@
         "classic": "Software cerrado",
         "neocade": "Open Source (Apache 2.0)"
       }
+    },
+    "shortcuts": {
+      "eyebrow": "Atajos de teclado",
+      "title": "Trabaja a toda velocidad",
+      "subtitle": "Lista de atajos de teclado y ratón en NeoCADe. Dentro de la app puedes abrirla en cualquier momento con ? o F1."
     },
     "faq": {
       "eyebrow": "FAQ",
