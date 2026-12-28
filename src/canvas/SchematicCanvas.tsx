@@ -634,7 +634,7 @@ export function SchematicCanvas() {
       setMarquee({
         start: world,
         current: world,
-        mode: 'contain',
+        mode: 'intersect',
       });
     }
   };
@@ -741,12 +741,10 @@ export function SchematicCanvas() {
     // Marquee selection session
     const marqueeSession = marqueeSessionRef.current;
     if (marqueeSession && marqueeSession.pointerId === e.pointerId && world) {
-      const mode =
-        world.x >= marqueeSession.startWorld.x ? 'contain' : 'intersect';
       setMarquee({
         start: marqueeSession.startWorld,
         current: world,
-        mode,
+        mode: 'intersect',
       });
     }
   };
@@ -860,9 +858,7 @@ export function SchematicCanvas() {
             world.x,
             world.y
           );
-          const mode =
-            world.x >= marqueeSession.startWorld.x ? 'contain' : 'intersect';
-          const found = selectByMarquee(sheet, rect, mode);
+          const found = selectByMarquee(sheet, rect, 'intersect');
           if (marqueeSession.shiftKey) {
             const merged = Array.from(new Set([...ui.selectedIds, ...found]));
             ui.setSelectedIds(merged);

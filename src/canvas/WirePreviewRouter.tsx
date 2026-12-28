@@ -211,7 +211,7 @@ export const WirePreviewRouter = memo(function WirePreviewRouter({
         </g>
       )}
 
-      {/* Marquee selection box (L->R blue solid = contain, R->L green dashed = intersect) */}
+      {/* Marquee selection box (green dashed = intersect in any direction) */}
       {marquee && (() => {
         const rect = normalizeRect(
           marquee.start.x,
@@ -219,18 +219,17 @@ export const WirePreviewRouter = memo(function WirePreviewRouter({
           marquee.current.x,
           marquee.current.y
         );
-        const isContain = marquee.mode === 'contain';
         return (
           <rect
             x={rect.minX}
             y={rect.minY}
             width={Math.max(0.5, rect.maxX - rect.minX)}
             height={Math.max(0.5, rect.maxY - rect.minY)}
-            fill={isContain ? '#3B82F6' : '#22C55E'}
+            fill="#22C55E"
             fillOpacity={0.12}
-            stroke={isContain ? '#2563EB' : '#16A34A'}
+            stroke="#16A34A"
             strokeWidth={1.1}
-            strokeDasharray={isContain ? undefined : '4 2'}
+            strokeDasharray="4 2"
           />
         );
       })()}
