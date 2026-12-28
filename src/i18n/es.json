@@ -678,8 +678,8 @@
   },
   "landing": {
     "meta": {
-      "title": "NeoCADe — CAD y simulador electrotécnico moderno, gratuito y offline",
-      "description": "Diseña y simula esquemas eléctricos IEC 60617 en el navegador. Edición inteligente con arrastre elástico, duplicado Ctrl+D, simulación realista y compatibilidad .cad."
+      "title": "NeoCADe — CAD y simulador electrotécnico offline",
+      "description": "Diseña y simula esquemas eléctricos IEC 60617 en el navegador. Gratis, 100 % offline y compatible con archivos .cad de CADe_SIMU."
     },
     "nav": {
       "editing": "Edición",
@@ -692,192 +692,192 @@
       "languageLabel": "Cambiar idioma"
     },
     "hero": {
-      "badge": "Open Source · 100 % Offline · Compatible con .cad",
-      "title": "El simulador electrotécnico moderno para aulas y talleres",
-      "subtitle": "Edita más rápido con arrastre elástico, duplicado inteligente y redimensionado de cables. Simula faltas de fase reales, arranque estrella-triángulo y rastreadores en vivo bajo norma IEC 60617.",
+      "badge": "Open Source · Gratis · Sin registro",
+      "title": "Simulador electrotécnico moderno para aula y taller",
+      "subtitle": "Dibuja y simula esquemas de automatismos directamente en el navegador, sin instaladores ni contraseñas.",
       "ctaPrimary": "Abrir NeoCADe",
       "ctaSecondary": "Ver en GitHub",
-      "metaOffline": "Funciona sin Internet (PWA)",
-      "metaStandards": "Simbología IEC 60617 / 81346",
-      "metaCad": "Importa y exporta .cad",
+      "metaOffline": "100 % offline (PWA)",
+      "metaStandards": "Norma IEC 60617 / 81346",
+      "metaCad": "Compatible con .cad",
       "showcaseExpand": "Ampliar",
-      "showcaseExpandAria": "Ampliar demostración animada de NeoCADe",
-      "showcaseAlt": "Demostración animada de NeoCADe terminando de cablear un arranque estrella-triángulo y poniéndolo en marcha en simulación real",
-      "showcaseCaption": "Vista general ajustada a página (Ctrl+0): termina de cablear el esquema estrella-triángulo y ponlo en marcha en simulación real."
+      "showcaseExpandAria": "Ampliar demostración de NeoCADe",
+      "showcaseAlt": "Demostración de NeoCADe cableando y simulando un arranque estrella-triángulo",
+      "showcaseCaption": "Cableado y simulación en vivo de un arranque estrella-triángulo."
     },
     "lightbox": {
-      "close": "Cerrar vista ampliada",
-      "hint": "Pulsa Esc o haz clic fuera para cerrar"
+      "close": "Cerrar",
+      "hint": "Esc o clic fuera para cerrar"
     },
     "editing": {
       "eyebrow": "Edición ágil",
-      "title": "Dibuja y modifica esquemas sin pelear con los cables",
-      "subtitle": "Cada herramienta de edición está pensada para eliminar los fallos clásicos de alineación y acelerar la creación de prácticas en clase.",
+      "title": "Dibuja sin pelear con los cables",
+      "subtitle": "Rejilla estricta de 10 px y atajos para crear esquemas sin desalineaciones.",
       "elastic": {
-        "title": "Arrastre elástico con Ctrl",
-        "desc": "Mantén Ctrl al arrastrar o rotar un componente para que sus cables permanezcan conectados y se enruten ortogonalmente rodeando símbolos sin desconexiones ni cortos.",
+        "title": "Arrastre elástico",
+        "desc": "Mueve o rota componentes sin soltar sus cables; se enrutan ortogonalmente solos.",
         "shortcut": "Ctrl + Arrastrar",
-        "figureBadge": "Demo en vivo · Arrastre elástico",
-        "figureAlt": "Animación de NeoCADe arrastrando un contacto -KM1 con Ctrl mientras sus cables se estiran y se enrutan automáticamente",
-        "figureCaption": "Al mantener Ctrl y arrastrar el contacto -KM1, los cables permanecen conectados y se adaptan ortogonalmente al instante."
+        "figureBadge": "Demo · Arrastre elástico",
+        "figureAlt": "Arrastre elástico del contacto -KM1 con Ctrl manteniendo sus cables conectados",
+        "figureCaption": "Arrastrando -KM1 con Ctrl sin perder conexiones."
       },
       "duplicate": {
         "title": "Duplicado inteligente",
-        "desc": "Al pulsar Ctrl+D, los pulsadores y equipos avanzan su numeración (-S1 → -S2 → -S3), mientras que los contactos auxiliares mantienen su etiqueta (-KM1) para seguir enlazados a su bobina.",
+        "desc": "Autonumera equipos (-S1 → -S2) y mantiene la etiqueta en contactos auxiliares (-KM1).",
         "shortcut": "Ctrl + D",
-        "figureBadge": "Demo en vivo · Duplicado inteligente",
-        "figureAlt": "Animación en dos partes: duplicando un pulsador -S1 que avanza a -S2 y -S3, y duplicando un contacto -KM1 que conserva su nombre",
-        "figureCaption": "Los pulsadores reciben automáticamente el siguiente número (-S2, -S3) y los contactos auxiliares conservan el nombre -KM1 de su bobina."
+        "figureBadge": "Demo · Duplicado",
+        "figureAlt": "Duplicado de -S1 a -S2/-S3 y de contacto -KM1 conservando su etiqueta",
+        "figureCaption": "-S1 avanza a -S2/-S3; el contacto -KM1 conserva su bobina."
       },
       "resize": {
         "title": "Redimensionar cables",
-        "desc": "Al seleccionar cualquier cable puedes alargar, acortar o derivar sus extremos al instante sobre la rejilla estricta de 10 px.",
+        "desc": "Alarga, acorta o deriva cualquier cable arrastrando sus extremos.",
         "shortcut": "Clic en cable",
-        "figureBadge": "Demo en vivo · Redimensionar cables",
-        "figureAlt": "Animación de NeoCADe seleccionando un cable y usando sus extremos para alargarlo y acortarlo sobre la rejilla",
-        "figureCaption": "Selecciona un cable, arrastra cualquiera de sus extremos para alargarlo y retrocede sobre el mismo tramo para acortarlo al instante."
+        "figureBadge": "Demo · Cables",
+        "figureAlt": "Alargando y acortando un cable desde su extremo sobre la rejilla",
+        "figureCaption": "Ajuste instantáneo de longitud desde el extremo del cable."
       },
       "history": {
-        "title": "Deshacer y rehacer ilimitado",
-        "desc": "Historial fiable paso a paso en todas las operaciones (incluido cancelar un arrastre elástico), junto a selección por recuadro, pegado en el cursor y manguera trifásica 3F.",
+        "title": "Deshacer ilimitado",
+        "desc": "Historial completo paso a paso, selección por recuadro y manguera 3F.",
         "shortcut": "Ctrl+Z / Ctrl+Y",
-        "figureBadge": "Demo en vivo · Deshacer y rehacer",
-        "figureAlt": "Animación de NeoCADe borrando y moviendo elementos y restaurando todo paso a paso con Ctrl+Z",
-        "figureCaption": "Cada borrado o movimiento queda registrado: pulsa Ctrl+Z para volver atrás paso a paso hasta recuperar el esquema intacto."
+        "figureBadge": "Demo · Historial",
+        "figureAlt": "Restaurando borrados y movimientos paso a paso con Ctrl+Z",
+        "figureCaption": "Restauración paso a paso con Ctrl+Z."
       }
     },
     "simulation": {
       "eyebrow": "Simulación realista",
-      "title": "Diagnóstico de taller directamente en el navegador",
-      "subtitle": "No solo enciende cables: reproduce faltas de fase, conmutación estrella-triángulo y seguimiento visual de cada bobina y contacto en tiempo real.",
+      "title": "Diagnóstico de taller en el navegador",
+      "subtitle": "Protecciones, motores y maniobras con comportamiento real en vivo.",
       "fuse": {
         "badge": "Falta de fase",
-        "title": "Fusible polo a polo y aviso ⚠ FASE",
-        "desc": "Haz clic sobre un único polo de un fusible multipolar para fundir esa fase: el motor muestra ⚠ FASE, el térmico se calienta progresivamente y termina disparando (Shift + Clic actúa sobre todos los polos).",
-        "alt": "Animación de NeoCADe fundiendo el polo L1 del fusible -F0: el motor muestra FASE, el térmico -F1 se calienta y acaba disparando",
-        "caption": "Al fundirse solo L1 en -F0, el motor marca ⚠ FASE, el térmico -F1 acumula calor y dispara abriendo -KM1 y encendiendo -H2."
+        "title": "Fusible polo a polo",
+        "desc": "Funde una fase con un clic (Shift+Clic para todas): el motor marca ⚠ FASE y el térmico dispara.",
+        "alt": "Fundiendo el polo L1 de -F0: el motor marca FASE y el térmico -F1 dispara",
+        "caption": "Fallo en L1 de -F0: aviso ⚠ FASE y disparo térmico en -F1."
       },
       "motor": {
-        "badge": "Y vs Δ en vivo",
-        "title": "SVG y velocidad diferenciados en Estrella y Triángulo",
-        "desc": "El motor de 6 bornes cambia su indicador entre Y y Δ dentro del símbolo SVG y gira notablemente más despacio en estrella que a velocidad nominal en triángulo, con flecha de sentido.",
+        "badge": "Y vs Δ",
+        "title": "Estrella y Triángulo en vivo",
+        "desc": "El motor de 6 bornes cambia entre Y y Δ en el símbolo y refleja su velocidad y sentido de giro.",
         "starLabel": "Y · Arranque",
         "deltaLabel": "Δ · Nominal",
-        "starAlt": "Animación del motor trifásico de 6 bornes -M1 girando despacio en conexión estrella (Y)",
-        "deltaAlt": "Animación del motor trifásico de 6 bornes -M1 girando a velocidad nominal en conexión triángulo (Δ)",
-        "caption": "Comparativa animada a velocidad real del mismo motor -M1 en arranque estrella (Y) frente a régimen triángulo (Δ)."
+        "starAlt": "Motor -M1 girando despacio en estrella (Y)",
+        "deltaAlt": "Motor -M1 girando a velocidad nominal en triángulo (Δ)",
+        "caption": "Motor -M1 en arranque estrella (Y) frente a régimen triángulo (Δ)."
       },
       "trackers": {
-        "badge": "Hasta 8 colores",
-        "title": "Rastreadores de etiquetas en vivo",
-        "desc": "Pulsa cualquier etiqueta (-KM1, -KM2, -KM3, -KT1...) para fijar un color que enlaza bobina, contactos de fuerza y auxiliares. Las etiquetas activas se rellenan sólidas en tiempo real.",
-        "alt": "Animación de NeoCADe añadiendo rastreadores de color en vivo sobre -KM1, -KM3, -KM2 y -KT1",
-        "caption": "Partiendo sin rastreadores, un clic en cada etiqueta enlaza bobina, fuerza y auxiliares en tiempo real con su propio color."
+        "badge": "8 colores",
+        "title": "Rastreadores de etiquetas",
+        "desc": "Pulsa una etiqueta (-KM1, -KT1...) para colorear su bobina y contactos y seguir su estado en vivo.",
+        "alt": "Añadiendo rastreadores de color en vivo sobre -KM1, -KM3, -KM2 y -KT1",
+        "caption": "Seguimiento en vivo de -KM1, -KM2, -KM3 y -KT1 por color."
       }
     },
     "features": {
-      "eyebrow": "Más capacidades",
-      "title": "Todo lo que necesitas en el aula de automatismos",
-      "subtitle": "Geometría estricta en rejilla, compatibilidad con materiales existentes y funcionamiento completamente offline.",
+      "eyebrow": "Capacidades",
+      "title": "Listo para clase y taller",
+      "subtitle": "Herramientas prácticas para diseñar, compartir e imprimir prácticas.",
       "iec": {
         "title": "IEC 60617 y referencias cruzadas",
-        "desc": "Catálogo vectorial completo con protecciones, contactores, térmicos, temporizadores, detectores y motores, más referencias cruzadas automáticas IEC 61082 bajo cada bobina."
+        "desc": "Catálogo vectorial completo con referencias cruzadas IEC 61082 automáticas bajo cada bobina."
       },
       "cad": {
-        "title": "Compatibilidad .cad bidireccional",
-        "desc": "Importa prácticas existentes de CADe_SIMU v4.x y vuelve a exportar a .cad sin perder compatibilidad con tus materiales docentes, con avisos transparentes si algo no está cubierto."
+        "title": "Importación y exportación .cad",
+        "desc": "Abre y guarda prácticas de CADe_SIMU v4.x con avisos claros si algún símbolo no está soportado."
       },
       "share": {
-        "title": "Compartir circuitos por URL",
-        "desc": "Genera un enlace comprimido sin servidor para Moodle, Google Classroom o correo. El alumnado abre el circuito directamente en simulación y pasa a edición con un clic."
+        "title": "Compartir por enlace",
+        "desc": "Envía circuitos en una URL sin servidor para Moodle o Classroom; se abren listos para simular."
       },
       "pwa": {
-        "title": "100 % offline e instalable (PWA)",
-        "desc": "Sin cuentas, sin telemetría y sin depender de Internet en el taller. Instálalo como aplicación independiente desde Chrome o Edge con asociación nativa de .ncad y .cad."
+        "title": "App instalable y offline",
+        "desc": "Sin cuentas ni telemetría. Instálala desde Chrome o Edge con asociación directa de .ncad y .cad."
       },
       "export": {
-        "title": "Impresión PDF y exportación vectorial",
-        "desc": "Exporta tus esquemas a SVG vectorial, PNG de alta resolución (3x) o imprime directamente a PDF en A4 y A3 con cajetín editable."
+        "title": "SVG, PNG y PDF",
+        "desc": "Exporta en SVG vectorial o PNG 3x e imprime en A4/A3 con cajetín editable."
       },
       "classroom": {
-        "title": "Multiplataforma y sin contraseña",
-        "desc": "Funciona igual en Windows, Linux, macOS y Chromebooks sin permisos de administrador, instaladores ni claves de acceso en cada arranque."
+        "title": "Multiplataforma",
+        "desc": "Funciona en Windows, Linux, macOS y Chromebooks sin permisos de administrador ni claves."
       }
     },
     "comparison": {
-      "eyebrow": "Evolución natural",
-      "title": "Misma memoria muscular, cero frustraciones clásicas",
-      "subtitle": "NeoCADe mantiene la disposición de barras de CADe_SIMU para empezar desde el primer minuto, pero moderniza edición, simulación y despliegue.",
+      "eyebrow": "Comparativa",
+      "title": "NeoCADe frente a CADe_SIMU clásico",
+      "subtitle": "Misma interfaz familiar, flujo de trabajo moderno.",
       "colAspect": "Aspecto",
-      "colClassic": "CADe_SIMU clásico",
+      "colClassic": "CADe_SIMU",
       "colNeocade": "NeoCADe",
       "row1": {
-        "aspect": "Plataformas e instalación",
-        "classic": "Solo Windows (.exe) y contraseña en cada arranque",
-        "neocade": "Web y PWA en Windows, Linux, macOS y Chromebooks, sin instalación"
+        "aspect": "Plataformas",
+        "classic": "Solo Windows (.exe) con contraseña",
+        "neocade": "Web y PWA multiplataforma, sin contraseña"
       },
       "row2": {
-        "aspect": "Edición y productividad",
-        "classic": "Sin deshacer fiable, duplicado manual y desconexión al mover",
-        "neocade": "Ctrl+D inteligente, arrastre elástico con Ctrl, redimensionado de cables y Ctrl+Z / Ctrl+Y"
+        "aspect": "Edición",
+        "classic": "Deshacer limitado y cables que se sueltan",
+        "neocade": "Arrastre elástico, Ctrl+D inteligente y Ctrl+Z ilimitado"
       },
       "row3": {
-        "aspect": "Simulación y diagnóstico",
-        "classic": "Disparo básico y difícil seguimiento en esquemas grandes",
-        "neocade": "Fusible polo a polo (⚠ FASE), motor Y/Δ con velocidad visual y rastreadores"
+        "aspect": "Simulación",
+        "classic": "Diagnóstico básico en esquemas grandes",
+        "neocade": "Fusible por polo, motor Y/Δ y rastreadores"
       },
       "row4": {
-        "aspect": "Conexiones y cruces",
-        "classic": "Fallos invisibles por desalineación de 1 px y cruces ambiguos",
-        "neocade": "Rejilla entera estricta de 10 px y empalmes automáticos en T"
+        "aspect": "Rejilla y cruces",
+        "classic": "Desalineaciones de 1 px y cruces ambiguos",
+        "neocade": "Rejilla estricta de 10 px y empalmes en T"
       },
       "row5": {
-        "aspect": "Compartir prácticas",
-        "classic": "Adjuntar y descargar archivos .cad manualmente",
-        "neocade": "Enlace directo #circuit=... sin servidor + soporte .cad y .ncad"
+        "aspect": "Compartir",
+        "classic": "Solo adjuntando archivos .cad",
+        "neocade": "Enlace directo por URL + .ncad y .cad"
       },
       "row6": {
-        "aspect": "Código y extensibilidad",
-        "classic": "Software cerrado y difícil de mantener",
-        "neocade": "Open Source en TypeScript con motor aislado y pruebas automatizadas"
+        "aspect": "Licencia",
+        "classic": "Software cerrado",
+        "neocade": "Open Source (TypeScript)"
       }
     },
     "faq": {
-      "eyebrow": "Preguntas frecuentes",
-      "title": "Pensado para el día a día en clase",
-      "subtitle": "Respuestas rápidas para profesorado de FP, institutos técnicos, universidades y estudiantes.",
+      "eyebrow": "FAQ",
+      "title": "Preguntas frecuentes",
+      "subtitle": "Dudas habituales sobre uso en aula y taller.",
       "q1": {
-        "question": "¿Funciona sin conexión a Internet en ordenadores de taller?",
-        "answer": "Sí. NeoCADe es una PWA 100 % offline sin dependencias externas en tiempo de ejecución. Una vez abierta o instalada en el navegador, puedes diseñar, simular, guardar e imprimir sin red."
+        "question": "¿Funciona sin Internet?",
+        "answer": "Sí. Una vez abierto o instalado como PWA, funciona al 100 % sin conexión."
       },
       "q2": {
-        "question": "¿Se puede usar en Chromebooks, Linux o macOS sin permisos de administrador?",
-        "answer": "Sí. Al ejecutarse directamente en cualquier navegador moderno (Chrome, Edge, Firefox o Safari), no requiere instaladores ni privilegios de administrador en los equipos del centro."
+        "question": "¿Necesita permisos de administrador?",
+        "answer": "No. Corre en cualquier navegador moderno (Chrome, Edge, Firefox o Safari) sin instaladores."
       },
       "q3": {
-        "question": "¿Puedo abrir mis archivos .cad antiguos de CADe_SIMU?",
-        "answer": "Sí. NeoCADe incluye un codec bidireccional para importar y exportar archivos .cad de CADe_SIMU v4.x, informando claramente si algún símbolo todavía no está cubierto."
+        "question": "¿Abre mis archivos .cad de CADe_SIMU?",
+        "answer": "Sí, importa y exporta .cad v4.x e informa claramente si algún símbolo no está soportado."
       },
       "q4": {
-        "question": "¿Dónde se guardan mis circuitos? ¿Se suben a algún servidor?",
-        "answer": "Tus archivos se quedan en tu equipo. No hay servidores ni cuentas de usuario: guardas directamente en disco (.ncad o .cad) y los enlaces compartidos codifican el circuito dentro de la propia URL."
+        "question": "¿Se suben mis circuitos a algún servidor?",
+        "answer": "No. Todo se guarda en tu disco (.ncad/.cad) y los enlaces compartidos codifican el circuito en la propia URL."
       },
       "q5": {
-        "question": "¿Cómo se instala NeoCADe como aplicación en el escritorio?",
-        "answer": "Al abrir /app/ en Chrome o Edge, verás el icono de instalación en la barra de direcciones (o el botón de instalar en la propia app). Se abrirá en su propia ventana independiente y asociará archivos .ncad y .cad."
+        "question": "¿Cómo lo instalo en el escritorio?",
+        "answer": "Abre /app/ en Chrome o Edge y pulsa el botón de instalar en la barra de direcciones o en la app."
       }
     },
     "openSource": {
       "eyebrow": "Código abierto",
-      "title": "Construido en abierto junto a docentes y técnicos",
-      "subtitle": "NeoCADe es un proyecto open source alojado en GitHub. Puedes revisar el código, reportar incidencias con archivos .cad reales o proponer nuevos símbolos y funcionalidades.",
-      "ctaApp": "Probar NeoCADe ahora",
-      "ctaRepo": "Explorar repositorio",
-      "ctaIssues": "Reportar un problema"
+      "title": "Proyecto abierto en GitHub",
+      "subtitle": "Revisa el código, reporta fallos con archivos .cad o propón nuevos símbolos.",
+      "ctaApp": "Abrir NeoCADe",
+      "ctaRepo": "Ver repositorio",
+      "ctaIssues": "Reportar fallo"
     },
     "footer": {
-      "tagline": "CAD y simulador electrotécnico moderno, gratuito y 100 % offline.",
-      "version": "Versión v{version}",
+      "tagline": "Simulador electrotécnico IEC 60617 · Open Source",
+      "version": "v{version}",
       "openApp": "Abrir app",
       "github": "GitHub",
       "issues": "Issues"
