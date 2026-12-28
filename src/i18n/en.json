@@ -889,7 +889,7 @@
       "subtitle": "Browse the code, report issues with real .cad files, or suggest new symbols.",
       "ctaApp": "Open NeoCADe",
       "ctaRepo": "View repository",
-      "ctaIssues": "Report an issue"
+      "ctaContact": "Contact"
     },
     "footer": {
       "tagline": "IEC 60617 electrotechnical simulator · Open Source",

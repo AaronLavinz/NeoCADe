@@ -28,14 +28,14 @@ export function HeroShowcase({ t, onPreviewImage }: HeroShowcaseProps) {
           })
         }
         aria-label={t('landing.hero.showcaseExpandAria')}
-        className="group relative block w-full cursor-zoom-in bg-zinc-100 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-inset"
+        className="group relative block w-full cursor-zoom-in overflow-hidden bg-zinc-100 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-inset"
       >
         <img
           src={heroDemoGif}
           alt={alt}
           width={960}
           height={570}
-          className="block h-auto w-full"
+          className="block h-auto w-full transition-transform duration-200 group-hover:scale-105"
           decoding="async"
         />
         <span

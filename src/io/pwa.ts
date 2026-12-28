@@ -47,7 +47,7 @@ export interface PwaInstallSnapshot {
   readonly isInstalled: boolean;
 }
 
-export type PwaShortcutAction = 'new' | 'share';
+export type PwaShortcutAction = 'new' | 'share' | 'feedback';
 
 export interface PwaLaunchEvent {
   readonly files: readonly LaunchFileHandleLike[];
@@ -172,7 +172,7 @@ export function parsePwaShortcutActionFromUrl(targetUrl: string): PwaShortcutAct
   try {
     const parsed = new URL(targetUrl, 'http://localhost');
     const raw = parsed.searchParams.get('action');
-    return raw === 'new' || raw === 'share' ? raw : null;
+    return raw === 'new' || raw === 'share' || raw === 'feedback' ? raw : null;
   } catch {
     return null;
   }
@@ -205,7 +205,7 @@ export function registerLaunchQueueHandler(
 }
 
 /**
- * Reads and strips a PWA shortcut `?action=new|share` query parameter from the URL.
+ * Reads and strips a PWA shortcut `?action=new|share|feedback` query parameter from the URL.
  */
 export function consumePwaShortcutAction(): PwaShortcutAction | null {
   if (typeof window === 'undefined') {
@@ -213,7 +213,7 @@ export function consumePwaShortcutAction(): PwaShortcutAction | null {
   }
   const params = new URLSearchParams(window.location.search);
   const raw = params.get('action');
-  if (raw !== 'new' && raw !== 'share') {
+  if (raw !== 'new' && raw !== 'share' && raw !== 'feedback') {
     return null;
   }
   params.delete('action');

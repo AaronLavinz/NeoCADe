@@ -49,6 +49,7 @@ import {
 import {
   consumePwaShortcutAction,
   registerLaunchQueueHandler,
+  type PwaShortcutAction,
 } from './io/pwa';
 import { decodeCircuitFromHash, hasCircuitHash } from './io/urlCodec';
 import { translate } from './i18n';
@@ -168,7 +169,7 @@ export function App() {
     const coordinator = createSessionCoordinator('');
     const launchState: {
       launchedFromFile: boolean;
-      initialShortcutHandled: 'new' | 'share' | null;
+      initialShortcutHandled: PwaShortcutAction | null;
       bootstrapDone: boolean;
     } = {
       launchedFromFile: false,
@@ -183,11 +184,13 @@ export function App() {
       coordinator.setSessionId(resolved);
     };
 
-    const applyShortcutAction = (action: 'new' | 'share') => {
+    const applyShortcutAction = (action: PwaShortcutAction) => {
       if (action === 'new') {
         createNewDocumentAction();
-      } else {
+      } else if (action === 'share') {
         useUiStore.getState().setShareModalOpen(true);
+      } else {
+        useUiStore.getState().setFeedbackModalOpen(true);
       }
     };
 
@@ -273,6 +276,10 @@ export function App() {
 
       if (!cancelled && shortcutAction === 'share') {
         useUiStore.getState().setShareModalOpen(true);
+      }
+
+      if (!cancelled && shortcutAction === 'feedback') {
+        useUiStore.getState().setFeedbackModalOpen(true);
       }
 
       if (!cancelled) {
@@ -395,6 +402,7 @@ export function App() {
         ui.titleBlockModalOpen ||
         ui.aboutModalOpen ||
         ui.shortcutsModalOpen ||
+        ui.feedbackModalOpen ||
         ui.shareModalOpen ||
         ui.examplesModalOpen ||
         ui.cadWarningsModal !== null ||

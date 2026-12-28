@@ -41,6 +41,19 @@ describe('PWA integration (shortcuts and file handlers)', () => {
     expect(consumePwaShortcutAction()).toBe('share');
     expect(replaceStateShare).toHaveBeenCalledWith(null, '', '/');
 
+    const replaceStateFeedback = vi.fn();
+    vi.stubGlobal('window', {
+      location: {
+        pathname: '/app/',
+        search: '?action=feedback&foo=1',
+        hash: '#circuit=v1.xyz',
+      },
+      history: { replaceState: replaceStateFeedback },
+    });
+
+    expect(consumePwaShortcutAction()).toBe('feedback');
+    expect(replaceStateFeedback).toHaveBeenCalledWith(null, '', '/app/?foo=1#circuit=v1.xyz');
+
     vi.stubGlobal('window', {
       location: {
         pathname: '/',
@@ -85,9 +98,10 @@ describe('PWA integration (shortcuts and file handlers)', () => {
     consumer!({ files: [fakeHandle] });
     consumer!({ targetURL: 'https://neocade.lavinz.net/?action=new' });
     consumer!({ targetURL: 'https://neocade.lavinz.net/?action=share' });
+    consumer!({ targetURL: 'https://neocade.lavinz.net/app/?action=feedback' });
 
     expect(receivedFiles).toEqual(['motor.ncad']);
-    expect(receivedActions).toEqual([null, 'new', 'share']);
+    expect(receivedActions).toEqual([null, 'new', 'share', 'feedback']);
   });
 
   it('opens a valid .ncad file handle and informs clearly for .cad files', async () => {

@@ -188,6 +188,19 @@ const FAQ_ITEMS: readonly FaqItem[] = [
   { qKey: 'landing.faq.q5.question', aKey: 'landing.faq.q5.answer' },
 ];
 
+function GitHubIcon({ className = 'h-4 w-4' }: { readonly className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M12 0.297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
+    </svg>
+  );
+}
+
 function EditingIcon({ id }: { readonly id: EditingCard['id'] }) {
   switch (id) {
     case 'elastic':
@@ -391,14 +404,15 @@ export function LandingApp() {
               href={GITHUB_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden h-9 items-center rounded-lg border border-zinc-700 bg-zinc-800/80 px-3 text-sm font-medium text-zinc-200 transition-colors hover:border-zinc-500 hover:bg-zinc-800 hover:text-white sm:inline-flex"
+              className="hidden h-9 items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-800/80 px-3 text-sm font-medium text-zinc-200 transition-colors hover:border-zinc-500 hover:bg-zinc-800 hover:text-white sm:inline-flex"
             >
-              {t('landing.nav.github')}
+              <GitHubIcon className="h-4 w-4 shrink-0" />
+              <span>{t('landing.nav.github')}</span>
             </a>
 
             <a
               href={appUrl}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-amber-600 px-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-amber-500"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#E0953E] px-3.5 text-sm font-semibold text-zinc-950 shadow-sm transition-colors hover:bg-[#EAA452]"
             >
               <span>{t('landing.nav.openApp')}</span>
               <span aria-hidden="true">→</span>
@@ -440,7 +454,8 @@ export function LandingApp() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 rounded-xl border border-zinc-300 bg-white px-5 py-3.5 text-sm font-semibold text-zinc-800 transition-colors hover:border-zinc-400 hover:bg-zinc-100"
                 >
-                  {t('landing.hero.ctaSecondary')}
+                  <GitHubIcon className="h-4 w-4 shrink-0" />
+                  <span>{t('landing.hero.ctaSecondary')}</span>
                 </a>
               </div>
 
@@ -491,10 +506,10 @@ export function LandingApp() {
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => selectEditingCard(card.id)}
-                      className={`flex cursor-pointer flex-col rounded-2xl border-2 p-5 text-left transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+                      className={`relative flex cursor-pointer flex-col rounded-2xl border-2 p-5 text-left transition-all duration-200 hover:z-10 hover:scale-105 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
                         isActive
                           ? 'border-amber-500 bg-amber-50/50 shadow-sm ring-1 ring-amber-500/20'
-                          : 'border-zinc-200 bg-zinc-50/70 hover:border-zinc-300 hover:bg-zinc-50'
+                          : 'border-zinc-200 bg-zinc-50/70 hover:border-amber-400/70 hover:bg-white'
                       }`}
                     >
                       <div className="flex w-full items-center justify-between gap-3">
@@ -553,7 +568,7 @@ export function LandingApp() {
                       caption: t(activeEditingCard.figureCaptionKey),
                     })
                   }
-                  className="block aspect-[640/520] w-full cursor-zoom-in bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-inset"
+                  className="group block aspect-[640/520] w-full cursor-zoom-in overflow-hidden bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-inset"
                 >
                   <img
                     key={`${activeEditingCard.id}-${editingCycleNonce}`}
@@ -561,7 +576,7 @@ export function LandingApp() {
                     alt={t(activeEditingCard.figureAltKey)}
                     width={activeEditingCard.width}
                     height={activeEditingCard.height}
-                    className="block h-full w-full rounded-lg border border-zinc-100 object-contain"
+                    className="block h-full w-full rounded-lg border border-zinc-100 object-contain transition-transform duration-200 group-hover:scale-105"
                     decoding="async"
                   />
                 </button>
@@ -600,14 +615,14 @@ export function LandingApp() {
                       caption: t('landing.simulation.fuse.caption'),
                     })
                   }
-                  className="flex h-72 w-full cursor-zoom-in items-center justify-center border-b border-zinc-200 bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-inset"
+                  className="group flex h-72 w-full cursor-zoom-in items-center justify-center overflow-hidden border-b border-zinc-200 bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-inset"
                 >
                   <img
                     src={simSingleFuseGif}
                     alt={t('landing.simulation.fuse.alt')}
                     width={580}
                     height={560}
-                    className="h-full w-auto rounded object-contain"
+                    className="h-full w-auto rounded object-contain transition-transform duration-200 group-hover:scale-105"
                     loading="lazy"
                     decoding="async"
                   />
@@ -637,15 +652,15 @@ export function LandingApp() {
                         caption: t('landing.simulation.motor.caption'),
                       })
                     }
-                    className="group flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    className="group flex cursor-zoom-in flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                   >
-                    <div className="flex min-h-0 flex-1 items-center justify-center">
+                    <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden">
                       <img
                         src={simMotorStarGif}
                         alt={t('landing.simulation.motor.starAlt')}
                         width={340}
                         height={340}
-                        className="max-h-full w-auto cursor-zoom-in object-contain transition-transform group-hover:scale-105"
+                        className="max-h-full w-auto cursor-zoom-in object-contain transition-transform duration-200 group-hover:scale-105"
                         loading="lazy"
                         decoding="async"
                       />
@@ -664,15 +679,15 @@ export function LandingApp() {
                         caption: t('landing.simulation.motor.caption'),
                       })
                     }
-                    className="group flex flex-col overflow-hidden rounded-xl border border-emerald-200 bg-white p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    className="group flex cursor-zoom-in flex-col overflow-hidden rounded-xl border border-emerald-200 bg-white p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
                   >
-                    <div className="flex min-h-0 flex-1 items-center justify-center">
+                    <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden">
                       <img
                         src={simMotorDeltaGif}
                         alt={t('landing.simulation.motor.deltaAlt')}
                         width={340}
                         height={340}
-                        className="max-h-full w-auto cursor-zoom-in object-contain transition-transform group-hover:scale-105"
+                        className="max-h-full w-auto cursor-zoom-in object-contain transition-transform duration-200 group-hover:scale-105"
                         loading="lazy"
                         decoding="async"
                       />
@@ -706,14 +721,14 @@ export function LandingApp() {
                       caption: t('landing.simulation.trackers.caption'),
                     })
                   }
-                  className="flex h-72 w-full cursor-zoom-in items-center justify-center border-b border-zinc-200 bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-inset"
+                  className="group flex h-72 w-full cursor-zoom-in items-center justify-center overflow-hidden border-b border-zinc-200 bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-inset"
                 >
                   <img
                     src={simTrackersGif}
                     alt={t('landing.simulation.trackers.alt')}
                     width={656}
                     height={512}
-                    className="h-full w-auto rounded object-contain"
+                    className="h-full w-auto rounded object-contain transition-transform duration-200 group-hover:scale-105"
                     loading="lazy"
                     decoding="async"
                   />
@@ -833,10 +848,10 @@ export function LandingApp() {
               </p>
             </div>
 
-            <div className="mt-10 divide-y divide-zinc-200 rounded-2xl border border-zinc-200 bg-white">
+            <div className="mt-10 divide-y divide-zinc-200 overflow-hidden rounded-2xl border border-zinc-200 bg-white">
               {FAQ_ITEMS.map((item) => (
-                <details key={item.qKey} className="group p-6">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold text-zinc-950">
+                <details key={item.qKey} className="group">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-6 text-base font-semibold text-zinc-950 transition-colors hover:bg-zinc-50/80 group-open:pb-3 [&::-webkit-details-marker]:hidden">
                     <span>{t(item.qKey)}</span>
                     <span
                       aria-hidden="true"
@@ -845,7 +860,7 @@ export function LandingApp() {
                       +
                     </span>
                   </summary>
-                  <p className="mt-3 pr-8 text-sm leading-relaxed text-zinc-600">
+                  <p className="px-6 pr-14 pb-6 text-sm leading-relaxed text-zinc-600">
                     {t(item.aKey)}
                   </p>
                 </details>
@@ -885,12 +900,10 @@ export function LandingApp() {
                   {t('landing.openSource.ctaRepo')}
                 </a>
                 <a
-                  href={GITHUB_ISSUES_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href={`${appUrl}?action=feedback`}
                   className="inline-flex items-center rounded-xl border border-zinc-700 px-5 py-3 text-sm font-semibold text-zinc-200 transition-colors hover:bg-zinc-800"
                 >
-                  {t('landing.openSource.ctaIssues')}
+                  {t('landing.openSource.ctaContact')}
                 </a>
               </div>
             </div>
