@@ -805,7 +805,7 @@
       },
       "share": {
         "title": "Share via URL",
-        "desc": "Send circuits in a serverless URL for Moodle or Classroom—they open ready to simulate."
+        "desc": "Send circuits in URL for Moodle or Classroom—they open ready to simulate."
       },
       "pwa": {
         "title": "Installable offline PWA",

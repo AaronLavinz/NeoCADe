@@ -805,7 +805,7 @@
       },
       "share": {
         "title": "Compartir por enlace",
-        "desc": "Envía circuitos en una URL sin servidor para Moodle o Classroom; se abren listos para simular."
+        "desc": "Envía circuitos en una URL para Moodle o Classroom; se abren listos para simular."
       },
       "pwa": {
         "title": "App instalable y offline",
