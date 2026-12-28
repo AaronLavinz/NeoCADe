@@ -2,7 +2,7 @@ export const MIN_ZOOM = 0.15;
 export const MAX_ZOOM = 5.0;
 
 export const WHEEL_ZOOM_SENSITIVITY = 0.0022;
-export const TRACKPAD_PINCH_SENSITIVITY = 0.015;
+export const TRACKPAD_PINCH_SENSITIVITY = 0.075;
 export const TRACKPAD_PINCH_DELTA_THRESHOLD_PX = 50;
 export const MAX_WHEEL_ZOOM_DELTA_PX = 200;
 const WHEEL_LINE_HEIGHT_PX = 33;
